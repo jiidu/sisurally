@@ -229,14 +229,12 @@ function dim(){g.fillStyle='rgba(2,4,8,.6)';g.fillRect(0,0,LW,LH)}
 /* ---------- screens ---------- */
 const GMENU=['RACE EVENTS','TUNE CAR','BUY PARTS','PAINT & BODY','CAR DEALER','NOTEBOOK','LAST RUN DATA','SAVE & QUIT'];
 function titleOpts(){const o=[];if(hasSave())o.push('CONTINUE');o.push('NEW CAREER');o.push('SOUND: '+(muted?'OFF':'ON'));return o}
-const SCROLL='      GOOD MORNING.   THE SUN IS UP OVER THE SPRUCES, THE COFFEE IS ON AND JANKKO’S GARAGE DOOR IS OPEN.   THE LAP RECORDS ARE WAITING.   ALL THREE STILL BELONG TO TIMO MÄKINEN AND HIS LITTLE MINI.   NOT FOR LONG ...      ';
 
 const SCREENS={
  title:{draw(){drawNight();waveTitle('SISU RALLY',40,24,17);
   const o=titleOpts();g.fillStyle='rgba(20,24,50,.55)';g.fillRect(104,80,112,o.length*14+8);o.forEach((s,i)=>{const y=94+i*14;selRow(108,y-9,104,12,sel==i);hot(108,y-9,104,12,{i,act:1});txt(s,LW/2,y,sel==i?PAL.txt:'#c8cce0',8,'center')});
   if(wipeAsk)txt('PRESS ENTER AGAIN TO ERASE THE OLD CAREER',LW/2,150,PAL.red,7,'center');
-  txt('(C) 2026 JP HAKOLUOTO',LW/2,170,'#5a5a86',6,'center',0);txt('V'+VERSION,LW-4,LH-4,'#5a5a86',6,'right',0);
-  g.font='bold 8px monospace';const cw=5.2,tot=SCROLL.length*cw+LW,xs=LW-(fr*.45)%tot;for(let i=0;i<SCROLL.length;i++){const x=xs+i*cw;if(x<-8||x>LW)continue;const y=188+Math.sin(fr*.03+x*.03)*2,e=Math.min(1,Math.min(x,LW-x)/40);g.fillStyle='rgba(52,58,96,'+e.toFixed(2)+')';g.fillText(SCROLL[i],x,y)}},
+  txt('(C) 2026 JP HAKOLUOTO',LW/2,170,'#5a5a86',6,'center',0);txt('V'+VERSION,LW-4,LH-4,'#5a5a86',6,'right',0);},
   key(k){const o=titleOpts();if(k=='up'){sel=(sel+o.length-1)%o.length;wipeAsk=false;sfxSel()}else if(k=='down'){sel=(sel+1)%o.length;wipeAsk=false;sfxSel()}
    else if(k=='enter'){const s=o[sel];if(s=='CONTINUE'){save=loadSave()||newSave();go('garage')}
     else if(s=='NEW CAREER'){if(hasSave()&&!wipeAsk){wipeAsk=true;sfxNo();return}save=newSave();writeSave();wipeAsk=false;storyT=0;go('story')}
