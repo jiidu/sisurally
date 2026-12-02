@@ -4,7 +4,7 @@ const K={};
 let MX=-1,MY=-1,HOT=[],mDrag=false,mLastX=0,lastInput='key',radioOn=true;
 function hot(x,y,w,h,o){o=o||{};o.x=x;o.y=y;o.w=w;o.h=h;HOT.push(o);return MX>=x&&MX<=x+w&&MY>=y&&MY<=y+h}
 function hotAt(x,y){for(let i=HOT.length-1;i>=0;i--){const h=HOT[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)return h}return null}
-let nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,rockG,rockDist,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
+let tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,rockG,rockDist,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
 function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.7;master.connect(AC.destination);
  engF=AC.createBiquadFilter();engF.type='lowpass';engF.frequency.value=560;engF.Q.value=2.5;engG=AC.createGain();engG.gain.value=0;engF.connect(engG);engG.connect(master);
  engSh=AC.createWaveShaper();{const cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*3.2)}engSh.curve=cv}engSh.connect(engF);
@@ -134,6 +134,9 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
   if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}sk=RS.phase=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22)}
  const inG=['garage','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies'].includes(scr);if(inG)hum=.004;
  if(inG&&driveIn<1&&driveIn>.15&&driveIn<.85){const q=clamp((driveIn-.2)/.58,0,1);eg=.12*(1-q*.6);ef=52-q*26;engF.frequency.setTargetAtTime(760-q*400,t,.05)}
+ {let tg=0,tf=60;if(scr=='title'&&!fade){const x=titleCarX();if(x!=null){const d=(x-LW/2)/(LW/2+40);tg=.035*Math.max(0,1-Math.abs(d))**1.5;const ph=((x+40)/70)%1;tf=(70+ph*55)*(d<0?1.08:.92)}}
+  if(!tEng){tEng=AC.createOscillator();tEng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;tEngG=AC.createGain();tEngG.gain.value=0;tEng.connect(f);f.connect(tEngG);tEngG.connect(master);tEng.start()}
+  tEngG.gain.setTargetAtTime(tg,t,.12);tEng.frequency.setTargetAtTime(tf,t,.04)}
  if(scr=='garage'&&Math.random()<.002)buzz();
  musicTick();
  if(t>nextCrow){if(nextCrow>0)crow(inG?.18:scr=='race'?.3:.45);nextCrow=t+6+Math.random()*14}
