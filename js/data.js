@@ -1,6 +1,6 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.3';
+const VERSION='0.2.4';
 const N=240,M=N+1,PN=960;
 
 const SURF={
@@ -54,9 +54,9 @@ const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel'}
 
 const CLASSES=[
  {id:'D',n:'RUST BUCKET CUP',prize:[3000,1500,750,0],dnf:.14,bonus:6000,mult:1,skill:.72,liv:'rust',aiParts:{},aiTyre:{gravel:'gravel',snow:'winter',packed:'winter',ice:'studded'}},
- {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.09,bonus:15000,mult:2.5,skill:.8,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.06,bonus:40000,mult:6,skill:.86,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1},aiTyre:{gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.05,bonus:0,mult:14,skill:.92,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1},aiTyre:{gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
+ {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.08,bonus:15000,mult:2.5,skill:.83,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.045,bonus:40000,mult:6,skill:.91,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1},aiTyre:{gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.025,bonus:0,mult:14,skill:.97,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1},aiTyre:{gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
 
 /* K = top speed (m/s) x final drive ratio. wf = share of weight on front axle. */
 const CARS=[
