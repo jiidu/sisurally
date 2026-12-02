@@ -147,8 +147,11 @@ function step(){fr++;
  if(fade){fade.t++;if(fade.t==20)fade.cb();if(fade.t>=40)fade=null}
  if(scr=='race'&&RS)stepRace();if(driveIn<1)driveIn=Math.min(1,driveIn+1/230);audioUpdate()}
 function draw(){HOT=[];rawT();g.fillStyle='#000';g.fillRect(0,0,W,H);uiT();SCREENS[scr].draw();
- if(fade){uiT();const a=fade.t<20?fade.t/20:(40-fade.t)/20;g.fillStyle='rgba(0,0,0,'+a.toFixed(3)+')';g.fillRect(0,0,LW,LH)}}
-let last=performance.now(),acc=0;
-function loop(now){acc+=Math.min(100,now-last);last=now;let n=0;const SD=1000/60/(scr=='race'?1.15:1);while(acc>=SD&&n<5){step();acc-=SD;n++}if(n==5)acc=0;
+ if(fade){uiT();const a=fade.t<20?fade.t/20:(40-fade.t)/20;g.fillStyle='rgba(0,0,0,'+a.toFixed(3)+')';g.fillRect(0,0,LW,LH)}
+ if(showFps){uiT();const f=Math.round(FPS),lw=DET<.99?62:22;g.fillStyle='rgba(4,6,12,.55)';g.fillRect(2,16.5,lw,6.5);txt(f+' FPS'+(DET<.99?'  DETAIL '+Math.round(DET*100)+'%':''),4,21,f<30?'#ff6050':f<45?'#e8c040':'#7a8aa0',4.5,'left')}}
+let last=performance.now(),acc=0,FPS=60,fpsN=0,fpsT=performance.now(),fpsGood=0,DET=1,showFps=(()=>{try{return localStorage.getItem('sunrise_fps')!='0'}catch(e){return true}})();
+function fpsTick(now){fpsN++;if(now-fpsT<500)return;FPS=fpsN*1000/(now-fpsT);fpsN=0;fpsT=now;
+ if(scr!='race')return;if(FPS<34){DET=Math.max(.35,DET-(FPS<25?.15:.08));fpsGood=0}else if(FPS>52){if(++fpsGood>=4&&DET<1){DET=Math.min(1,DET+.05);fpsGood=2}}else fpsGood=0}
+function loop(now){acc+=Math.min(100,now-last);last=now;fpsTick(now);let n=0;const SD=1000/60/(scr=='race'?1.15:1);while(acc>=SD&&n<5){step();acc-=SD;n++}if(n==5)acc=0;
  try{draw()}catch(e){console.error(e);rawT()}requestAnimationFrame(loop)}
 save=loadSave();c.focus();requestAnimationFrame(loop);
