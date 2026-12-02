@@ -152,7 +152,7 @@ function startSession(mode,ti,cls,slot){build(ti);applyWeather();wsReset();const
   for(let i=0;i<3;i++){const d=pool[(i+(R()*3|0))%pool.length];cars.push(mkCar(d,C.aiParts,aiSetup(cls,tr),tr,{look:aiLook(cls,R,i+1+(R()*20|0)),ai:{skill:C.skill*(.96+R()*.06),line:.8,ph:R()*6},name:names[i]}))}
   const order=[cars[1],cars[2],cars[3],pl];order.forEach((cr,i)=>placeCar(cr,(OPEN?SIDX-3:PN-10)-Math.floor(i/2)*7,i%2?1:-1));
   order.forEach(cr=>cr.prog=OPEN?cr.idx-SIDX:-(PN-cr.idx));
-  for(const cr of cars)if(cr.ai){cr.errNext=10+R()*25;if(R()<C.dnf)cr.dnfAt=25+R()*55}}
+  for(const cr of cars)if(cr.ai){cr.errNext=(10+R()*25)*Math.pow(cr.ai.skill/.8,3);if(R()<C.dnf)cr.dnfAt=25+R()*55}}
  else{placeCar(pl,OPEN?SIDX-3:PN-10,0);pl.prog=OPEN?pl.idx-SIDX:-(PN-pl.idx)}
  for(const n of NOTES)n.called=false;
  for(const c of cars){c.muF*=WX.grip;c.muR*=WX.grip;c.muOff*=WX.grip}
