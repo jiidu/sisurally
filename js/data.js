@@ -1,6 +1,6 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.1';
+const VERSION='0.2.2';
 const N=240,M=N+1,PN=960;
 
 const SURF={
@@ -64,11 +64,13 @@ const CARS=[
  {id:'skodja',n:'SKODJA RAPIT 130',cls:0,drive:'RWD',kw:52,kg:880,wf:.40,K:116,grip:0.9,price:3500,sc:0.92,sh:{len:.84,wid:.37,cabF:.18,cabR:-.34,roof:.64,hood:.40,deck:.50,wedge:1,fastback:1},body:'coupe',col:[200,170,70],c2:[60,60,64],desc:'Engine in the back, panic in the front.'},
  {id:'moskvits',n:'MOSKVITS 2140',cls:0,drive:'RWD',kw:64,kg:1080,wf:.55,K:124,grip:0.9,price:5500,sc:1.07,sh:{len:.98,wid:.44,cabF:.28,cabR:-.52,roof:.85,hood:.50,deck:.50},body:'sedan',col:[92,112,82],c2:[180,180,170],desc:'Built like a tractor. Steers like one too.'},
  {id:'sappo',n:'SAPPO 96 V4',cls:0,drive:'FWD',kw:48,kg:900,wf:.6,K:118,grip:0.9,price:4500,sc:.95,sh:{len:.86,wid:.38,cabF:.18,cabR:-.30,roof:.72,hood:.42,deck:.42,fastback:1},body:'fastback',col:[70,110,70],c2:[220,220,210],desc:'Round fastback, free-wheeling gearbox, and a V4 that sounds like a sewing machine.'},
- {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:0.8,sh:{len:.58,wid:.34,cabF:.14,roof:.76,hood:.44,hatch:1,roofC2:1},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
+ {id:'nivva',n:'LADJA NIVVA 4X4',cls:0,drive:'AWD',kw:58,kg:1150,wf:.55,K:116,grip:0.9,price:6500,sc:.92,sh:{len:.78,wid:.42,cabF:.20,roof:.88,hood:.50,hatch:1},body:'hatch',col:[200,196,150],c2:[60,60,64],desc:'Four-wheel drive from the tractor factory. Slow, tall and impossible to get stuck.'},
+ {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.58,wid:.34,cabF:.14,roof:.76,hood:.44,hatch:1,roofC2:1},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
  {id:'opal',n:'OPAL KADETTI GT/E',cls:1,drive:'FWD',kw:85,kg:950,wf:.62,K:132,grip:0.98,price:14000,sc:0.95,sh:{len:.82,wid:.39,cabF:.26,roof:.72,hood:.44,hatch:1},body:'hatch',col:[220,198,64],c2:[30,30,34],desc:'Yellow, loud, front-wheel drive. Very German. Ish.'},
  {id:'fjord',n:'FJORD ESCORT RS',cls:1,drive:'RWD',kw:95,kg:960,wf:.53,K:136,grip:0.98,price:18000,sc:0.98,sh:{len:.88,wid:.40,cabF:.26,cabR:-.42,roof:.70,hood:.44,deck:.44,flare:1},body:'sedan',col:[230,232,236],c2:[40,70,150],desc:'The forest road classic. Tail-happy and proud of it.'},
  {id:'volva',n:'VOLVA 242 TURBO',cls:1,drive:'RWD',kw:115,kg:1250,wf:.56,K:140,grip:0.98,price:22000,sc:1.13,sh:{len:1.08,wid:.46,cabF:.24,cabR:-.60,roof:.84,hood:.50,deck:.50},body:'sedan',col:[150,42,40],c2:[30,30,30],desc:'A brick with a turbo. Safe, until it is not.'},
  {id:'alfa',n:'ALFO ROMULO GTV6',cls:1,drive:'RWD',kw:118,kg:1210,wf:.5,K:142,grip:0.98,price:26000,sc:1.02,sh:{len:.98,wid:.41,cabF:.14,cabR:-.30,roof:.64,hood:.42,deck:.44,wedge:1,fastback:1},body:'fastback',col:[170,30,30],c2:[220,220,220],desc:'Italian fastback. Gorgeous noise, emotional electrics.'},
+ {id:'subaroo',n:'SUBAROO LEONI 4WD',cls:1,drive:'AWD',kw:70,kg:980,wf:.6,K:128,grip:0.98,price:16000,sc:.98,sh:{len:.9,wid:.40,cabF:.22,cabR:-.42,roof:.72,hood:.44,deck:.46},body:'sedan',col:[90,130,190],c2:[230,230,230],desc:'A farmer\'s sedan with four driven wheels. Not fast, but it never lets go.'},
  {id:'saap',n:'SAAP 99 TURBO',cls:2,drive:'FWD',kw:130,kg:1120,wf:.63,K:146,grip:1.05,price:38000,sc:1.02,sh:{len:.94,wid:.41,cabF:.16,roof:.74,hood:.46,hatch:1,wedge:1,fastback:1},body:'hatch',col:[170,40,40],c2:[230,230,230],desc:'Built by aeroplane people. Ignition key in the floor.'},
  {id:'toyoda',n:'TOYODA CELIBRICA GT-4',cls:2,drive:'AWD',kw:150,kg:1250,wf:.58,K:150,grip:1.05,price:52000,sc:1.0,sh:{len:.94,wid:.41,cabF:.14,cabR:-.50,roof:.60,hood:.38,deck:.46,wedge:1,popups:1},body:'coupe',col:[222,222,226],c2:[196,40,40],desc:'Four-wheel drive, pop-up headlights, zero chill.'},
  {id:'mitsu',n:'MITSUBUSHI LANCELOT EVO',cls:2,drive:'AWD',kw:165,kg:1240,wf:.6,K:152,grip:1.05,price:64000,sc:1.04,sh:{len:.96,wid:.42,cabF:.26,cabR:-.48,roof:.76,hood:.46,deck:.48,flare:1,scoop:1},body:'sedan',col:[52,62,124],c2:[220,182,64],desc:'A family saloon that went to the gym.'},

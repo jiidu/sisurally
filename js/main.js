@@ -36,11 +36,38 @@ function accordion(m,t0,dur,vol){const lfo=AC.createOscillator(),lg=AC.createGai
 /* original tango-schlager in A minor, 8 bars of eighth notes */
 const SCH_CH=[[57,60,64],[62,65,69],[56,59,62],[57,60,64],[57,60,65],[62,65,69],[56,59,62],[57,60,64]],SCH_BASS=[45,38,40,45,41,38,40,45];
 const SCH_MEL=[[76,0,81,0,84,83,81,0],[77,0,81,0,86,0,84,83],[83,0,80,0,76,0,77,80],[81,0,0,0,76,0,69,0],[84,0,81,0,77,0,81,84],[86,0,84,83,81,0,77,0],[76,77,80,83,86,0,83,0],[81,0,0,0,0,0,0,0]];
-function radioStep(st,t0,sd){const bar=(st>>3)%8,e=st&7,root=SCH_BASS[bar],ch=SCH_CH[bar];
- if(e==0||e==4)nt(mF(root),t0,sd*1.4,.11,'triangle',radG,.01);if(e==3||e==6)nt(mF(root+7),t0,sd*.9,.08,'triangle',radG,.01);
- if(e%2==0)for(const m of ch)nt(mF(m),t0,sd*.45,.022,'square',radG,.005);
- if(e==1||e==5)nzb(t0,.04,.03,'highpass',6000,radG);
- const mel=SCH_MEL[bar],m=mel[e];if(m){let n=1;while(e+n<8&&!mel[e+n])n++;if(bar==3||bar==7)n=Math.min(n,4);accordion(m,t0,sd*n*.95,.035)}}
+/* radio station: original schlager songs (tango, humppa, waltz, foxtrot) played one after another */
+const SONGS=[
+ {n:'TANGO OF THE FROZEN LAKE',bpm:112,per:8,sty:'tango',ins:'acc',ch:SCH_CH,bass:SCH_BASS,mel:SCH_MEL},
+ {n:'SAUNA HUMPPA',bpm:150,per:8,sty:'humppa',ins:'acc',
+  ch:[[62,65,69],[62,67,70],[61,64,67],[62,65,69],[62,65,69],[62,67,70],[61,64,67],[62,65,69]],bass:[38,43,45,38,38,43,45,38],
+  mel:[[74,0,77,0,81,0,77,0],[79,0,82,0,79,77,74,0],[73,0,76,0,79,0,76,73],[74,0,69,0,74,0,0,0],[81,0,81,79,77,0,81,0],[82,0,79,0,74,0,79,0],[76,0,73,76,79,0,76,0],[74,0,0,0,0,0,0,0]]},
+ {n:'KAAMOS WALTZ',bpm:168,per:6,sty:'waltz',ins:'clar',
+  ch:[[64,67,71],[60,64,69],[63,66,69],[64,67,71],[64,67,71],[60,64,69],[63,66,69],[64,67,71]],bass:[40,45,47,40,40,45,47,40],
+  mel:[[76,0,0,0,79,0],[81,0,0,0,76,0],[78,0,0,75,78,0],[76,0,0,0,0,0],[71,0,76,0,79,0],[84,0,0,0,81,0],[83,0,81,0,78,75],[76,0,0,0,0,0]]},
+ {n:'SNOWFLAKE FOXTROT',bpm:100,per:8,sty:'fox',ins:'trp',
+  ch:[[62,67,70],[60,63,67],[60,62,66],[62,67,70],[63,67,70],[60,63,67],[60,62,66],[62,67,70]],bass:[43,36,38,43,39,36,38,43],
+  mel:[[74,0,0,72,70,0,74,0],[75,0,0,0,72,0,67,0],[74,0,72,0,69,0,66,0],[67,0,0,0,0,0,0,0],[70,0,74,0,79,0,0,77],[75,0,0,72,75,0,79,0],[78,0,0,0,74,0,72,69],[67,0,0,0,0,0,0,0]]},
+ {n:'THE COTTAGE BY THE LAKE',bpm:138,per:6,sty:'waltz',ins:'acc',
+  ch:[[57,60,64],[57,62,65],[56,59,62],[57,60,64],[57,60,65],[57,62,65],[56,59,62],[57,60,64]],bass:[45,38,40,45,41,38,40,45],
+  mel:[[76,0,0,0,72,0],[74,0,0,0,77,0],[76,0,0,74,71,0],[72,0,0,0,69,0],[72,0,0,0,77,0],[81,0,0,0,77,0],[76,0,74,0,71,0],[69,0,0,0,0,0]]},
+ {n:'GRAVEL ROAD POLKA',bpm:156,per:8,sty:'humppa',ins:'clar',
+  ch:[[64,67,71],[64,67,71],[63,66,69],[63,66,69],[60,64,69],[64,67,71],[63,66,69],[64,67,71]],bass:[40,40,47,47,45,40,47,40],
+  mel:[[71,0,76,0,79,0,76,0],[83,0,79,0,76,0,0,0],[78,0,75,0,71,0,75,0],[78,0,81,0,78,0,0,0],[81,0,84,0,81,0,76,0],[79,0,76,0,71,0,76,0],[78,0,75,78,81,0,78,0],[76,0,0,0,0,0,0,0]]}];
+let rSong=(Math.random()*SONGS.length)|0,rPos=0;
+function lead(ins,m,t0,dur){if(ins=='acc')return accordion(m,t0,dur,.035);const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.2;lg.gain.value=ins=='clar'?10:14;lfo.connect(lg);
+ const o=nt(mF(m),t0,dur,ins=='clar'?.07:.032,ins=='clar'?'triangle':'sawtooth',radG,.03);lg.connect(o.detune);if(ins=='clar'){const o2=nt(mF(m+12),t0,dur,.012,'sine',radG,.03);lg.connect(o2.detune)}lfo.start(t0);lfo.stop(t0+dur+.05)}
+function radioStep(t0,sd){const S=SONGS[rSong],L=S.per*8*3;
+ if(rPos>=L){rPos++;if(rPos>=L+S.per*2){rPos=0;rSong=(rSong+1)%SONGS.length}return}
+ const st=rPos++,bar=((st/S.per)|0)%8,e=st%S.per,root=S.bass[bar],ch=S.ch[bar],sty=S.sty;
+ if(sty=='tango'){if(e==0||e==4)nt(mF(root),t0,sd*1.4,.11,'triangle',radG,.01);if(e==3||e==6)nt(mF(root+7),t0,sd*.9,.08,'triangle',radG,.01);
+  if(e%2==0)for(const q of ch)nt(mF(q),t0,sd*.45,.022,'square',radG,.005);if(e==1||e==5)nzb(t0,.04,.03,'highpass',6000,radG)}
+ else if(sty=='humppa'){if(e==0)nt(mF(root),t0,sd*1.2,.12,'triangle',radG,.01);if(e==4)nt(mF(root-5),t0,sd*1.2,.1,'triangle',radG,.01);
+  if(e==2||e==6){for(const q of ch)nt(mF(q),t0,sd*.5,.028,'square',radG,.005);nzb(t0,.05,.05,'bandpass',2500,radG,.8)}if(e%2)nzb(t0,.02,.02,'highpass',7000,radG)}
+ else if(sty=='waltz'){if(e==0)nt(mF(root),t0,sd*1.8,.12,'triangle',radG,.01);if(e==2||e==4){for(const q of ch)nt(mF(q),t0,sd*.8,.024,'square',radG,.005);nzb(t0,.03,.02,'highpass',6500,radG)}}
+ else{if(e==0)nt(mF(root),t0,sd*1.8,.11,'triangle',radG,.01);if(e==4)nt(mF(root+7),t0,sd*1.8,.09,'triangle',radG,.01);
+  if(e==0)for(const q of ch)nt(mF(q),t0,sd*7,.012,'triangle',radG,.2);nzb(t0,.06,e==2||e==6?.03:.012,'highpass',5000,radG)}
+ const mel=S.mel[bar],q=mel[e];if(q){let n=1;while(e+n<S.per&&!mel[e+n])n++;if(bar==3||bar==7)n=Math.min(n,4);lead(S.ins,q,t0,sd*n*.95)}}
 /* light rock in A: A - E - F#m - D */
 const RK_ROOT=[45,40,42,38],RK_PENT=[69,71,73,76,78,81];
 function rockStep(st,t0,sd){const bar=(st>>3)%4,e=st&7,phrase=(st>>5)%2,root=RK_ROOT[bar];
@@ -49,12 +76,12 @@ function rockStep(st,t0,sd){const bar=(st>>3)%4,e=st&7,phrase=(st>>5)%2,root=RK_
  nt(mF(root),t0,sd*.9,.16,'sawtooth',rockG,.005);
  const pm=e==0?sd*3:sd*.55;for(const iv of[12,19,24])nt(mF(root+iv),t0,pm,.06,'sawtooth',rockDist,.005,(Math.random()-.5)*8);
  if(phrase==1&&(e==0||e==3||e==5||(e==6&&bar%2))){const m=RK_PENT[(st*7+bar*3)%RK_PENT.length];nt(mF(m),t0,sd*(e==0?2:1),.05,'square',rockG,.01)}}
-function musicTick(){const t=AC.currentTime,inG=['garage','tune','parts','paint','dealer','notebook','data','events','results'].includes(scr),genre=scr=='race'?'none':inG?(radioOn?'radio':'none'):'calm';
- if(genre!=mGenre){mGenre=genre;mNext=t+.15;mStep=0;nextChord=t+.15}
+function musicTick(){const t=AC.currentTime,inG=['garage','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies'].includes(scr),genre=scr=='race'?'none':inG?(radioOn?'radio':'none'):'calm';
+ if(genre!=mGenre){if(genre=='radio'&&mGenre!=null&&rPos>0){rPos=0;rSong=(rSong+1)%SONGS.length}mGenre=genre;mNext=t+.15;mStep=0;nextChord=t+.15}
  musG.gain.setTargetAtTime(genre=='calm'?.75:0,t,.5);radG.gain.setTargetAtTime(genre=='radio'?.6:0,t,.4);radHiss.gain.setTargetAtTime(genre=='radio'?.005:0,t,.4);
  rockG.gain.setTargetAtTime(0,t,.4);
- if(genre=='calm')return calmTick();if(genre=='none')return;const sd=genre=='radio'?60/112/2:60/132/2;
- while(mNext<t+.25){if(genre=='radio')radioStep(mStep,mNext,sd);else rockStep(mStep,mNext,sd);mStep++;mNext+=sd}}
+ if(genre=='calm')return calmTick();if(genre=='none')return;
+ while(mNext<t+.25){const sd=genre=='radio'?60/SONGS[rSong].bpm/2:60/132/2;if(genre=='radio')radioStep(mNext,sd);else rockStep(mStep,mNext,sd);mStep++;mNext+=sd}}
 function calmTick(){const t=AC.currentTime;if(t<nextChord-.15)return;const ch=CHORDS[chordI++%4],t0=Math.max(t,nextChord);
  for(const f of ch){tone(f*.5,t0,5.4,.045,'sine',musG);tone(f,t0,5,.016,'triangle',musG)}
  for(let i=0;i<4;i++)if(Math.random()<.55)tone(PENT[(Math.random()*PENT.length)|0]*(Math.random()<.3?.5:1),t0+i*1.2+Math.random()*.15,1.8,.03,'sine',musG);
@@ -89,12 +116,14 @@ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Backspace'].
 addEventListener('keyup',e=>{K[e.code]=false});addEventListener('blur',()=>{for(const k in K)K[k]=false});
 c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();MX=(e.clientX-r.left)/r.width*LW;MY=(e.clientY-r.top)/r.height*LH;lastInput='mouse';
  if(mDrag){carRot-=(MX-mLastX)*.03;mLastX=MX;return}
- const h=hotAt(MX,MY);if(h&&h.i!=null&&sel!=h.i&&!fade)sel=h.i;c.style.cursor=h&&!h.drag?'pointer':(scr=='garage'?'grab':'default')});
+ const h=hotAt(MX,MY);if(h&&h.i!=null&&sel!=h.i&&!fade&&!h.noHover)sel=h.i;c.style.cursor=h&&!h.drag?'pointer':(scr=='garage'?'grab':'default')});
 c.addEventListener('mousedown',e=>{c.focus();initAudio();{const r=c.getBoundingClientRect();MX=(e.clientX-r.left)/r.width*LW;MY=(e.clientY-r.top)/r.height*LH;lastInput='mouse'}if(fade||e.button!=0)return;const h=hotAt(MX,MY);
  if(scr=='garage'&&(!h||h.drag)){if(driveIn>=1){mDrag=true;mLastX=MX;c.style.cursor='grabbing'}return}
  if(!h)return;if(h.click){h.click();return}
  if(h.i!=null){if(h.lr!=null&&MX>=h.lr){sel=h.i;SCREENS[scr].key(MX<(h.lr+h.x+h.w)/2?'left':'right');return}
+  if(h.noHover){if(sel!=h.i||!picked)sfxSel();sel=h.i;picked=true;return}
   if(sel==h.i||h.act){sel=h.i;if(!h.noEnter)SCREENS[scr].key('enter')}else{sel=h.i;sfxSel()}}});
+c.addEventListener('dblclick',e=>{if(fade)return;const h=hotAt(MX,MY);if(h&&h.dbl&&h.i!=null){sel=h.i;picked=true;SCREENS[scr].key('enter')}});
 addEventListener('mouseup',()=>{if(mDrag){mDrag=false;c.style.cursor='grab'}});c.addEventListener('mouseleave',()=>{MX=MY=-1});
 
 function sfxWiper(){if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),gn=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.linearRampToValueAtTime(70,t+.35);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.025,t+.05);gn.gain.linearRampToValueAtTime(0,t+.4);o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+.45)}
@@ -103,7 +132,7 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
  if(scr=='race'&&RS){const p=RS.player,ratio=clamp(Math.abs(p.u)/p.vmax,0,1),gear=Math.min(4,Math.floor(ratio*5)),w=ratio*5-gear;
   ef=27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.lim?((fr>>1)&1)*9:0);eg=RS.phase=='pause'?0:(p.thrOn?.16:.1);engF.frequency.setTargetAtTime(330+ratio*1100+(p.thrOn?380:0),t,.05);
   if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}sk=RS.phase=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22)}
- const inG=['garage','tune','parts','paint','dealer','notebook','data','events','results'].includes(scr);if(inG)hum=.004;
+ const inG=['garage','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies'].includes(scr);if(inG)hum=.004;
  if(inG&&driveIn<1&&driveIn>.15&&driveIn<.85){const q=clamp((driveIn-.2)/.58,0,1);eg=.12*(1-q*.6);ef=52-q*26;engF.frequency.setTargetAtTime(760-q*400,t,.05)}
  if(scr=='garage'&&Math.random()<.002)buzz();
  musicTick();
