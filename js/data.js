@@ -1,6 +1,6 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.4';
+const VERSION='0.2.5';
 const N=240,M=N+1,PN=960;
 
 const SURF={
