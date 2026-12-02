@@ -36,9 +36,10 @@ function physStep(cr,inp,isPlayer){
   const bm=(cr.bumpT>0?.55:1)*am,muF=(off?cr.muOff:cr.muF)*bm,muR=(off?cr.muOff:cr.muR)*bm,DF=muF*FzF,DR=muR*FzR;
   let Fd=0,rev=false;
   if(inp.thr>0){if(u<cr.vmax)Fd=inp.thr*Math.min(cr.Fpeak,cr.P/Math.max(au,1));else limAny=true}
-  if(inp.brk>0&&u<1.5){rev=true;if(u>-6)Fd=-inp.brk*cr.Fpeak*.3}
+  if(inp.brk>0&&u<1.5&&!inp.stop){rev=true;if(u>-6)Fd=-inp.brk*cr.Fpeak*.3}
+  const lk=cr.launch>0?(cr.launchK>0?1.12:.6):1;if(cr.launch>0&&cr.launchK>0)Fd*=1.12;
   let FxR=Fd*cr.split,FxF=Fd*(1-cr.split);
-  const cf=Math.min(1,Math.abs(r)*1.5),capF=DF*(1-.3*(1-cr.diff)*cf),capR=DR*(1-.3*(1-cr.diff)*cf);
+  const cf=Math.min(1,Math.abs(r)*1.5),capF=DF*(1-.3*(1-cr.diff)*cf)*lk,capR=DR*(1-.3*(1-cr.diff)*cf)*lk;
   let spF=false,spR=false;if(Math.abs(FxF)>capF*.8){FxF=Math.sign(FxF)*capF*.8;spF=true}if(Math.abs(FxR)>capR*.8){FxR=Math.sign(FxR)*capR*.8;spR=true}
   if(spF||spR)spinAny=true;
   let lkF=false,lkR=false;
@@ -79,7 +80,7 @@ function raceOrd(cars){return cars.slice().sort((a,b)=>(a.fin!=null&&b.fin!=null
 function hazLo(i,lo){for(const h of HAZ){let d=h.k-i;if(!OPEN){if(d<-PN/2)d+=PN;if(d>PN/2)d-=PN}if(d>-5&&d<45)return -h.side*1.05}return lo}
 function hazWarn(p,R){for(const h of HAZ){if(h.warned)continue;let dm=CUM[h.k]-CUM[p.idx];if(!OPEN&&dm<0)dm+=CUM[PN-1];if(dm>0&&dm<190){h.warned=true;R.msg='CAUTION!';R.msg2=h.t=='rock'?'ROCK ON THE ROAD':'FALLEN TREE ON THE ROAD';R.msgT=110}}}
 function aiInput(cr){const ai=cr.ai,segM=pathLen/PN*S,u=cr.u,au=Math.abs(u);
- if(cr.dnf)return{thr:0,brk:au>1?.35:1,steer:0,hb:false};const E=cr.err;
+ if(cr.dnf)return{thr:0,brk:au>1?.35:1,steer:0,hb:false,stop:true};const E=cr.err;
  const muE=Math.min(cr.muF,cr.muR)*(ai.mu||.78)*ai.skill;
  let tgt=99,dist=0;const need=u*u/(2*muE*GR*.5)+12;const late=E&&E.t=='late'?1.4:1;
  for(let j=0;j<200&&dist<need;j++){const k=pi(cr.idx+j),vl=Math.sqrt(muE*GR/(CURV[k]+1e-4)),allow=Math.sqrt(vl*vl+2*muE*GR*.5*Math.max(0,dist-3))*late;if(allow<tgt)tgt=allow;dist+=SEGL[k]}
@@ -155,17 +156,18 @@ function startSession(mode,ti,cls,slot){build(ti);applyWeather();wsReset();const
  else{placeCar(pl,OPEN?SIDX-3:PN-10,0);pl.prog=OPEN?pl.idx-SIDX:-(PN-pl.idx)}
  for(const n of NOTES)n.called=false;
  for(const c of cars){c.muF*=WX.grip;c.muR*=WX.grip;c.muOff*=WX.grip}
- RS={ni:0,note:null,mode,ti,cls,slot:slot||0,finP:OPEN?FIDX-SIDX:PN,laps:1,cars,player:pl,phase:'count',t:0,time:0,msg:'',msg2:'',msgT:0,shake:0,camP:null,camT:null,camHd:pl.h,doneT:0,pause:0};
+ const cof=!!save.coffee;if(cof){pl.muF*=1.03;pl.muR*=1.03;save.coffee=false;writeSave()}
+ RS={coffee:cof,ni:0,note:null,mode,ti,cls,slot:slot||0,finP:OPEN?FIDX-SIDX:PN,laps:1,cars,player:pl,phase:'count',t:0,time:0,msg:'',msg2:'',msgT:0,shake:0,camP:null,camT:null,camHd:pl.h,doneT:0,pause:0};
  scr='race'}
 
 function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
- if(R.phase=='count'){if(R.t==1||R.t==60||R.t==120)blip(440,.3,.07);if(R.t>=180){R.phase='go';blip(880,.5,.08)}}
+ if(R.phase=='count'){if(R.t==1||R.t==60||R.t==120)blip(440,.3,.07);if(R.t>=180){R.phase='go';blip(880,.5,.08);const p=R.player,rv=p.lrpm||0;if(rv>=.5&&rv<=.82){p.launch=90;p.launchK=1;R.msg='PERFECT LAUNCH';R.msg2='';R.msgT=80}else if(rv>.9){p.launch=75;p.launchK=-1;R.msg='TOO MANY REVS';R.msg2='WHEELSPIN!';R.msgT=80}}}
  else R.time+=1/60;
  for(const cr of R.cars){const isP=cr===R.player;let inp;exFx(cr,R);
-  if(R.phase=='count'){cr.vx=cr.vz=cr.r=0;trackProg(cr);continue}
-  if(isP)inp=(cr.fin!=null)?{thr:0,brk:R.doneT<40?.35:1,steer:playerInput(cr).steer*.6,hb:false}:playerInput(cr);
-  else{inp=aiInput(cr);if(cr.fin!=null){inp.thr=0;inp.brk=.8}}
-  physStep(cr,inp,isP);if(!isP&&!cr.err&&!cr.dnf)aiAssist(cr);collideTrees(cr,isP);trackProg(cr);
+  if(R.phase=='count'){if(isP){const up=K.ArrowUp||K.KeyW;cr.lrpm=clamp((cr.lrpm||0)+(up?.028:-.045),0,1);cr.thrOn=!!up;cr.lim=cr.lrpm>=1}cr.vx=cr.vz=cr.r=0;trackProg(cr);continue}
+  if(isP)inp=(cr.fin!=null)?{thr:0,brk:R.doneT<40?.35:1,steer:playerInput(cr).steer*.6,hb:false,stop:true}:playerInput(cr);
+  else{inp=aiInput(cr);if(cr.fin!=null){inp.thr=0;inp.brk=.8;inp.stop=true}}
+  physStep(cr,inp,isP);if(cr.launch>0)cr.launch--;if(!isP&&!cr.err&&!cr.dnf)aiAssist(cr);collideTrees(cr,isP);trackProg(cr);
   if(!isP&&!cr.dnf)aiWatch(cr);
   if(!isP&&R.phase!='count')aiErrors(cr,R);
   const ld=cr.prog>=R.finP?1:0;
@@ -200,7 +202,7 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
  if(R.phase=='done'){R.doneT++;if(R.doneT>200)finishSession(false)}}
 
 function onPlayerLap(lt){const R=RS,p=R.player;blip(660,.15,.06);
- if(R.mode=='record'){const best=Math.min(...p.lapT),rec=TRACKS[R.ti].rec;R.msg='LAP '+fmt(lt);R.msg2=lt<rec?'FASTER THAN MÄKINEN!':(lt==best?'BEST LAP  +'+(lt-rec).toFixed(2)+' TO RECORD':'');R.msgT=180}
+ if(R.mode=='record'){const best=Math.min(...p.lapT),rec=TRACKS[R.ti].rec;R.msg='LAP '+fmt(lt);R.msg2=lt<rec?'FASTER THAN TIMO MÄKINEN!':(lt==best?'BEST LAP  +'+(lt-rec).toFixed(2)+' TO RECORD':'');R.msgT=180}
  else{R.msg='LAP '+fmt(lt);R.msg2=(R.mode=='race'&&p.laps==R.laps-1)?'FINAL LAP':'';R.msgT=150}}
 
 function finishSession(retired){const R=RS,p=R.player;
@@ -211,8 +213,9 @@ function finishSession(retired){const R=RS,p=R.player;
   const C=CLASSES[R.cls],ev=R.ti+'_'+R.cls;res.prize=C.prize[res.pos-1]||0;save.money+=res.prize;save.raceN=(save.raceN||0)+1;
   const prev=save.results[ev];save.results[ev]=prev?Math.min(prev,res.pos):res.pos;
   res.spon=[];for(const id of (save.sponsors||[])){const sp=SPONSORS.find(q=>q.id==id);if(!sp)continue;const v=sp.per+(res.pos==1?sp.win:0);res.spon.push([sp.n,v]);save.money+=v}
-  if(Math.random()<.45)queueCall();
-  if(Math.random()<.35)queueMisc();
+  if(save.raceN==1)queueFirstOffers();
+  else{if(Math.random()<(res.pos==1?.4:res.pos<=3?.2:.06))queueCall();
+  if(Math.random()<.35)queueMisc()}
   sponsorMood(res.pos);
   {const cl=save.cls;if(R.cls==cl&&TRACKS.every((t,i)=>save.results[i+'_'+cl]==1)){if(cl<3){save.cls=cl+1;const b=CLASSES[cl].bonus;save.money+=b;res.promo={bonus:b,to:'CLASS '+CLASSES[cl+1].id+' - '+CLASSES[cl+1].n};queueCall()}else if(!save.legend){save.legend=true;res.legend=true}}}
   if(p.fin!=null){const tm=p.fin,rec=TRACKS[R.ti].rec;res.best=tm;res.rec=rec;if(!save.best[R.ti]||tm<save.best[R.ti])save.best[R.ti]=tm;if(tm<rec&&!save.beat[R.ti]){save.beat[R.ti]=true;res.beatNew=true}res.all=[0,1,2].every(i=>save.beat[i])}}
@@ -221,7 +224,7 @@ function finishSession(retired){const R=RS,p=R.player;
   res.all=[0,1,2].every(i=>save.beat[i])}
  if(R.mode=='practice'&&p.lapT.length){const best=Math.min(...p.lapT);if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best}
  if(retired&&R.mode=='race')sponsorMood(4);
- {const rep=Math.min(Math.max(0,save.money),p.dmg*[90,200,450,1000][p.def.cls]);save.money-=rep;res.repair=rep;if(retired)msgBox=rep?'Pena: I knocked the dents out. Repairs cost '+mk(rep)+'.':null}
+ {const rep=Math.min(Math.max(0,save.money),p.dmg*[90,200,450,1000][p.def.cls]);save.money-=rep;res.repair=rep;if(retired)msgBox=rep?'Knocked the dents out. Repairs cost '+mk(rep)+'.':null}
  writeSave();RES=res;cameFromRace=true;scr=retired?'garage':R.mode=='practice'?'data':'results';sel=0;RS=null}
 
 /* windscreen: rain drops, snow, mud + wipers (cockpit view) */
@@ -231,15 +234,15 @@ function wsAdd(q){if(WS.d.length<170)WS.d.push(q)}
 function splat(p,n){const tr=TRACKS[RS.ti],mud=tr.surf=='gravel',c=mud?(WX.k=='rain'?[64,48,30]:[118,94,62]):[226,231,238];const x=40+Math.random()*240,y=32+Math.random()*100;
  for(let i=0;i<(n||1+Math.random()*3);i++)wsAdd({x:x+(Math.random()-.5)*16,y:y+(Math.random()-.5)*10,k:2,s:1.5+Math.random()*(mud?5:4),a:.75+Math.random()*.2,c})}
 function wsStep(p){const R=RS;if(!R||R.phase=='done')return;const spd=p.spd,tr=TRACKS[R.ti];
- if(WX.k=='rain'&&Math.random()<.55)wsAdd({x:28+Math.random()*264,y:16+Math.random()*124,k:0,s:.7+Math.random()*1.5,a:1});
- if(WX.k=='snow'&&Math.random()<.4)wsAdd({x:28+Math.random()*264,y:16+Math.random()*124,k:1,s:.8+Math.random()*1.2,a:1});
+ for(let n=WX.hv?3:1;n--;)if(WX.k=='rain'&&Math.random()<.55)wsAdd({x:28+Math.random()*264,y:16+Math.random()*124,k:0,s:.7+Math.random()*1.5,a:1});
+ for(let n=WX.hv?3:1;n--;)if(WX.k=='snow'&&Math.random()<.4)wsAdd({x:28+Math.random()*264,y:16+Math.random()*124,k:1,s:.8+Math.random()*1.2,a:1});
  const ch=Math.cos(p.h),sh=Math.sin(p.h);
  for(const c of R.cars){if(c===p||c.spd<6)continue;const dx=c.x-p.x,dz=c.z-p.z,dd=Math.hypot(dx,dz);if(dd<.5||dd>7)continue;if((dx*ch+dz*sh)/dd>.8&&Math.random()<.14*(1-dd/7)*Math.min(1,c.spd/14))splat(p)}
  if((p.off||p.lat>3.5)&&spd>5&&Math.random()<.1)splat(p);
- if(tr.surf=='gravel'&&WX.k=='rain'&&spd>10&&Math.random()<.025)splat(p,1);
+ if(tr.surf=='gravel'&&WX.k=='rain'&&spd>10&&Math.random()<(WX.hv?.07:.025))splat(p,1);
  for(const q of WS.d){if(q.k==0){q.y+=spd>16?-Math.random()*.4:Math.random()*.2;if(q.y<14)q.a=0}else if(q.k==1)q.a-=.001;else if(WX.k=='rain')q.a-=.0006}
  if(WS.wt<0){WS.cool--;const dirty=WS.d.some(q=>q.k==2)||WS.d.length>12;if(WS.on&&WS.cool<=0&&(WX.k=='rain'||WX.k=='snow'||dirty)){WS.wt=0;if(camMode==2)sfxWiper()}}
  if(WS.wt>=0){WS.wt+=1/42;const ph=WS.wt<.5?WS.wt*2:2-WS.wt*2,na=WA0+(WA1-WA0)*(1-Math.cos(ph*Math.PI))/2,a0=Math.min(WS.wa,na)-.04,a1=Math.max(WS.wa,na)+.04;
   for(let i=WS.d.length-1;i>=0;i--){const q=WS.d[i];for(const[px,py]of WP){const dx=q.x-px,dy=py-q.y,r=Math.hypot(dx,dy),an=Math.atan2(dy,dx);if(r<WL&&r>6&&an>=a0&&an<=a1){if(q.k==2){q.a*=.4;q.x+=(Math.random()-.5)*5;q.s*=1.15;if(q.a<.14)q.a=0}else q.a=0;break}}}
-  WS.wa=na;if(WS.wt>=1){WS.wt=-1;WS.wa=WA0;WS.cool=WX.k=='rain'?18:WX.k=='snow'?36:50}}
+  WS.wa=na;if(WS.wt>=1){WS.wt=-1;WS.wa=WA0;WS.cool=WX.hv?10:WX.k=='rain'?18:WX.k=='snow'?36:50}}
  if(WS.d.some(q=>q.a<=0))WS.d=WS.d.filter(q=>q.a>0)}

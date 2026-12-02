@@ -1,6 +1,6 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.2';
+const VERSION='0.2.3';
 const N=240,M=N+1,PN=960;
 
 const SURF={
@@ -37,11 +37,11 @@ function spline(P,wig){const D=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.
  return t=>{const L=clamp(t,0,1)*Lt;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<L)lo=m;else hi=m}const f=(L-C[lo])/((C[hi]-C[lo])||1),x=D[lo][0]+(D[hi][0]-D[lo][0])*f,z=D[lo][1]+(D[hi][1]-D[lo][1])*f;
   if(!wig)return[x,z];const dx=D[hi][0]-D[lo][0],dz=D[hi][1]-D[lo][1],l=Math.hypot(dx,dz)||1,w=wig*Math.sin(L*.09)*Math.min(1,L/30,(Lt-L)/30);return[x-dz/l*w,z+dx/l*w]}}
 TRACKS.push(
- stage({n:'MUSTALAMPI',wx:'snow',surf:'snow',bump:.5,ch:'A WINDING FOREST ROAD THAT NEVER GOES STRAIGHT FOR LONG.',w:'SUNRISE, -21°C',seed:31,light:L_SUNRISE,rec:42.8,
+ stage({n:'MUSTALAMPI',wx:'blizzard',surf:'snow',bump:.5,ch:'A WINDING FOREST ROAD THAT NEVER GOES STRAIGHT FOR LONG.',w:'SUNRISE, -21°C',seed:31,light:L_SUNRISE,rec:42.8,
   path:spline([[28,205],[62,178],[48,140],[86,112],[128,138],[160,182],[204,168],[196,120],[152,90],[168,48],[214,30]],2.5),h:(x,z)=>2.4*Math.sin(x*.07+1)+2*Math.cos(z*.06)+.8*Math.sin((x+z)*.11)}),
  stage({n:'SARRIOJÄRVI',wx:'clear',surf:'ice',bump:.15,ch:'ALL THE WAY ROUND THE LAKE SHORE ON SHEET ICE.',w:'FIRST LIGHT, -26°C',seed:51,light:L_DAWN,rec:41.5,lake:[98,92],shore:[226,228,238],road:[124,152,188],road2:[134,162,198],trees:.3,
   path:t=>{const a=Math.PI*.6+t*Math.PI*1.75,r=80+7*Math.sin(5*a)+3*Math.sin(11*a);return[C0+Math.cos(a)*r,C0+Math.sin(a)*r*.94]},h:(x,z)=>{const d=Math.hypot((x-C0)/98,(z-C0)/92);return d<1?0:Math.min(10,(d-1)*40)}}),
- stage({n:'OUNINPOHJA',wx:'rain',surf:'gravel',bump:.7,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:68.6,
+ stage({n:'OUNINPOHJA',wx:'storm',surf:'gravel',bump:.7,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:68.6,
   path:spline([[24,58],[108,50],[132,72],[214,64],[212,112],[132,118],[106,140],[28,134],[26,188],[118,204],[214,192]],3),h:(x,z)=>1.6*Math.sin(x*.045)+1.2*Math.cos(z*.05)+.85*Math.pow(Math.max(0,Math.sin((x+z)*.25)),10)}),
  stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:29.9,
   path:spline([[28,46],[92,30],[164,58],[206,118],[176,182],[104,204],[54,168],[72,118]],2),h:(x,z)=>3*Math.sin(x*.045+1)+2.5*Math.cos(z*.04)+.8*Math.cos(x*.15+z*.12)}),
@@ -60,11 +60,11 @@ const CLASSES=[
 
 /* K = top speed (m/s) x final drive ratio. wf = share of weight on front axle. */
 const CARS=[
- {id:'ladja',n:'LADJA RUSTA 1300',cls:0,drive:'RWD',kw:58,kg:980,wf:.54,K:120,grip:0.9,price:0,sc:1.0,sh:{len:.9,wid:.40,cabF:.30,cabR:-.46,roof:.80,hood:.46,deck:.46},body:'sedan',col:[150,62,50],c2:[200,196,180],desc:'Soviet engineering. The heater works on Tuesdays.'},
+ {id:'ladja',n:'DALA RUSTA 1300',cls:0,drive:'RWD',kw:58,kg:980,wf:.54,K:120,grip:0.9,price:0,sc:1.0,sh:{len:.9,wid:.40,cabF:.30,cabR:-.46,roof:.80,hood:.46,deck:.46},body:'sedan',col:[150,62,50],c2:[200,196,180],desc:'Soviet engineering. The heater works on Tuesdays.'},
  {id:'skodja',n:'SKODJA RAPIT 130',cls:0,drive:'RWD',kw:52,kg:880,wf:.40,K:116,grip:0.9,price:3500,sc:0.92,sh:{len:.84,wid:.37,cabF:.18,cabR:-.34,roof:.64,hood:.40,deck:.50,wedge:1,fastback:1},body:'coupe',col:[200,170,70],c2:[60,60,64],desc:'Engine in the back, panic in the front.'},
  {id:'moskvits',n:'MOSKVITS 2140',cls:0,drive:'RWD',kw:64,kg:1080,wf:.55,K:124,grip:0.9,price:5500,sc:1.07,sh:{len:.98,wid:.44,cabF:.28,cabR:-.52,roof:.85,hood:.50,deck:.50},body:'sedan',col:[92,112,82],c2:[180,180,170],desc:'Built like a tractor. Steers like one too.'},
  {id:'sappo',n:'SAPPO 96 V4',cls:0,drive:'FWD',kw:48,kg:900,wf:.6,K:118,grip:0.9,price:4500,sc:.95,sh:{len:.86,wid:.38,cabF:.18,cabR:-.30,roof:.72,hood:.42,deck:.42,fastback:1},body:'fastback',col:[70,110,70],c2:[220,220,210],desc:'Round fastback, free-wheeling gearbox, and a V4 that sounds like a sewing machine.'},
- {id:'nivva',n:'LADJA NIVVA 4X4',cls:0,drive:'AWD',kw:58,kg:1150,wf:.55,K:116,grip:0.9,price:6500,sc:.92,sh:{len:.78,wid:.42,cabF:.20,roof:.88,hood:.50,hatch:1},body:'hatch',col:[200,196,150],c2:[60,60,64],desc:'Four-wheel drive from the tractor factory. Slow, tall and impossible to get stuck.'},
+ {id:'nivva',n:'DALA NIUVA 4X4',cls:0,drive:'AWD',kw:58,kg:1150,wf:.55,K:116,grip:0.9,price:6500,sc:.92,sh:{len:.78,wid:.42,cabF:.20,roof:.88,hood:.50,hatch:1},body:'hatch',col:[200,196,150],c2:[60,60,64],desc:'Four-wheel drive from the tractor factory. Slow, tall and impossible to get stuck.'},
  {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.58,wid:.34,cabF:.14,roof:.76,hood:.44,hatch:1,roofC2:1},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
  {id:'opal',n:'OPAL KADETTI GT/E',cls:1,drive:'FWD',kw:85,kg:950,wf:.62,K:132,grip:0.98,price:14000,sc:0.95,sh:{len:.82,wid:.39,cabF:.26,roof:.72,hood:.44,hatch:1},body:'hatch',col:[220,198,64],c2:[30,30,34],desc:'Yellow, loud, front-wheel drive. Very German. Ish.'},
  {id:'fjord',n:'FJORD ESCORT RS',cls:1,drive:'RWD',kw:95,kg:960,wf:.53,K:136,grip:0.98,price:18000,sc:0.98,sh:{len:.88,wid:.40,cabF:.26,cabR:-.42,roof:.70,hood:.44,deck:.44,flare:1},body:'sedan',col:[230,232,236],c2:[40,70,150],desc:'The forest road classic. Tail-happy and proud of it.'},
@@ -93,9 +93,9 @@ const KIT={
  roof:{n:'ROOF',o:['PLAIN','SCOOP','RACK + SPARE'],p:[0,300,350]},
  flaps:{n:'MUD FLAPS',o:['NONE','BLACK','RED','WHITE'],p:[0,100,100,100]},
  wheels:{n:'WHEELS',o:['STEEL','WHITE','GOLD','BLACK'],p:[0,250,250,250]}};
-const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},fog:{k:'fog',n:'THICK FOG',grip:1}};
+const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},blizzard:{k:'snow',id:'blizzard',n:'BLIZZARD',grip:.86,hv:1},storm:{k:'rain',id:'storm',n:'DOWNPOUR, DEEP MUD',grip:.8,hv:1},fog:{k:'fog',n:'THICK FOG',grip:1}};
 function pickWeather(tr){return tr.wx||'clear'}
-const WXTIP={clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.'};
+const WXTIP={clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.',blizzard:'Blizzard: the snow comes sideways and you can barely see the next marker. Grip is poor. Wipers on, brave pills in.',storm:'Downpour: water everywhere, the gravel turns to soup and the screen goes brown in seconds. Gentle on the throttle.'};
 const PAINT_COST=300,PAINT2_COST=150,PAINT3_COST=150,TEXT_COST=200,TEXTC_COST=100;
 function fixLook(l){if(l.pi3==null)l.pi3=l.pi2;if(l.txt==null)l.txt='';if(l.pt==null)l.pt=0;if(l.tint==null)l.tint=0;if(l.bonnet==null)l.bonnet=0;return l}
 function nearPaint(c){let b=0,bd=1e9;PAINTS.forEach(([,p],i)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bd){bd=d;b=i}});return b}
@@ -123,21 +123,27 @@ const partCost=(p,car)=>Math.round(p.base*CLASSES[car.cls].mult/50)*50;
 
 const DEF_SETUP={tyre:'winter',p:2.2,fd:4.0,spring:5,height:5,arbF:5,arbR:5,diff:0,split:50,bias:62};
 
-const DRIVERS=['VEIKKO VAUHTI','JARMO JÄÄMIES','TAPIO TURBO','KALLE KAASU','MATTI MUTKA','RAIMO RÄNNI','HEIKKI HANKI','ESKO ETUVETO','PERTTI PITO','SEPPO SIVULLE','OLAVI OJA','TOIVO TÖRMÄYS'];
+const DRIVERS=['ARI VATANEN','HANNU MIKKOLA','MARKKU ALÉN','JUHA KANKKUNEN','TOMMI MÄKINEN','HENRI TOIVONEN','COLIN MCRAE','CARLOS SAINZ','DIDIER AURIOL','STIG BLOMQVIST','WALTER RÖHRL','MICHÈLE MOUTON'];
 
+const LOKI=[
+ 'Shh. Loki is sleeping.',
+ 'Loki is asleep. Better not wake him.',
+ 'Loki twitches his paw. Do not disturb.',
+ 'Loki is snoring softly. Let him sleep.',
+ 'Loki opens one eye, sighs, and goes back to sleep.'];
 const PENA_TIPS=[
- 'Morning! Coffee is on. Grab a cup and let us look at that car.',
+ 'Morning. Coffee is on. Time to look at the car.',
  'Early bird gets the grip. The snow is crisp before the sun warms it.',
  'Hear the crows? They know a rally car when they see one.',
- 'Practice is free. Hitting my birch trees is also free, but please do not.',
- 'Loose snow and sheet ice want completely different tires. The notebook has my chart.',
- 'If the car pushes wide in corners, that is understeer. Notebook, page three.',
+ 'Practice is free. Hitting birch trees is also free, but better not.',
+ 'Loose snow and sheet ice want completely different tires. The chart is in my notebook.',
+ 'If the car pushes wide in corners, that is understeer. My notebook, page three.',
  'Short gears in the forest, long gears on the fell. Usually.',
  'Coffee is free. Repairs are not. Mind the trees.',
  'A bumpy forest road eats stiff, low cars for breakfast.',
  'Win every stage in your class and you move up to the next class.',
  'After every run, check LAST RUN DATA. The car tells you what it wants.',
- 'Mäkinen set those records in a MINI. A MINI! Think about that over your coffee.',
+ 'Timo Mäkinen set those records in a MINI. A MINI! I think about that every morning.',
  'Tire pressure costs nothing to change. Start there.'];
 
 const NOTEBOOK=[
@@ -147,10 +153,10 @@ const NOTEBOOK=[
  {t:'GEARING',cls:1},
  {t:'SPRINGS & RIDE HEIGHT',cls:1},
  {t:'DIFF, TORQUE & BRAKES',cls:2},
- {t:'THE MÄKINEN RECORDS',cls:3}];
+ {t:'THE TIMO MÄKINEN RECORDS',cls:3}];
 
-const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nUp north there are three legendary stages: MUSTALAMPI, SARRIOJÄRVI and OUNINPOHJA. Their stage records were set long ago by the legendary TIMO MÄKINEN in a little MINI, and nobody has beaten them since.\n\nEvery morning starts the same way: coffee on, radio low, and the car on the floor of JANKKO’S GARAGE, where old Pena the mechanic keeps the coffee going.\n\nYou have a rusty LADJA and 2 000 markka. Win races, answer the phone when sponsors call, buy better cars. Climb from the Rust Bucket Cup all the way to the Group B Legends.\n\nThen go and take those records.';
-const ENDING='YOU DID IT.\n\nThe stage records at Mustalampi, Sarriojärvi and Ouninpohja now carry your name.\n\nPena pins your photo next to the faded old picture of the little MINI, pours two cups of coffee, and for the first time since 1979 does not charge you for either.\n\nThe sun is up. See you tomorrow morning.';
+const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nYou were six the first time you stood in the snow by a forest road and heard them coming. First the engine, far away in the trees. Then the spray of snow, the headlights, and a car flying past sideways.\n\nYou never forgot that sound.\n\nYou grew up with rally posters on your wall and TIMO MÄKINEN\'s name in your head. His records still stand.\n\nNow it is your turn.';
+const ENDING='YOU DID IT.\n\nThe stage records at Mustalampi, Sarriojärvi and Ouninpohja now carry your name.\n\nYou pin your photo on the garage wall, next to the faded old picture of the little MINI, pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
 
 /* ---- sponsors: they phone the garage ---- */
 const SPONSORS=[
@@ -186,7 +192,7 @@ const MISC=[
  {who:'PERÄMETSÄN SANOMAT',text:'Local newspaper here! Can we write a story about the rally driver of the village? We pay 300 markka for one photo. Smile!',mk:300},
  {who:'TAX OFFICE',text:'Routine check of your prize money. Please keep every receipt. Even the sausage ones.'},
  {who:'RADIO QUIZ',text:'You are caller number nine! Question: what colour is snow? ... CORRECT! You win 500 markka and a Radio Kaamos mug!',mk:500},
- {who:'COUSIN REIJO',text:'Reijo here, Pena’s cousin. Want to buy a slightly used snowmobile? No? A lawnmower? A goat? Think about it.'},
+ {who:'COUSIN REIJO',text:'Reijo here, from the next village. Want to buy a slightly used snowmobile? No? A lawnmower? A goat? Think about it.'},
  {who:'THE FAN CLUB',text:'The fan club! There are three of us now. We made a banner for the next stage. It is spelled wrong but it is very big.'},
  {who:'KALLE THE RIVAL',text:'This is Kalle. Enjoy your little results while they last. Next time you will only see my mud flaps.'},
  {who:'THE LIBRARY',text:'Your book RALLY DRIVING FOR BEGINNERS is four months late. The fine is 12 markka. We know where your garage is.',mk:-12},
