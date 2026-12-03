@@ -1,6 +1,6 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.6';
+const VERSION='0.2.7';
 const N=240,M=N+1,PN=960;
 
 const SURF={
@@ -93,6 +93,7 @@ const carBy=id=>CARS.find(c=>c.id==id);
 /* Paint & body shop */
 const PAINTS=[['WHITE',[232,232,228]],['CREAM',[226,214,176]],['SILVER',[170,174,180]],['BLACK',[34,34,38]],['RED',[196,40,34]],['DARK RED',[128,30,32]],['ORANGE',[224,120,40]],['YELLOW',[226,196,60]],['LIME',[150,190,60]],['GREEN',[52,110,64]],['TEAL',[40,130,130]],['BLUE',[44,84,170]],['NAVY',[30,40,80]],['BROWN',[110,72,44]],['GRAPHITE',[70,72,78]],['SKY BLUE',[110,170,220]],['PURPLE',[100,50,140]],['PINK',[228,120,160]],['GOLD',[200,160,70]],['MINT',[150,210,180]],['OLIVE',[100,110,60]],['SAND',[200,180,130]],['MAGENTA',[200,40,130]],['COPPER',[180,100,60]]];
 const KIT={
+ finish:{n:'PAINT FINISH',o:['GLOSS','MATTE','METALLIC','PEARL'],p:[0,300,500,700]},
  stripes:{n:'PATTERN',o:['NONE','SIDE STRIPE','RACING','TWO-TONE','CHECKERS','FLAMES','SIDE BAND'],p:[0,200,250,300,350,400,300]},
  decal:{n:'DECAL',o:['NONE','HOT FLAMES','ACCENT FLAMES','LIGHTNING','TIGER','STARS','CHEQUER FADE'],p:[0,500,450,400,450,350,400]},
  livery:{n:'LIVERY',o:['NONE','SUNSET','RETRO BANDS','DIAGONAL','PIXEL FADE','SPLIT'],p:[0,700,600,500,600,450]},
@@ -107,17 +108,22 @@ const KIT={
  flaps:{n:'MUD FLAPS',o:['NONE','BLACK','RED','WHITE','BLUE','YELLOW','GREEN','ORANGE','PINK','SILVER','BODY COLOUR','ACCENT COLOUR'],p:[0,100,100,100,100,100,100,100,100,120,150,150]},
  rim:{n:'WHEEL STYLE',o:['STEEL','HUBCAP','CROSS SPOKE','FIVE STAR','MINILITE','TURBOFAN','MESH','DEEP DISH','SNOWFLAKE','SIX HOLE'],p:[0,150,400,450,500,450,550,500,450,400]},
  wheels:{n:'WHEEL COLOUR',o:['STEEL','WHITE','GOLD','BLACK','CHROME','RED','BLUE','BRONZE','GUNMETAL','GREEN','YELLOW','BODY COLOUR','ACCENT COLOUR'],p:[0,250,250,250,350,250,250,300,250,250,250,300,300]},
+ number:{n:'RALLY NUMBER',o:['NONE','1','7','11','23','37','55','69','99'],p:[0,100,100,100,100,100,100,100,100]},
+ banner:{n:'SCREEN BANNER',o:['NONE','BLACK','WHITE','ACCENT'],p:[0,150,150,150]},
  tyrewall:{n:'TIRE SIDEWALL',o:['PLAIN','WHITE LETTERS','WHITEWALL','RED LINE','BLUE LINE','YELLOW LINE'],p:[0,200,250,150,150,150]}};
-const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},blizzard:{k:'snow',id:'blizzard',n:'BLIZZARD',grip:.86,hv:1},storm:{k:'rain',id:'storm',n:'DOWNPOUR, DEEP MUD',grip:.8,hv:1},fog:{k:'fog',n:'THICK FOG',grip:1}};
+const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},blizzard:{k:'snow',id:'blizzard',n:'BLIZZARD',grip:.86,hv:1},storm:{k:'rain',id:'storm',n:'DOWNPOUR, DEEP MUD',grip:.8,hv:1},fog:{k:'fog',n:'THICK FOG',grip:1},wet:{k:'rain',id:'wet',n:'RAIN, WET TARMAC',grip:.86}};
 function pickWeather(tr){return tr.wx||'clear'}
-const WXTIP={clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.',blizzard:'Blizzard: the snow comes sideways and you can barely see the next marker. Grip is poor. Wipers on, brave pills in.',storm:'Downpour: water everywhere, the gravel turns to soup and the screen goes brown in seconds. Gentle on the throttle.'};
+/* a race may run in other weather or after dark */
+function pickCond(tr){const alt={snow:['snow','fog'],packed:['snow','fog'],ice:['fog','snow'],gravel:['rain','fog'],tarmac:['wet']}[tr.surf]||['fog'],r=Math.random();let wx=pickWeather(tr),night=false;
+ if(r<.2&&tr.light!==L_NIGHT)night=true;else if(r<.42)wx=alt[(Math.random()*alt.length)|0];return{wx,night}}
+const WXTIP={wet:'Rain on the tarmac: the grip goes and the barriers come closer. Brake early.',clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.',blizzard:'Blizzard: the snow comes sideways and you can barely see the next marker. Grip is poor. Wipers on, brave pills in.',storm:'Downpour: water everywhere, the gravel turns to soup and the screen goes brown in seconds. Gentle on the throttle.'};
 const PAINT_COST=300,PAINT2_COST=150,PAINT3_COST=150,TEXT_COST=200,TEXTC_COST=100;
 function fixLook(l){if(l.pi3==null)l.pi3=l.pi2;if(l.txt==null)l.txt='';if(l.pt==null)l.pt=0;if(l.tint==null)l.tint=0;if(l.bonnet==null)l.bonnet=0;return l}
 function nearPaint(c){let b=0,bd=1e9;PAINTS.forEach(([,p],i)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bd){bd=d;b=i}});return b}
 function defLook(def){const p2=nearPaint(def.c2);return{pi:nearPaint(def.col),pi2:p2,pi3:p2,txt:'',pt:0,tint:0,bonnet:0,stripes:1,bumper:0,spoiler:def.sp?2:0,lights:0,roof:0,flaps:0,wheels:0}}
 function aiLook(cls,R,seed){const pk=n=>Math.floor(R()*n),L={pi:pk(PAINTS.length),pi2:pk(PAINTS.length),pi3:pk(PAINTS.length),txt:'',pt:0,tint:pk(3)==2?1+pk(3):0,bonnet:0,seed};
  if(cls==0)Object.assign(L,{rust:1,stripes:0,bumper:0,spoiler:0,lights:0,roof:pk(3)==2?2:0,flaps:pk(2),wheels:0,decal:pk(4)==3?1+pk(6):0});
- else Object.assign(L,{decal:pk(2)?1+pk(6):0,livery:pk(3)?1+pk(5):0,flag:pk(6)==5?1+pk(9):0,flagpos:pk(5),stripes:1+pk(6),bonnet:pk(4)==3?1+pk(3):0,bumper:pk(3),spoiler:Math.min(3,cls-1+pk(2)+(cls==3?1:0)),lights:cls==1?pk(3):cls==2?1+pk(3):3,roof:pk(3),flaps:1+pk(11),wheels:pk(11),rim:pk(10),tyrewall:pk(3)==2?1+pk(5):0});
+ else Object.assign(L,{decal:pk(2)?1+pk(6):0,livery:pk(3)?1+pk(5):0,flag:pk(6)==5?1+pk(9):0,flagpos:pk(5),stripes:1+pk(6),bonnet:pk(4)==3?1+pk(3):0,bumper:pk(3),spoiler:Math.min(3,cls-1+pk(2)+(cls==3?1:0)),lights:cls==1?pk(3):cls==2?1+pk(3):3,roof:pk(3),flaps:1+pk(11),wheels:pk(11),rim:pk(10),tyrewall:pk(3)==2?1+pk(5):0,number:1+pk(8),banner:pk(4),finish:cls>1?pk(4):pk(3)==2?2:0});
  if(L.pi2==L.pi)L.pi2=(L.pi+5)%PAINTS.length;if(cls>0||pk(2))L.spon=SPONSORS.filter(q=>Math.abs(q.cls-cls)<=1).sort(()=>R()-.5).slice(0,1+pk(cls>0?4:2)).map(q=>q.id);return L}
 
 const PARTS=[

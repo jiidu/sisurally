@@ -105,11 +105,11 @@ function blip(f,d,v,type){if(!AC)return;const o=AC.createOscillator(),gg=AC.crea
 const sfxSel=()=>blip(560,.05,.035),sfxOk=()=>{blip(440,.08,.05);setTimeout(()=>blip(660,.1,.05),60)},sfxNo=()=>blip(140,.18,.06,'square'),sfxPage=()=>blip(900,.04,.02,'sine'),
  sfxCash=()=>{blip(880,.08,.05);setTimeout(()=>blip(1175,.08,.05),70);setTimeout(()=>blip(1568,.15,.05),140)},sfxThump=v=>blip(70+Math.random()*20,.25,v||.08,'sine');
 
-const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Enter:'enter',Space:'enter',Escape:'esc',Backspace:'esc',KeyC:'c',KeyR:'r',KeyM:'m',KeyT:'t',KeyB:'b',KeyE:'e'};
+const KEYMAP={KeyP:'p',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Enter:'enter',Space:'enter',Escape:'esc',Backspace:'esc',KeyC:'c',KeyR:'r',KeyM:'m',KeyT:'t',KeyB:'b',KeyE:'e'};
 addEventListener('keydown',e=>{const code=e.code;
  if(textEdit&&scr=='paint'&&draft){e.preventDefault();initAudio();if(code=='Enter'||code=='NumpadEnter'||code=='Escape'){textEdit=false;sfxOk();return}if(code=='Backspace'){draft.txt=(draft.txt||'').slice(0,-1);return}let ch=(e.key||'').toUpperCase();ch=({'Ä':'A','Å':'A','Ö':'O','Ü':'U'})[ch]||ch;if(ch.length==1&&FONT[ch]&&(draft.txt||'').length<10){draft.txt=(draft.txt||'')+ch;sfxSel()}return}
 if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Backspace'].includes(code))e.preventDefault();initAudio();lastInput='key';
- const first=!K[code];K[code]=true;if(!first||fade)return;let k=KEYMAP[code];if(code=='KeyD'&&scr=='results')k='d';if(!k)return;
+ const first=!K[code];K[code]=true;if(!first||fade)return;let k=KEYMAP[code];if(code=='KeyD'&&scr=='results')k='d';if(!k)return;if(k=='p'&&scr!='results')return;
  if(k=='m'){muted=!muted;applyMute();return}
  if(scr=='race'&&RS.phase!='pause'&&k!='esc'&&k!='c'&&k!='r'&&k!='e')return;
  SCREENS[scr].key(k)});
@@ -194,6 +194,17 @@ function garageAmb(t){if(!nextSnore){nextSnore=t+3;nextPerc=t+2;nextRepair=t+6;n
  if(t>nextGust&&ambGust<=0){ambGust=ambGustL=180+Math.random()*200;ambGustV=.03+Math.random()*.04;nextGust=t+18+Math.random()*25}}
 function sfxWiper(){if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),gn=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.linearRampToValueAtTime(70,t+.35);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.025,t+.05);gn.gain.linearRampToValueAtTime(0,t+.4);o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+.45)}
 function fadeTo(cb){fade={t:0,cb}}
+/* ---- game controller (standard mapping): RT gas, LT brake, A handbrake, Y camera, X wipers, BACK reset, START pause ---- */
+let PAD=null;const padPrev=[],padRep={};
+function padKey(k){if(fade||!SCREENS[scr])return;initAudio();lastInput='pad';if(scr=='race'&&RS&&RS.phase!='pause'&&k!='esc'&&k!='c'&&k!='r'&&k!='e')return;SCREENS[scr].key(k)}
+function pollPad(){const gs=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const q of gs)if(q&&q.connected){gp=q;break}if(!gp){PAD=null;return}
+ const v=i=>gp.buttons[i]?gp.buttons[i].value:0,b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed),ax=gp.axes[0]||0,ay=gp.axes[1]||0,dz=x=>Math.abs(x)<.15?0:Math.sign(x)*Math.pow((Math.abs(x)-.15)/.85,1.4);
+ const driving=scr=='race'&&RS&&RS.phase!='pause';PAD={steer:dz(ax)+(b(15)?1:0)-(b(14)?1:0),thr:driving?v(7):0,brk:driving?v(6):0,hb:driving&&(b(0)||b(5))};if(!driving){PAD.thr=PAD.brk=0}
+ const edge=(i,k)=>{const on=b(i);if(on&&!padPrev[i])padKey(k);padPrev[i]=on};
+ if(driving){edge(9,'esc');edge(3,'c');edge(2,'e');edge(8,'r')}
+ else{edge(0,'enter');edge(1,'esc');edge(9,scr=='race'?'esc':'enter');edge(3,'c');
+  const dirs=[['up',b(12)||ay<-.6],['down',b(13)||ay>.6],['left',b(14)||ax<-.6],['right',b(15)||ax>.6]];
+  for(const[k,on]of dirs){if(on){padRep[k]=(padRep[k]||0)+1;if(padRep[k]==1||(padRep[k]>20&&padRep[k]%7==0))padKey(k)}else padRep[k]=0}}}
 function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,hum=0;
  if(scr=='race'&&RS){const p=RS.player,ratio=RS.phase=='count'?(p.lrpm||0)*.85:clamp(Math.abs(p.u)/p.vmax,0,1),gear=Math.min(4,Math.floor(ratio*5)),w=ratio*5-gear;
   ef=27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.lim?((fr>>1)&1)*9:0);eg=RS.phase=='pause'?0:(p.thrOn?.16:.1);engF.frequency.setTargetAtTime(330+ratio*1100+(p.thrOn?380:0),t,.05);
@@ -214,7 +225,7 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
 function step(){fr++;
  for(const f of FLAKES){f.y+=.12+f.z*.33;f.x+=Math.sin(fr*.01+f.z*10)*.1-.08*f.z;if(f.y>LH){f.y=-2;f.x=Math.random()*LW}if(f.x<-2)f.x=LW+1}
  if(fade){fade.t++;if(fade.t==20)fade.cb();if(fade.t>=40)fade=null}
- if(scr=='race'&&RS)stepRace();if(driveIn<1)driveIn=Math.min(1,driveIn+1/230);audioUpdate()}
+ pollPad();if(scr=='race'&&RS)stepRace();if(scr=='replay')stepReplay();if(driveIn<1)driveIn=Math.min(1,driveIn+1/230);audioUpdate()}
 function draw(){HOT=[];rawT();g.fillStyle='#000';g.fillRect(0,0,W,H);uiT();SCREENS[scr].draw();
  if(fade){uiT();const a=fade.t<20?fade.t/20:(40-fade.t)/20;g.fillStyle='rgba(0,0,0,'+a.toFixed(3)+')';g.fillRect(0,0,LW,LH)}
  if(showFps){uiT();const f=Math.round(FPS),lw=DET<.99?62:22;g.fillStyle='rgba(4,6,12,.55)';g.fillRect(2,16.5,lw,6.5);txt(f+' FPS'+(DET<.99?'  DETAIL '+Math.round(DET*100)+'%':''),4,21,f<30?'#ff6050':f<45?'#e8c040':'#7a8aa0',4.5,'left')}}

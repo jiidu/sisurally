@@ -73,8 +73,9 @@ function waveTitle(t,y,sz,cw){g.font='bold '+sz+'px monospace';g.textAlign='left
 const GRR=rng(99),KNOTS=[],OIL=[];for(let i=0;i<34;i++)KNOTS.push([GRR()*320|0,GRR()*120|0]);for(let i=0;i<9;i++)OIL.push([124+GRR()*180,138+GRR()*52,5+GRR()*14,1.5+GRR()*3.5]);
 function sign(x,y,w,h,bg,bd,lines,col,sz){g.fillStyle=bd;g.fillRect(x-1,y-1,w+2,h+2);g.fillStyle=bg;g.fillRect(x,y,w,h);const lh=sz+1.5,y0=y+h/2-(lines.length*lh)/2+sz*.82;lines.forEach((l,i)=>txt(l,x+w/2,y0+i*lh,col,sz,'center',0));g.fillStyle='#8a8a86';g.fillRect(x+1.5,y+1.5,1,1);g.fillRect(x+w-2.5,y+1.5,1,1)}
 let garageParts=null,garageKey='';
+let garageWC={},garageWRot=0,garageTrav=0;
 function drawGarage(lookOv){const look=Object.assign({},lookOv||curOwn().look,{spon:save.sponsors||[]});
- const key=save.car+JSON.stringify(curOwn().parts)+JSON.stringify(look);if(key!=garageKey){garageKey=key;garageParts=carParts(curDef(),look,curOwn().parts)}
+ const key=save.car+JSON.stringify(curOwn().parts)+JSON.stringify(look);if(key!=garageKey){garageKey=key;garageWC={};garageParts=carParts(curDef(),look,curOwn().parts)}
  const flick=false;
  g.fillStyle='#4a3c30';g.fillRect(0,0,LW,126);
  for(let x=0;x<LW;x+=13){g.fillStyle='#3a2f26';g.fillRect(x,0,1,126);g.fillStyle='#58483a';g.fillRect(x+1,0,1,126)}
@@ -123,11 +124,14 @@ function drawGarage(lookOv){const look=Object.assign({},lookOv||curOwn().look,{s
  g.fillStyle='#3a3a3a';g.fillRect(150,11,90,3);g.fillStyle=flick?'#6a7268':'#eef4e6';g.fillRect(152,14,86,1.6);
  drawLeftWall();
  {const CX=214,CY=132,SC=290,pj=showPj(CX,CY,SC),st_=floorAt(CX,CY,SC,-40,122),sx=st_[0],sz=st_[1],hm=Math.atan2(-sz,-sx),q=clamp((driveIn-.2)/.58,0,1),e=1-Math.pow(1-q,3);let th=-2.5+carRot,ox=0,oz=0;
+  /* wheels roll while the car drives in */
+  {const trav=Math.hypot(sx,sz)*e,dv=driveIn<1?trav-(garageTrav||0):0;garageTrav=driveIn<1?trav:0;if(dv>0)garageWRot+=Math.min(.15,dv/.16)}
+  let gp=garageParts;if(gp.wheels&&driveIn<1){const phI=Math.floor(garageWRot/(Math.PI/16))%8;gp=garageWC[phI]||(garageWC[phI]=gp.body.concat(...gp.wheels.map(w=>w.ph[phI])))}
   if(driveIn<1){const b=clamp((q-.55)/.45,0,1),bb=b*b*(3-2*b);ox=sx*(1-e);oz=sz*(1-e);th=hm+wrapA(th-hm)*bb}
   g.save();g.beginPath();g.moveTo(0,142);g.lineTo(30,127);g.lineTo(LW,127);g.lineTo(LW,LH);g.lineTo(0,LH);g.closePath();g.clip();drawSnowTracks(pj,sx,sz,ox,oz);g.restore();
   if(driveIn<1){const w0=floorAt(CX,CY,SC,0,142),w1=floorAt(CX,CY,SC,30,127),side=(x,z)=>(w1[0]-w0[0])*(z-w0[1])-(w1[1]-w0[1])*(x-w0[0]),inS=Math.sign(side(0,0));
-   drawShowCar(CX,CY,SC,th,garageParts,1,0,ox,oz,{out:c=>Math.sign(side(c[0],c[2]))!=inS,clip:()=>{g.beginPath();g.rect(30,0,LW-30,LH);g.moveTo(3,20);g.lineTo(27,26);g.lineTo(27,127);g.lineTo(3,138);g.closePath();g.moveTo(0,142);g.lineTo(30,127);g.lineTo(30,LH);g.lineTo(0,LH);g.closePath();g.clip('nonzero')}})}
-  else drawShowCar(CX,CY,SC,th,garageParts,1,0,ox,oz)}
+   drawShowCar(CX,CY,SC,th,gp,1,0,ox,oz,{out:c=>Math.sign(side(c[0],c[2]))!=inS,clip:()=>{g.beginPath();g.rect(30,0,LW-30,LH);g.moveTo(3,20);g.lineTo(27,26);g.lineTo(27,127);g.lineTo(3,138);g.closePath();g.moveTo(0,142);g.lineTo(30,127);g.lineTo(30,LH);g.lineTo(0,LH);g.closePath();g.clip('nonzero')}})}
+  else drawShowCar(CX,CY,SC,th,gp,1,0,ox,oz)}
  drawDog();
  drawFlies();
  if(flick){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,0,LW,LH)}}
@@ -231,10 +235,10 @@ const SHELF=[{n:'THE CLASSIFIEDS',d:'BUY PARTS AND TIRES',c:'#e8e2ce',go:()=>go(
  {n:'LAST RUN DATA',d:'TELEMETRY FROM YOUR LAST STAGE',c:'#c8a040',go:()=>go('data')},
  {n:'MY NOTEBOOK',d:'TIPS AND TRICKS',c:'#3a6a3a',go:()=>go('notebook')},
  {n:'THE STORY SO FAR',d:'HOW IT ALL STARTED',c:'#7a3a6a',go:()=>{storyT=0;go('story')}},
- {n:'SETTINGS',d:'SOUND, RADIO AND CAMERA',c:'#6a6e78',go:()=>go('settings')}];
+ {n:'SETTINGS',d:'SOUND, RADIO, CAMERA AND GHOSTS',c:'#6a6e78',go:()=>go('settings')}];
 const CAMN=['HELICOPTER','CHASE','COCKPIT'];
-function setOpts(){return['SOUND: '+(muted?'OFF':'ON'),'GARAGE RADIO: '+(radioOn?'ON':'OFF'),'CAMERA: '+CAMN[camMode],'SHOW FPS: '+(showFps?'ON':'OFF'),'BACK']}
-function setAct(i){if(i==0){muted=!muted;applyMute()}else if(i==1)radioOn=!radioOn;else if(i==2){camMode=(camMode+1)%3;try{localStorage.setItem('sunrise_cam2',camMode)}catch(e){}}else if(i==3){showFps=!showFps;try{localStorage.setItem('sunrise_fps',showFps?'1':'0')}catch(e){}}sfxSel()}
+function setOpts(){return['SOUND: '+(muted?'OFF':'ON'),'GARAGE RADIO: '+(radioOn?'ON':'OFF'),'CAMERA: '+CAMN[camMode],'SHOW FPS: '+(showFps?'ON':'OFF'),'TIMO MÄKINEN GHOST: '+(ghTimo?'ON':'OFF'),'YOUR BEST GHOST: '+(ghBest?'ON':'OFF'),'BACK']}
+function setAct(i){if(i==0){muted=!muted;applyMute()}else if(i==1)radioOn=!radioOn;else if(i==2){camMode=(camMode+1)%3;try{localStorage.setItem('sunrise_cam2',camMode)}catch(e){}}else if(i==3){showFps=!showFps;try{localStorage.setItem('sunrise_fps',showFps?'1':'0')}catch(e){}}else if(i==4)ghSet(1);else if(i==5)ghSet(0);sfxSel()}
 function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls];let y=33;const kv=(k,v,x,col)=>{txt(k,x,y,PAL.lab,6);txt(v,x+138,y,col||PAL.txt,6.5,'right')};
  kv('CLASS',C.id+' - '+C.n,16,PAL.warm);kv('CASH',mk(save.money),164,PAL.warm);y+=10;
  kv('STAGES DRIVEN',''+(save.raceN||0),16);kv('CARS OWNED',''+Object.keys(save.owned).length,164);y+=10;
@@ -256,7 +260,7 @@ function briefState(){const P=pending,tr=TRACKS[P.ti],own=curOwn(),su=getSetup(P
  return{P,tr,own,su,rec,hasRec,cost,canStart:hasRec||save.money<cost}}
 function drawBrief(){briefT++;drawNight();dim();const B=briefState(),P=B.P,tr=B.tr;panel(10,10,300,186,'STAGE  -  '+tr.n);
  stageMap(P.ti,16,26,112,62);let y=98;
- txt(P.mode=='race'?'RACE · 4 CARS':P.mode=='practice'?'PRACTICE':'RECORD RUN',16,y,PAL.warm,7.5);y+=9;txt(SURF[tr.surf].n+' · '+tr.bumpTxt,16,y,PAL.txt,6);y+=8;txt(tr.w,16,y,PAL.dim,6);y+=8;txt('WEATHER: '+(WXS[P.wx]||WXS.clear).n,16,y,P.wx&&P.wx!='clear'?PAL.warm:PAL.dim,6);y+=8;txt(stageKm(P.ti)+' KM · RECORD '+fmt(tr.rec),16,y,PAL.dim,6);
+ txt(P.mode=='race'?'RACE · 4 CARS':P.mode=='practice'?'PRACTICE':'RECORD RUN',16,y,PAL.warm,7.5);y+=9;txt(SURF[tr.surf].n+' · '+tr.bumpTxt,16,y,PAL.txt,6);y+=8;txt(tr.w,16,y,PAL.dim,6);y+=8;txt('WEATHER: '+(WXS[P.wx]||WXS.clear).n+(P.night?' · NIGHT':''),16,y,(P.wx&&P.wx!='clear')||P.night?PAL.warm:PAL.dim,6);y+=8;txt(stageKm(P.ti)+' KM · RECORD '+fmt(tr.rec),16,y,PAL.dim,6);
  para(tr.ch,136,32,164,PAL.txt,10,7);
  if(!B.hasRec)cashTag(306,119);g.fillStyle='rgba(22,32,58,.95)';g.fillRect(14,132,292,30);g.strokeStyle=PAL.bd;g.lineWidth=.8;g.strokeRect(14.5,132.5,291,29);
  txt('TIRES',20,142,PAL.warm,7.5);txt('RECOMMENDED FOR '+SURF[tr.surf].n+':',56,142,PAL.lab,6);txt(tyreBy(B.rec).n,202,142,B.hasRec?PAL.grn:PAL.red,6.5);
@@ -430,19 +434,19 @@ const SCREENS={
   txt('CLICK A STAGE TO START THE RACE',LW/2-20,195,PAL.lab,6,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+TRACKS.length-1)%TRACKS.length;sfxSel()}else if(k=='down'){sel=(sel+1)%TRACKS.length;sfxSel()}
    else if(k=='esc'){go('garage',0)}
-   else if(k=='enter'){sfxOk();evSel=sel;pending={mode:'race',ti:sel,cls:save.cls,slot:0,wx:pickWeather(TRACKS[sel])};
+   else if(k=='enter'){sfxOk();evSel=sel;{const cd=pickCond(TRACKS[sel]);pending={mode:'race',ti:sel,cls:save.cls,slot:0,wx:cd.wx,night:cd.night}}
     const su=getSetup(sel),rt=recTyre(TRACKS[sel]);if(curOwn().tyres.includes(rt))su.tyre=rt;briefT=0;fadeTo(()=>go('brief'))}}},
  loading:{draw(){loadT++;const P=pending,tr=TRACKS[P.ti],wx=WXS[P.wx]||WXS.clear,ready=loadT>=110;drawNight();dim();panel(10,10,300,186,'NEXT STAGE  -  '+tr.n);
   stageMap(P.ti,160,24,144,80);let y=32;
   txt(SURF[tr.surf].n+' · '+tr.bumpTxt,16,y,PAL.txt,6.5);y+=9;txt(stageKm(P.ti)+' KM · '+tr.w,16,y,PAL.dim,6);y+=13;
-  txt('WEATHER',16,y,PAL.lab,6);txt(wx.n,54,y,wx.k=='clear'?PAL.grn:PAL.warm,7);y+=9;y+=para(WXTIP[wx.id||wx.k],16,y,132,PAL.dim,7,6)+5;
+  txt('WEATHER',16,y,PAL.lab,6);txt(wx.n+(P.night?' · NIGHT':''),54,y,wx.k=='clear'&&!P.night?PAL.grn:PAL.warm,7);y+=9;y+=para(P.night?'Night stage. You see only as far as your headlights reach. Rally lights help.':WXTIP[wx.id||wx.k],16,y,132,PAL.dim,7,6)+5;
   txt('STAGE RECORD',16,y,PAL.lab,6);txt(fmt(tr.rec)+'  TIMO MÄKINEN',148,y,save.beat[P.ti]?PAL.dim:PAL.warm,6.5,'right');y+=9;
   txt('YOUR BEST',16,y,PAL.lab,6);txt(save.best[P.ti]?fmt(save.best[P.ti])+(save.beat[P.ti]?'  RECORD!':''):'-',148,y,save.beat[P.ti]?PAL.grn:PAL.txt,6.5,'right');
-  g.fillStyle='rgba(22,32,58,.7)';g.fillRect(160,110,144,44);g.strokeStyle=PAL.bd;g.lineWidth=.6;g.strokeRect(160.5,110.5,143,43);txt('CONTROLS',166,118,PAL.lab,5.2);
+  g.fillStyle='rgba(22,32,58,.7)';g.fillRect(160,110,144,44);g.strokeStyle=PAL.bd;g.lineWidth=.6;g.strokeRect(160.5,110.5,143,43);txt('CONTROLS',166,118,PAL.lab,5.2);txt('PAD: RT GAS · LT BRAKE · A HANDBRAKE',230,159,PAL.lab,4.4,'center');
   [['↑ W','GAS'],['↓ S','BRAKE'],['← →','STEER'],['SPACE','HANDBRAKE'],['E','WIPERS'],['C','CAMERA'],['R','RESET'],['ESC','PAUSE']].forEach(([k_,l_],i)=>{const xx=166+(i>>2)*70,yy=127+(i&3)*7.5;txt(k_,xx,yy,PAL.warm,5);txt(l_,xx+26,yy,PAL.dim,5)});
   if(!ready){const pr=loadT/110;g.fillStyle='#1c2640';g.fillRect(166,166,128,6);g.fillStyle=PAL.warm;g.fillRect(166,166,128*pr,6);txt('LOADING...',230,183,PAL.lab,6.5,'center')}
   else{btn('START',182,162,96,()=>SCREENS.loading.key('enter'));txt('PRESS ENTER WHEN YOU ARE READY',230,186,(fr>>4)&1?PAL.warm:PAL.lab,5.8,'center')}},
-  key(k){if(k=='enter'){if(loadT>=110&&!fade){const Q=pending;sfxOk();fadeTo(()=>{WX=WXS[Q.wx]||WXS.clear;startSession(Q.mode,Q.ti,Q.cls,Q.slot)})}}else if(k=='esc'&&!fade){go('brief')}}},
+  key(k){if(k=='enter'){if(loadT>=110&&!fade){const Q=pending;sfxOk();fadeTo(()=>{WX=WXS[Q.wx]||WXS.clear;NIGHT=!!Q.night;startSession(Q.mode,Q.ti,Q.cls,Q.slot)})}}else if(k=='esc'&&!fade){go('brief')}}},
  brief:{draw(){drawBrief()},key(k){const B=briefState();
   if(k=='esc'){pending=null;go('events',evSel)}
   else if(k=='enter'){if(B.canStart){sfxOk();loadT=0;fadeTo(()=>go('loading'))}else sfxNo()}
@@ -481,10 +485,10 @@ const SCREENS={
   key(k){if(k=='up'){sel=(sel+PARTS.length-1)%PARTS.length;picked=true;sfxSel()}else if(k=='down'){sel=(sel+1)%PARTS.length;picked=true;sfxSel()}else if(k=='esc')back(0,2);
    else if(k=='enter'){const p=PARTS[sel],d=curDef(),own=curOwn(),cost=partCost(p,d),st=partState(p);if(st!='buy'||save.money<cost){sfxNo();return}
     save.money-=cost;if(p.tyre){own.tyres.push(p.tyre);for(const t in own.setups)own.setups[t].tyre=own.setups[t].tyre}else own.parts[p.id]=1;writeSave();sfxCash()}}},
- paint:{draw(){drawGarage(draft);const RH=6.0,Y0=33;panel(6,16,150,170,'PAINT & BODY');cashTag(312,1);const own=curOwn();
+ paint:{draw(){drawGarage(draft);const RH=5.45,Y0=32;panel(6,16,150,170,'PAINT & BODY');cashTag(312,1);const own=curOwn();
   BODYROWS.forEach((r,i)=>{const y=Y0+i*RH;selRow(10,y-5.3,142,RH-.2,sel==i);
    if(r.k=='txt')hot(10,y-5.3,142,RH-.2,{i,click:()=>{sel=i;textEdit=true;sfxSel()}});else hot(10,y-5.3,142,RH-.2,{i,lr:84,noEnter:1,lab:1});
-   txt(r.n,14,y,sel==i?PAL.txt:PAL.dim,5.6);const v=draft[r.k],ov=own.look[r.k];
+   txt(r.n,14,y,sel==i?PAL.txt:PAL.dim,5.2);const v=draft[r.k],ov=own.look[r.k];
    if(r.k=='txt'){const cur=textEdit&&fr%40<20?'_':'';txt((v||(textEdit?'':'(NONE)'))+cur,148,y,textEdit||(v||'')!=(ov||'')?PAL.warm:PAL.txt,5.6,'right')}
    else if(PAINTKEYS.includes(r.k)){g.fillStyle=rgbs(...PAINTS[v||0][1]);g.fillRect(140,y-4.6,8,4.8);g.strokeStyle='#000';g.lineWidth=.5;g.strokeRect(140,y-4.6,8,4.8);txt(PAINTS[v||0][0],136,y,(v||0)!=(ov||0)?PAL.warm:PAL.txt,5.6,'right')}
    else txt(KIT[r.k].o[v||0],148,y,(v||0)!=(ov||0)?PAL.warm:PAL.txt,5.6,'right')});
@@ -517,7 +521,7 @@ const SCREENS={
   key(k){if(k=='left'){nbPage=(nbPage+NOTEBOOK.length-1)%NOTEBOOK.length;sfxPage()}else if(k=='right'){nbPage=(nbPage+1)%NOTEBOOK.length;sfxPage()}else if(k=='esc'||k=='enter')back(4,2)}},
  data:{draw(){drawGarage();dim();drawData();backBtn()},key(k){if(k=='esc'||k=='enter')back(3,4)}},
  stats:{draw(){drawGarage();dim();drawStats();backBtn()},key(k){if(k=='esc'||k=='enter')back(2,2)}},
- settings:{draw(){drawGarage();dim();panel(90,44,140,110,'SETTINGS');setOpts().forEach((s,i)=>{const y=68+i*15;selRow(98,y-10,124,13,sel==i);hot(98,y-10,124,13,{i,act:1});txt(s,LW/2,y,sel==i?PAL.txt:PAL.dim,7,'center')});txt('M = SOUND  ·  C = CAMERA WHILE DRIVING',LW/2,148,PAL.lab,5,'center')},
+ settings:{draw(){drawGarage();dim();panel(80,36,160,142,'SETTINGS');setOpts().forEach((s,i)=>{const y=60+i*15;selRow(88,y-10,144,13,sel==i);hot(88,y-10,144,13,{i,act:1});txt(s,LW/2,y,sel==i?PAL.txt:PAL.dim,7,'center')});txt('M = SOUND  ·  C = CAMERA WHILE DRIVING',LW/2,172,PAL.lab,5,'center')},
   key(k){const n=setOpts().length;if(k=='up'){sel=(sel+n-1)%n;sfxSel()}else if(k=='down'){sel=(sel+1)%n;sfxSel()}else if(k=='esc'||(k=='enter'&&sel==n-1))back(6,2);else if(k=='enter')setAct(sel)}},
  shelf:{draw(){drawGarage();dim();panel(70,22,180,152,'THE BOOKSHELF');cashTag(312,1);SHELF.forEach((o,i)=>{const y=44+i*16.5;selRow(78,y-10,164,15,sel==i);hot(78,y-10,164,15,{i,act:1});g.fillStyle=o.c;g.fillRect(83,y-8,4,12);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(86,y-8,1,12);txt(o.n,93,y-1.5,sel==i?PAL.txt:PAL.dim,7);txt(o.d,93,y+4.8,PAL.lab,5)});
   txt('PICK SOMETHING TO READ',LW/2,166,PAL.lab,6,'center');backBtn()},
@@ -539,11 +543,12 @@ const SCREENS={
    TRACKS.forEach((tr,ti)=>{const r=save.results[ti+'_'+ci],x=96+ti*36;if(r&&r<=3){cnt[r-1]++;drawCup(x,y+22,r==1?3.3:2.8,r);txt(['1ST','2ND','3RD'][r-1],x+9,y+21,r==1?PAL.warm:PAL.txt,5)}else if(!lock)txt(r?r+'TH':'-',x,y+16,'#4a5470',6,'center')})});
   const y=40+4*30+8;txt('GOLD '+cnt[0]+'    SILVER '+cnt[1]+'    BRONZE '+cnt[2],LW/2,y,PAL.warm,7,'center');txt('ONE TROPHY FOR YOUR BEST PODIUM ON EACH STAGE, IN EVERY CLASS',LW/2,y+10,PAL.lab,5.5,'center');backBtn()},
   key(k){if(k=='esc'||k=='enter')go('garage',6)}},
- results:{draw(){drawGarage();dim();drawResults();btn('CONTINUE',LW/2-70,172,64,()=>SCREENS.results.key('enter'));btn('RUN DATA',LW/2+6,172,64,()=>SCREENS.results.key('d'))},
-  key(k){if(k=='enter'||k=='esc'){if(RES&&RES.all&&!save.ended){storyT=0;go('ending')}else go('garage',0)}else if(k=='d')go('data')}},
+ results:{draw(){drawGarage();dim();drawResults();const rp=!!REPLAY;btn('CONTINUE',LW/2-(rp?102:70),172,64,()=>SCREENS.results.key('enter'));btn('RUN DATA',LW/2-(rp?32:-6),172,64,()=>SCREENS.results.key('d'));if(rp)btn('REPLAY',LW/2+38,172,64,()=>SCREENS.results.key('p'))},
+  key(k){if(k=='enter'||k=='esc'){if(RES&&RES.all&&!save.ended){storyT=0;go('ending')}else go('garage',0)}else if(k=='d')go('data');else if(k=='p'&&REPLAY)startReplay('results')}},
+ replay:{draw(){drawReplay()},key(k){if(k=='esc'||k=='enter'){fadeTo(()=>{scr=REPLAY.ret||'results';sel=0})}else if(k=='c'){REPLAY.cam=(REPLAY.cam+1)%3;REPLAY.camP=null;sfxSel()}else if(k=='left'){REPLAY.spd=Math.max(.25,REPLAY.spd/2);sfxSel()}else if(k=='right'){REPLAY.spd=Math.min(4,REPLAY.spd*2);sfxSel()}else if(k=='up'||k=='down'){REPLAY.f=0;sfxSel()}}},
  race:{draw(){const R=RS,cp=camMode==2&&R.phase!='done';HIDECAR=cp?R.player:null;
-  if(cp&&R.rearP&&(fr%(DET<.6?6:3)==0||!MIR.ok)){const g0=g;g=MC.getContext('2d');FOGOV=[Math.min(7,T.fogD[0]),Math.min(24,T.fogD[1])];try{renderWorld(R.rearP,R.rearT,R.cars,R.player,0,[])}finally{g=g0}MIR.ok=1}else if(!cp)MIR.ok=0;
-  FOGOV=cp?[Math.min(12,T.fogD[0]),Math.min(34,T.fogD[1])]:null;renderWorld(R.camP||[0,9,0],R.camT||[0,0,1],R.cars,R.player,R.shake,FLAKES);uiT();hud();if(R.phase=='pause')pauseMenu()},
+  if(cp&&R.rearP&&(fr%(DET<.6?6:3)==0||!MIR.ok)){const g0=g;g=MC.getContext('2d');FOGOV=[Math.min(7,T.fogD[0]),Math.min(24,T.fogD[1])];try{renderWorld(R.rearP,R.rearT,R.cars.concat(ghostsVisible(R)),R.player,0,[])}finally{g=g0}MIR.ok=1}else if(!cp)MIR.ok=0;
+  FOGOV=cp?[Math.min(12,T.fogD[0]),Math.min(34,T.fogD[1])]:null;renderWorld(R.camP||[0,9,0],R.camT||[0,0,1],R.cars.concat(ghostsVisible(R)),R.player,R.shake,FLAKES);uiT();hud();if(R.phase=='pause')pauseMenu()},
   key(k){const R=RS;if(R.phase=='pause'){const o=pauseOpts();if(k=='up'){sel=(sel+o.length-1)%o.length;sfxSel()}else if(k=='down'){sel=(sel+1)%o.length;sfxSel()}
     else if(k=='esc'){R.phase=R.prevPhase;}else if(k=='enter'){const s=o[sel];if(s.startsWith('SOUND')){muted=!muted;applyMute();sfxSel()}else if(s=='RESUME')R.phase=R.prevPhase;else if(s=='RESTART'){const m=R.mode,t=R.ti,cl=R.cls;fadeTo(()=>startSession(m,t,cl,R.slot))}else if(s=='END SESSION'){fadeTo(()=>finishSession(false))}else fadeTo(()=>finishSession(true))}return}
    if(k=='esc'){R.prevPhase=R.phase;R.phase='pause';sel=0;sfxSel()}else if(k=='c'){camMode=(camMode+1)%3;R.camP=null;try{localStorage.setItem('sunrise_cam2',camMode)}catch(e){}}
@@ -661,10 +666,29 @@ function drawResults(){const r=RES;if(!r){go('garage');return}
  else{panel(30,30,260,130,'RECORD RUN - '+TRACKS[r.ti].n);txt('YOUR BEST LAP',LW/2,58,PAL.lab,7,'center');txt(fmt(r.best),LW/2,74,PAL.txt,12,'center');txt('RECORD  '+fmt(r.rec)+'  TIMO MÄKINEN',LW/2,92,PAL.warm,7,'center');
   if(r.best!=null&&r.best<r.rec){txt(r.beatNew?'THE RECORD IS YOURS!':'STILL YOURS.',LW/2,112,PAL.grn,9,'center');if(r.all)txt('ALL THREE RECORDS TAKEN.',LW/2,126,PAL.grn,7,'center')}
   else if(r.best!=null)txt('+'+(r.best-r.rec).toFixed(2)+' S. NOT YET.',LW/2,112,PAL.red,8,'center');else txt('NO COMPLETE LAP.',LW/2,112,PAL.red,8,'center')}
- txt('ENTER: CONTINUE   D: RUN DATA',LW/2,192,PAL.lab,6,'center')}
+ txt('ENTER: CONTINUE   D: RUN DATA'+(REPLAY?'   P: REPLAY':''),LW/2,192,PAL.lab,6,'center')}
 
 /* ---------- HUD & pause ---------- */
 function pauseOpts(){const snd='SOUND: '+(muted?'OFF':'ON');return RS.mode=='practice'?['RESUME','END SESSION','RESTART',snd]:['RESUME','RESTART','RETIRE TO GARAGE',snd]}
+/* ---------- replay: the whole stage again, from TV cameras by the road ---------- */
+let REPLAY=null;
+function startReplay(ret){const Rp=REPLAY;Rp.ret=ret;Rp.f=0;Rp.spd=1;Rp.cam=0;Rp.camP=null;Rp.tv=null;fx.length=0;fadeTo(()=>{scr='replay';sel=0})}
+function replayApply(Rp,fi){const F=Rp.rec.frames[fi];Rp.cars.forEach((c,i)=>{const a=F.c[i];c.x=a[0];c.z=a[1];c.h=a[2];c.air=a[3]>-998;c.yc=c.air?a[3]:null;c.bounce=a[4];c.vlat=a[5];c.r=a[6];c.u=a[7];c.delta=a[8];c.ax=a[9];c.spd=a[10];c.slipAmt=a[11];c.off=!!a[12];c.spin=!!a[13];c.brkOn=!!a[14];c.revOn=!!a[15];c.idx=a[17]|0;c.cel=false;
+  const pl=Rp.rec.parts[i];let pp=pl[0][1];for(const q of pl)if(q[0]<=fi)pp=q[1];c.parts=pp})}
+function stepReplay(){const Rp=REPLAY;if(!Rp)return;const n=Rp.rec.frames.length;Rp.f+=Rp.spd;if(Rp.f>=n-1){Rp.f=0;Rp.camP=null;Rp.tv=null;fx.length=0}
+ const fi=Math.floor(Rp.f);replayApply(Rp,fi);if(Rp.spd<=1||(fr&1))for(const c of Rp.cars)spawnSnow(c);
+ for(let k=fx.length-1;k>=0;k--){const q=fx[k];q.x+=q.vx;q.y+=q.vy;q.z+=q.vz;q.vy-=q.smoke==2?-.00008:q.smoke?-.0004:.005;if(q.grow)q.s+=q.grow;q.vx*=.97;q.vz*=.97;const gh=hAt(q.x,q.z);if(q.y<gh){q.y=gh+.01;q.vx=q.vy=q.vz=0;q.l-=2}if(--q.l<=0)killFx(k)}
+ const p=Rp.player,py=carY(p);let want,wantT=[p.x,py+.5,p.z],lp=.12;
+ if(Rp.cam==0){let tv=Rp.tv;const ahead=k=>{const a=pi(k);return(p.x-PX[a])*TX[a]+(p.z-PZ[a])*TZ[a]};
+  if(!tv||ahead(tv.k)>9||Math.hypot(p.x-tv.x,p.z-tv.z)>60){const k=pi(p.idx+38),sd=(Math.floor(k/38)&1)?1:-1,L=T.city?4.4:3.3,x=PX[k]-TZ[k]*sd*L,z=PZ[k]+TX[k]*sd*L;tv=Rp.tv={k,x,z,y:hAt(x,z)+2.2+Math.random()*1.5};Rp.camP=null}
+  want=[tv.x,tv.y,tv.z];lp=1}
+ else if(Rp.cam==1){const a=p.h+Math.PI;want=[p.x+Math.cos(a)*5.5,py+2.6,p.z+Math.sin(a)*5.5];lp=.15}
+ else{const a=p.h+Math.PI+.6+Math.sin(fr*.004)*.5;want=[p.x+Math.cos(a)*10,py+8.5,p.z+Math.sin(a)*10];lp=.06}
+ if(!Rp.camP){Rp.camP=want.slice();Rp.camT=wantT.slice()}for(let k=0;k<3;k++){Rp.camP[k]+=(want[k]-Rp.camP[k])*lp;Rp.camT[k]+=(wantT[k]-Rp.camT[k])*.3}Rp.camP[1]=Math.max(Rp.camP[1],hAt(Rp.camP[0],Rp.camP[2])+.8)}
+function drawReplay(){const Rp=REPLAY;if(!Rp||!Rp.camP){g.fillStyle='#000';g.fillRect(0,0,LW,LH);return}HIDECAR=null;FOGOV=null;renderWorld(Rp.camP,Rp.camT,Rp.cars,Rp.player,0,FLAKES);uiT();
+ g.fillStyle='rgba(4,7,14,.6)';g.fillRect(0,0,LW,11);g.fillRect(0,LH-11,LW,11);if((fr>>5)&1){g.fillStyle='#ff3020';g.beginPath();g.arc(7,5.5,2.6,0,TAU);g.fill()}txt('REPLAY',13,8,PAL.txt,7);
+ const F=Rp.rec.frames[Math.floor(Rp.f)];if(F)txt(fmt(F.t),LW/2,8,'#eef2f8',8,'center');txt(['TV CAMERAS','CHASE','HELICOPTER'][Rp.cam]+(Rp.spd!=1?'  x'+Rp.spd:''),LW-4,8,PAL.warm,6.5,'right');
+ txt('ENTER EXIT · C CAMERA · ← → SPEED · ↑ RESTART',LW/2,LH-3.5,PAL.lab,5.5,'center');hot(0,0,LW,LH,{click:()=>SCREENS.replay.key('esc')})}
 function pauseMenu(){g.fillStyle='rgba(2,4,8,.6)';g.fillRect(0,0,LW,LH);panel(110,64,100,82,'PAUSED');pauseOpts().forEach((s,i)=>{const y=90+i*13;selRow(116,y-9,88,12,sel==i);hot(116,y-9,88,12,{i,act:1});txt(s,LW/2,y,sel==i?PAL.txt:PAL.dim,7,'center')})}
 function drawWS(){for(const q of WS.d){if(q.k==0){g.fillStyle='rgba(190,206,228,.32)';g.beginPath();g.arc(q.x,q.y,q.s,0,TAU);g.fill();g.fillStyle='rgba(255,255,255,.6)';g.fillRect(q.x-q.s*.45,q.y-q.s*.55,.8,.8)}
   else if(q.k==1){g.fillStyle='rgba(246,249,255,'+(.85*q.a).toFixed(2)+')';g.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}
@@ -763,6 +787,10 @@ function hud(){const R=RS,p=R.player,cp=camMode==2&&R.phase!='done';if(cp)cockpi
   for(const c_ of R.cars){if(c_===p)continue;const v=P_(c_.x,c_.z),cc=PAINTS[c_.look.pi][1];g.fillStyle=c_.dnf?'#555':rgbs(cc[0],cc[1],cc[2]);g.fillRect(v[0]-1.4,v[1]-1.4,2.8,2.8);g.strokeStyle='#000';g.lineWidth=.4;g.strokeRect(v[0]-1.4,v[1]-1.4,2.8,2.8)}
   {const v=P_(p.x,p.z),ch=Math.cos(p.h),sh=Math.sin(p.h);g.fillStyle=(fr>>3)&1?'#ffe060':'#ffffff';g.beginPath();g.moveTo(v[0]+ch*3.6,v[1]+sh*3.6);g.lineTo(v[0]-ch*2.4-sh*2.2,v[1]-sh*2.4+ch*2.2);g.lineTo(v[0]-ch*2.4+sh*2.2,v[1]-sh*2.4-ch*2.2);g.closePath();g.fill();g.strokeStyle='#000';g.lineWidth=.5;g.stroke()}}
  noteSign(R,p);
+ if(R.splitShow&&R.splitShow.T>0&&R.phase!='done'){const S_=R.splitShow;S_.T--;const x0=LW-96,y0=26;g.fillStyle='rgba(4,7,14,.72)';g.fillRect(x0,y0,92,S_.db!=null?30:21);g.fillStyle=PAL.warm;g.fillRect(x0,y0,92,1);
+  txt('SPLIT '+(S_.i+1)+'   '+fmt(S_.t),x0+4,y0+8,PAL.txt,6);const sg=d=>(d<0?'-':'+')+Math.abs(d).toFixed(2);let yy=y0+17;
+  if(S_.db!=null){txt('YOUR BEST',x0+4,yy,PAL.lab,5.5);txt(sg(S_.db),x0+88,yy,S_.db<0?PAL.grn:PAL.red,6.5,'right');yy+=9}
+  if(S_.dm!=null){txt('TIMO',x0+4,yy,PAL.lab,5.5);txt(sg(S_.dm),x0+88,yy,S_.dm<0?PAL.grn:PAL.red,6.5,'right')}}
  if(R.msgT>0&&R.phase!='done'){txt(R.msg,LW/2,36,'#eef2f8',9,'center');if(R.msg2)txt(R.msg2,LW/2,48,PAL.warm,8,'center')}
  if(R.phase!='done'&&p.fin==null&&p.wrong>60&&(fr>>4)&1)txt('WRONG WAY',LW/2,70,PAL.red,10,'center');
  if(R.phase=='done')finishPanel(R,p)}
