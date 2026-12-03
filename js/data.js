@@ -1,19 +1,20 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.5';
+const VERSION='0.2.7';
 const N=240,M=N+1,PN=960;
 
 const SURF={
  snow:{n:'LOOSE SNOW',mu:.74,pOpt:1.5},
  packed:{n:'PACKED SNOW',mu:.84,pOpt:1.9},
  ice:{n:'SHEET ICE',mu:.64,pOpt:2.25},
- gravel:{n:'GRAVEL',mu:.8,pOpt:2.0}};
+ gravel:{n:'GRAVEL',mu:.8,pOpt:2.0},
+ tarmac:{n:'TARMAC',mu:.97,pOpt:2.3}};
 
 const TYRES=[
- {id:'gravel',n:'GRAVEL',g:{snow:.72,packed:.82,ice:.32,gravel:1}},
- {id:'winter',n:'WINTER FRICTION',g:{snow:.98,packed:.95,ice:.58,gravel:.8}},
- {id:'studded',n:'STUDDED',g:{snow:.86,packed:.94,ice:.96,gravel:.76}},
- {id:'spikes',n:'RALLY SPIKES',g:{snow:1.04,packed:1.04,ice:1.1,gravel:.72}}];
+ {id:'gravel',n:'GRAVEL',g:{snow:.72,packed:.82,ice:.32,gravel:1,tarmac:1.04}},
+ {id:'winter',n:'WINTER FRICTION',g:{snow:.98,packed:.95,ice:.58,gravel:.8,tarmac:.86}},
+ {id:'studded',n:'STUDDED',g:{snow:.86,packed:.94,ice:.96,gravel:.76,tarmac:.78}},
+ {id:'spikes',n:'RALLY SPIKES',g:{snow:1.04,packed:1.04,ice:1.1,gravel:.72,tarmac:.66}}];
 const tyreBy=id=>TYRES.find(t=>t.id==id)||TYRES[0];
 
 /* rec = Timo Mäkinen's lap record in seconds */
@@ -26,9 +27,12 @@ const L_SUNRISE={amb:1.02,tint:[1.06,.97,.92],fog:[214,190,186],fogD:[18,46],hea
 const L_CLEAR={amb:1.12,tint:[1.02,1,.98],fog:[206,222,240],fogD:[18,48],head:0,snow:30,snowCol:[255,255,255],sky:['#4f86d8','#a8cdf0','#e8f2fa'],sun:[255,244,220]};
 const L_SUMMER={amb:1.08,tint:[1.03,1,.95],fog:[196,212,226],fogD:[20,50],head:0,snow:0,snowCol:[255,255,255],sky:['#4a88d8','#9cc8ec','#e4eef4'],sun:[255,240,210]};
 const L_DAWN={amb:.9,tint:[.92,.9,1.04],fog:[170,164,196],fogD:[16,44],head:.3,snow:30,snowCol:[236,232,244],sky:['#34467e','#a882ac','#f2ac8a'],sun:[255,190,140]};
+const L_NIGHT={amb:.2,tint:[.8,.88,1.15],fog:[8,10,22],fogD:[8,30],head:1,snow:45,snowCol:[150,160,190],sky:['#010208','#060a1c','#121a36'],sun:[190,200,230]};
+const L_RIVIERA={amb:1.16,tint:[1.07,1.01,.92],fog:[214,214,222],fogD:[22,54],head:0,snow:0,snowCol:[255,255,255],sky:['#3c7ad6','#8cc0ee','#f2ecdc'],sun:[255,236,200]};
+const CITY_C={road:[78,80,86],road2:[84,86,92],edge:[214,208,196],off:[34,88,140],off2:[40,98,152],shore:[178,172,162],trackCol:[70,72,80],summer:1,city:1,trees:0};
 const lin=(A,B,amp)=>t=>{const dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l,o=amp(t);return[A[0]+dx*t+nx*o,A[1]+dz*t+nz*o]};
 const wv=(a,f,p)=>t=>a*Math.sin(TAU*f*t+(p||0)),wsum=(...fs)=>t=>fs.reduce((s,f)=>s+f(t),0);
-function stage(o){return Object.assign({open:1,bumpTxt:o.bump>.5?'VERY BUMPY':o.bump>.3?'ROLLING':'SMOOTH',trees:.24},o.surf=='gravel'?GRAVEL_C:WINTER_C,o.light,o)}
+function stage(o){return Object.assign({open:1,bumpTxt:o.bump>.5?'VERY BUMPY':o.bump>.3?'ROLLING':'SMOOTH',trees:.24},o.surf=='gravel'?GRAVEL_C:o.surf=='tarmac'?CITY_C:WINTER_C,o.light,o)}
 const C0=N/2,linT=(A,B,amp)=>t=>{const dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l,o=amp(t)*Math.min(1,t*5,(1-t)*5);return[A[0]+dx*t+nx*o,A[1]+dz*t+nz*o]};
 /* Catmull-Rom spline through waypoints, re-parameterised by arc length, with an optional gentle wiggle */
 function spline(P,wig){const D=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
@@ -48,15 +52,20 @@ TRACKS.push(
  stage({n:'HIMOS',wx:'snow',surf:'snow',bump:.55,ch:'SWITCHBACKS ACROSS THE SKI HILL. HAIRPIN AFTER HAIRPIN.',w:'CLEAR MORNING, -17°C',seed:101,light:L_CLEAR,rec:73.0,
   path:spline([[30,36],[208,48],[206,76],[40,84],[44,110],[208,120],[206,146],[40,154],[44,182],[212,198]],1.5),h:(x,z)=>4.5*Math.sin(z*.03)+2*Math.cos(x*.04+1)+.8*Math.sin((x+z)*.09)}),
  stage({n:'MÖKKIPERÄ',wx:'clear',surf:'gravel',bump:.45,ch:'VILLAGE ROADS, SQUARE JUNCTIONS AND FAST GRAVEL BETWEEN.',w:'SUMMER MORNING, +16°C',seed:61,light:L_SUMMER,rec:35.8,
-  path:spline([[26,28],[112,30],[116,92],[202,98],[206,170],[120,176],[116,214]],2),h:(x,z)=>2.2*Math.sin(x*.06+2)+2*Math.cos(z*.05)+.9*Math.sin((x-z)*.08)}));
+  path:spline([[26,28],[112,30],[116,92],[202,98],[206,170],[120,176],[116,214]],2),h:(x,z)=>2.2*Math.sin(x*.06+2)+2*Math.cos(z*.05)+.9*Math.sin((x-z)*.08)}),
+ stage({n:'MONACO',wx:'clear',surf:'tarmac',bump:.1,ch:'SUMMER ON THE FRENCH RIVIERA. CITY STREETS ROUND THE HARBOUR, BARRIERS AND A HAIRPIN.',w:'SUNNY RIVIERA SUMMER, +27°C',seed:121,light:L_RIVIERA,rec:41.7,lake:[58,48],
+  path:spline([[34,206],[62,182],[118,176],[168,178],[196,158],[206,120],[208,74],[204,40],[184,24],[168,34],[172,58],[146,64],[112,50],[78,56],[52,76],[40,104],[34,140],[30,176],[44,214]]),
+  h:(x,z)=>{const d=Math.hypot((x-C0)/58,(z-C0)/48);return d<1?-.4:Math.min(6,(d-1)*6)*(.7+.3*Math.sin(x*.03))}}),
+ stage({n:'KAAMOS',wx:'clear',surf:'packed',bump:.4,ch:'POLAR NIGHT IN THE FOREST. YOU SEE ONLY AS FAR AS YOUR LIGHTS REACH.',w:'MIDNIGHT, -28°C',seed:141,light:L_NIGHT,rec:44.3,trees:.3,
+  path:spline([[30,30],[90,40],[120,80],[90,120],[50,150],[80,196],[140,200],[170,160],[150,110],[190,80],[214,120],[210,200]],2.2),h:(x,z)=>2.6*Math.sin(x*.05+2)+2.2*Math.cos(z*.045)+.7*Math.sin((x+z)*.1)}));
 for(const tr of TRACKS){const f=tr.path;tr.path=t=>f(t*.8)}
-const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel'})[tr.surf];
+const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel',tarmac:'gravel'})[tr.surf];
 
 const CLASSES=[
- {id:'D',n:'RUST BUCKET CUP',prize:[3000,1500,750,0],dnf:.14,bonus:6000,mult:1,skill:.72,liv:'rust',aiParts:{},aiTyre:{gravel:'gravel',snow:'winter',packed:'winter',ice:'studded'}},
- {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.08,bonus:15000,mult:2.5,skill:.83,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.045,bonus:40000,mult:6,skill:.91,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1},aiTyre:{gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.025,bonus:0,mult:14,skill:.97,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1},aiTyre:{gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
+ {id:'D',n:'RUST BUCKET CUP',prize:[3000,1500,750,0],dnf:.14,bonus:6000,mult:1,skill:.72,liv:'rust',aiParts:{},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'winter',ice:'studded'}},
+ {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.08,bonus:15000,mult:2.5,skill:.83,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.045,bonus:40000,mult:6,skill:.91,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.025,bonus:0,mult:14,skill:.97,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
 
 /* K = top speed (m/s) x final drive ratio. wf = share of weight on front axle. */
 const CARS=[
@@ -65,7 +74,7 @@ const CARS=[
  {id:'moskvits',n:'MOSKVITS 2140',cls:0,drive:'RWD',kw:64,kg:1080,wf:.55,K:124,grip:0.9,price:5500,sc:1.07,sh:{len:.98,wid:.44,cabF:.28,cabR:-.52,roof:.85,hood:.50,deck:.50},body:'sedan',col:[92,112,82],c2:[180,180,170],desc:'Built like a tractor. Steers like one too.'},
  {id:'sappo',n:'SAPPO 96 V4',cls:0,drive:'FWD',kw:48,kg:900,wf:.6,K:118,grip:0.9,price:4500,sc:.95,sh:{len:.86,wid:.38,cabF:.18,cabR:-.30,roof:.72,hood:.42,deck:.42,fastback:1},body:'fastback',col:[70,110,70],c2:[220,220,210],desc:'Round fastback, free-wheeling gearbox, and a V4 that sounds like a sewing machine.'},
  {id:'nivva',n:'DALA NIUVA 4X4',cls:0,drive:'AWD',kw:58,kg:1150,wf:.55,K:116,grip:0.9,price:6500,sc:.92,sh:{len:.78,wid:.42,cabF:.20,roof:.88,hood:.50,hatch:1},body:'hatch',col:[200,196,150],c2:[60,60,64],desc:'Four-wheel drive from the tractor factory. Slow, tall and impossible to get stuck.'},
- {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.58,wid:.34,cabF:.14,roof:.76,hood:.44,hatch:1,roofC2:1},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
+ {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.68,wid:.33,cabF:.3,cabR:-.5,roof:.63,hood:.43,deck:.43,roofC2:1,mini:1,wr:.24},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
  {id:'opal',n:'OPAL KADETTI GT/E',cls:1,drive:'FWD',kw:85,kg:950,wf:.62,K:132,grip:0.98,price:14000,sc:0.95,sh:{len:.82,wid:.39,cabF:.26,roof:.72,hood:.44,hatch:1},body:'hatch',col:[220,198,64],c2:[30,30,34],desc:'Yellow, loud, front-wheel drive. Very German. Ish.'},
  {id:'fjord',n:'FJORD ESCORT RS',cls:1,drive:'RWD',kw:95,kg:960,wf:.53,K:136,grip:0.98,price:18000,sc:0.98,sh:{len:.88,wid:.40,cabF:.26,cabR:-.42,roof:.70,hood:.44,deck:.44,flare:1},body:'sedan',col:[230,232,236],c2:[40,70,150],desc:'The forest road classic. Tail-happy and proud of it.'},
  {id:'volva',n:'VOLVA 242 TURBO',cls:1,drive:'RWD',kw:115,kg:1250,wf:.56,K:140,grip:0.98,price:22000,sc:1.13,sh:{len:1.08,wid:.46,cabF:.24,cabR:-.60,roof:.84,hood:.50,deck:.50},body:'sedan',col:[150,42,40],c2:[30,30,30],desc:'A brick with a turbo. Safe, until it is not.'},
@@ -84,25 +93,37 @@ const carBy=id=>CARS.find(c=>c.id==id);
 /* Paint & body shop */
 const PAINTS=[['WHITE',[232,232,228]],['CREAM',[226,214,176]],['SILVER',[170,174,180]],['BLACK',[34,34,38]],['RED',[196,40,34]],['DARK RED',[128,30,32]],['ORANGE',[224,120,40]],['YELLOW',[226,196,60]],['LIME',[150,190,60]],['GREEN',[52,110,64]],['TEAL',[40,130,130]],['BLUE',[44,84,170]],['NAVY',[30,40,80]],['BROWN',[110,72,44]],['GRAPHITE',[70,72,78]],['SKY BLUE',[110,170,220]],['PURPLE',[100,50,140]],['PINK',[228,120,160]],['GOLD',[200,160,70]],['MINT',[150,210,180]],['OLIVE',[100,110,60]],['SAND',[200,180,130]],['MAGENTA',[200,40,130]],['COPPER',[180,100,60]]];
 const KIT={
+ finish:{n:'PAINT FINISH',o:['GLOSS','MATTE','METALLIC','PEARL'],p:[0,300,500,700]},
  stripes:{n:'PATTERN',o:['NONE','SIDE STRIPE','RACING','TWO-TONE','CHECKERS','FLAMES','SIDE BAND'],p:[0,200,250,300,350,400,300]},
+ decal:{n:'DECAL',o:['NONE','HOT FLAMES','ACCENT FLAMES','LIGHTNING','TIGER','STARS','CHEQUER FADE'],p:[0,500,450,400,450,350,400]},
+ livery:{n:'LIVERY',o:['NONE','SUNSET','RETRO BANDS','DIAGONAL','PIXEL FADE','SPLIT'],p:[0,700,600,500,600,450]},
+ flag:{n:'FLAG',o:['NONE','FINLAND','SWEDEN','NORWAY','DENMARK','ICELAND','ESTONIA','JAPAN','UNION JACK','CHEQUERED','SPAIN','FRANCE','GERMANY'],p:[0,250,250,250,250,250,250,250,300,250,250,250,250]},
+ flagpos:{n:'FLAG SIZE',o:['DOORS','ROOF','BONNET','BOOT','ROOF + BONNET'],p:[0,200,250,200,400]},
  bonnet:{n:'BONNET',o:['BODY COLOUR','MATTE BLACK','ACCENT','CARBON'],p:[0,200,200,400]},
  tint:{n:'WINDOW TINT',o:['CLEAR','DARK','BLUE','GOLD'],p:[0,150,150,250]},
  bumper:{n:'BUMPERS',o:['STOCK','RALLY','BULL BAR'],p:[0,400,600]},
  spoiler:{n:'REAR SPOILER',o:['NONE','LIP','WING','BIG WING'],p:[0,300,600,1000]},
  lights:{n:'RALLY LIGHTS',o:['NONE','2 LAMPS','4 LAMPS','ROOF POD'],p:[0,300,500,800]},
  roof:{n:'ROOF',o:['PLAIN','SCOOP','RACK + SPARE'],p:[0,300,350]},
- flaps:{n:'MUD FLAPS',o:['NONE','BLACK','RED','WHITE'],p:[0,100,100,100]},
- wheels:{n:'WHEELS',o:['STEEL','WHITE','GOLD','BLACK'],p:[0,250,250,250]}};
-const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},blizzard:{k:'snow',id:'blizzard',n:'BLIZZARD',grip:.86,hv:1},storm:{k:'rain',id:'storm',n:'DOWNPOUR, DEEP MUD',grip:.8,hv:1},fog:{k:'fog',n:'THICK FOG',grip:1}};
+ flaps:{n:'MUD FLAPS',o:['NONE','BLACK','RED','WHITE','BLUE','YELLOW','GREEN','ORANGE','PINK','SILVER','BODY COLOUR','ACCENT COLOUR'],p:[0,100,100,100,100,100,100,100,100,120,150,150]},
+ rim:{n:'WHEEL STYLE',o:['STEEL','HUBCAP','CROSS SPOKE','FIVE STAR','MINILITE','TURBOFAN','MESH','DEEP DISH','SNOWFLAKE','SIX HOLE'],p:[0,150,400,450,500,450,550,500,450,400]},
+ wheels:{n:'WHEEL COLOUR',o:['STEEL','WHITE','GOLD','BLACK','CHROME','RED','BLUE','BRONZE','GUNMETAL','GREEN','YELLOW','BODY COLOUR','ACCENT COLOUR'],p:[0,250,250,250,350,250,250,300,250,250,250,300,300]},
+ number:{n:'RALLY NUMBER',o:['NONE','1','7','11','23','37','55','69','99'],p:[0,100,100,100,100,100,100,100,100]},
+ banner:{n:'SCREEN BANNER',o:['NONE','BLACK','WHITE','ACCENT'],p:[0,150,150,150]},
+ tyrewall:{n:'TIRE SIDEWALL',o:['PLAIN','WHITE LETTERS','WHITEWALL','RED LINE','BLUE LINE','YELLOW LINE'],p:[0,200,250,150,150,150]}};
+const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},blizzard:{k:'snow',id:'blizzard',n:'BLIZZARD',grip:.86,hv:1},storm:{k:'rain',id:'storm',n:'DOWNPOUR, DEEP MUD',grip:.8,hv:1},fog:{k:'fog',n:'THICK FOG',grip:1},wet:{k:'rain',id:'wet',n:'RAIN, WET TARMAC',grip:.86}};
 function pickWeather(tr){return tr.wx||'clear'}
-const WXTIP={clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.',blizzard:'Blizzard: the snow comes sideways and you can barely see the next marker. Grip is poor. Wipers on, brave pills in.',storm:'Downpour: water everywhere, the gravel turns to soup and the screen goes brown in seconds. Gentle on the throttle.'};
+/* a race may run in other weather or after dark */
+function pickCond(tr){const alt={snow:['snow','fog'],packed:['snow','fog'],ice:['fog','snow'],gravel:['rain','fog'],tarmac:['wet']}[tr.surf]||['fog'],r=Math.random();let wx=pickWeather(tr),night=false;
+ if(r<.2&&tr.light!==L_NIGHT)night=true;else if(r<.42)wx=alt[(Math.random()*alt.length)|0];return{wx,night}}
+const WXTIP={wet:'Rain on the tarmac: the grip goes and the barriers come closer. Brake early.',clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.',blizzard:'Blizzard: the snow comes sideways and you can barely see the next marker. Grip is poor. Wipers on, brave pills in.',storm:'Downpour: water everywhere, the gravel turns to soup and the screen goes brown in seconds. Gentle on the throttle.'};
 const PAINT_COST=300,PAINT2_COST=150,PAINT3_COST=150,TEXT_COST=200,TEXTC_COST=100;
 function fixLook(l){if(l.pi3==null)l.pi3=l.pi2;if(l.txt==null)l.txt='';if(l.pt==null)l.pt=0;if(l.tint==null)l.tint=0;if(l.bonnet==null)l.bonnet=0;return l}
 function nearPaint(c){let b=0,bd=1e9;PAINTS.forEach(([,p],i)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bd){bd=d;b=i}});return b}
 function defLook(def){const p2=nearPaint(def.c2);return{pi:nearPaint(def.col),pi2:p2,pi3:p2,txt:'',pt:0,tint:0,bonnet:0,stripes:1,bumper:0,spoiler:def.sp?2:0,lights:0,roof:0,flaps:0,wheels:0}}
 function aiLook(cls,R,seed){const pk=n=>Math.floor(R()*n),L={pi:pk(PAINTS.length),pi2:pk(PAINTS.length),pi3:pk(PAINTS.length),txt:'',pt:0,tint:pk(3)==2?1+pk(3):0,bonnet:0,seed};
- if(cls==0)Object.assign(L,{rust:1,stripes:0,bumper:0,spoiler:0,lights:0,roof:pk(3)==2?2:0,flaps:pk(2),wheels:0});
- else Object.assign(L,{stripes:1+pk(6),bonnet:pk(4)==3?1+pk(3):0,bumper:pk(3),spoiler:Math.min(3,cls-1+pk(2)+(cls==3?1:0)),lights:cls==1?pk(3):cls==2?1+pk(3):3,roof:pk(3),flaps:1+pk(3),wheels:pk(4)});
+ if(cls==0)Object.assign(L,{rust:1,stripes:0,bumper:0,spoiler:0,lights:0,roof:pk(3)==2?2:0,flaps:pk(2),wheels:0,decal:pk(4)==3?1+pk(6):0});
+ else Object.assign(L,{decal:pk(2)?1+pk(6):0,livery:pk(3)?1+pk(5):0,flag:pk(6)==5?1+pk(9):0,flagpos:pk(5),stripes:1+pk(6),bonnet:pk(4)==3?1+pk(3):0,bumper:pk(3),spoiler:Math.min(3,cls-1+pk(2)+(cls==3?1:0)),lights:cls==1?pk(3):cls==2?1+pk(3):3,roof:pk(3),flaps:1+pk(11),wheels:pk(11),rim:pk(10),tyrewall:pk(3)==2?1+pk(5):0,number:1+pk(8),banner:pk(4),finish:cls>1?pk(4):pk(3)==2?2:0});
  if(L.pi2==L.pi)L.pi2=(L.pi+5)%PAINTS.length;if(cls>0||pk(2))L.spon=SPONSORS.filter(q=>Math.abs(q.cls-cls)<=1).sort(()=>R()-.5).slice(0,1+pk(cls>0?4:2)).map(q=>q.id);return L}
 
 const PARTS=[
@@ -119,10 +140,25 @@ const PARTS=[
  {id:'eng1',n:'ENGINE STAGE 1',base:1200,d:'Free-flow exhaust and hotter plugs. +12% power.'},
  {id:'eng2',n:'ENGINE STAGE 2',base:2800,req:'eng1',d:'Ported head and a sport camshaft. +25% power.'},
  {id:'eng3',n:'ENGINE STAGE 3',base:5500,req:'eng2',d:'Forged internals and a wild tune. +40% power.'}];
+/* ---------- car stats on a 0-100 scale (shown in the dealer and the parts shop) ---------- */
+const STAT_N=['SPEED','ACCELERATION','HANDLING','GRIP','BRAKING'];
+function statRaw(def,pr,tyres){pr=pr||{};const P=def.kw*(1+(pr.eng3?.4:pr.eng2?.25:pr.eng1?.12:0)),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
+ const tg=Math.max(...(tyres&&tyres.length?tyres:['winter']).map(t=>{const g_=tyreBy(t).g;return g_.snow*.4+g_.packed*.3+g_.ice*.3}));
+ return[def.K*(pr.gear?1.04:1)+Math.cbrt(P)*7,
+  Math.sqrt(P/m*(aw?1.18:fw?.96:1)),
+  def.grip*(1-Math.abs(def.wf-.52)*.6)*(aw?1.08:fw?1.02:1)*(1+(pr.coil?.06:0)+(pr.arb?.05:0)+(pr.lsd?.06:0))*(1+(1-m/def.kg)*.7),
+  def.grip*tg*(aw?1.05:1),
+  def.grip*Math.pow(1100/m,.35)*(pr.bias?1.07:1)*(aw?1.03:1)]}
+let STAT_LO=null,STAT_HI=null;
+function statRange(){if(STAT_LO)return;const all={};PARTS.forEach(p=>{if(!p.tyre)all[p.id]=1});STAT_LO=[1e9,1e9,1e9,1e9,1e9];STAT_HI=[0,0,0,0,0];
+ for(const d of CARS){const lo=statRaw(d,{},['gravel']),hi=statRaw(d,all,['winter','studded','spikes']);for(let i=0;i<5;i++){STAT_LO[i]=Math.min(STAT_LO[i],lo[i]);STAT_HI[i]=Math.max(STAT_HI[i],hi[i])}}}
+function carStats(def,pr,tyres){statRange();return statRaw(def,pr,tyres).map((v,i)=>Math.round(clamp(10+88*(v-STAT_LO[i])/(STAT_HI[i]-STAT_LO[i]),1,100)))}
 const partCost=(p,car)=>Math.round(p.base*CLASSES[car.cls].mult/50)*50;
 
 const DEF_SETUP={tyre:'winter',p:2.2,fd:4.0,spring:5,height:5,arbF:5,arbR:5,diff:0,split:50,bias:62};
 
+/* flag index (KIT.flag) per driver */
+const DRIVER_FLAG={'COLIN MCRAE':8,'CARLOS SAINZ':10,'DIDIER AURIOL':11,'MICHÈLE MOUTON':11,'STIG BLOMQVIST':2,'WALTER RÖHRL':12};
 const DRIVERS=['ARI VATANEN','HANNU MIKKOLA','MARKKU ALÉN','JUHA KANKKUNEN','TOMMI MÄKINEN','HENRI TOIVONEN','COLIN MCRAE','CARLOS SAINZ','DIDIER AURIOL','STIG BLOMQVIST','WALTER RÖHRL','MICHÈLE MOUTON'];
 
 const LOKI=[
@@ -184,6 +220,22 @@ const SPONSORS=[
  {id:'salama',cat:'drink',s:'SALAMA',logo:'bolt',col:[20,20,20],tc:[120,255,60],n:'SALAMA ENERGY DRINK',per:10000,win:12000,cls:3,text:'SALAMA ENERGY! Taurine! Sugar! More taurine! 10000 per race. Drink one before the start. Maybe half.'}];
 const LOGOS={sausage:'0000001111111111111000000',hammer:'1111011110001000010000100',flame:'0010001100011101111101110',icecream:'0111011111111110111000100',bun:'0000001110110111111100000',drop:'0010001110111111111101110',house:'0010001110111111101111011',radio:'1000001000111111010111111',deer:'1010111111001000111001110',phone:'1111010010111101111011110',cup:'0101000000111101110111110',fish:'0000001101111110110100000',bolt:'0011001100111100011001100',wheel:'0111010001101011000101110',star:'0010011111011100101010001',tree:'0010001110001000111011111',crown:'1010111111111110000000000'};
 const QUIT_LOSE=['{N} here. We saw the results. Our customers do not buy from people who finish behind other people. The deal is off.','{N} calling. The board had a meeting. The board says: no more money for slow cars. Sorry. Not really sorry.','It is {N}. My wife watched the race. She is very disappointed. Our sponsorship ends today.'];
+/* ---- visitors: people who drop by the garage after a race ---- */
+/* t: gift (brings a free part), collect (comes to collect a debt), pay (pays back a debt). amt is in class-1 markka, scaled by class. */
+const VISITORS=[
+ {t:'gift',who:'UNCLE PERTTI',look:{coat:[96,70,50],hat:1,hatC:[60,60,66],beard:1,hair:[200,200,200],skin:[236,196,168],h:1},text:'Found this in the barn behind the old tractor. It was your grandfather\'s. He would want it on a rally car, not under a pile of hay.'},
+ {t:'gift',who:'SCRAPYARD SIRKKA',look:{coat:[60,90,140],hat:2,hatC:[220,70,50],hair:[150,80,40],skin:[240,204,176],h:.95,item:1},text:'This came off a wreck that came off a cliff. The part is fine. The driver is also fine. The cliff is not fine. Take it, I have three.'},
+ {t:'gift',who:'OLD MECHANIC ONNI',look:{coat:[52,64,52],hat:1,hatC:[40,40,44],beard:2,hair:[230,230,230],skin:[226,186,160],h:.92,item:1},text:'I built rally cars in the seventies. My doctor says I must stop lifting heavy things. So here, you lift it. No charge.'},
+ {t:'gift',who:'THE FAN CLUB KID',look:{coat:[220,180,40],hat:2,hatC:[40,90,180],hair:[120,80,40],skin:[246,210,184],h:.72,item:1},text:'We collected bottles all autumn and bought you this! Well, my dad bought it. But I carried it. It was very heavy. Please win.'},
+ {t:'gift',who:'TOIVOLA\'S DELIVERY BOY',look:{coat:[30,60,140],hat:1,hatC:[30,60,140],hair:[230,200,120],skin:[244,206,180],h:.9,item:1},text:'Delivery from the hardware store. The boss says it fell off a shelf and nobody can sell it now. Sign here. Actually do not sign, just take it.'},
+ {t:'collect',who:'TOW TRUCK TAPIO',amt:900,look:{coat:[230,120,30],hat:3,hatC:[90,70,50],beard:1,hair:[90,60,40],skin:[220,170,140],h:1.08},text:'Remember the ditch at Himos? I pulled you out of it. At two in the morning. In a blizzard. That costs money, friend.'},
+ {t:'collect',who:'THE TAX MAN',amt:1200,look:{coat:[44,44,52],hat:4,hatC:[30,30,34],hair:[60,50,40],skin:[230,200,180],h:1.02,item:2},text:'Good morning. Prize money is income. Income is taxed. I have a form. I have a pen. I have all day.'},
+ {t:'collect',who:'COUSIN REIJO',amt:600,look:{coat:[120,40,40],hat:0,hair:[200,150,60],beard:1,skin:[240,196,170],h:.98},text:'Hey cousin! Remember the money I lent you for tyres? I need it back. I bought a goat. It is a long story.'},
+ {t:'collect',who:'PIRKKO FROM THE BAKERY',amt:300,look:{coat:[200,120,140],hat:2,hatC:[240,240,240],hair:[230,230,230],skin:[240,206,184],h:.86,item:1},text:'Forty-one cinnamon buns. On credit. Since October. I am not angry. I am disappointed. And I want my money.'},
+ {t:'pay',who:'NEIGHBOUR ARVO',amt:500,look:{coat:[70,100,60],hat:3,hatC:[60,50,40],beard:2,hair:[150,150,150],skin:[226,180,150],h:1},text:'The cows are calm again, so here. I owe you for the tractor tow in the summer. Also for the milk you never drank. Do not ask.'},
+ {t:'pay',who:'KALLE THE RIVAL',amt:800,look:{coat:[20,20,24],hat:0,hair:[30,30,30],skin:[236,200,176],h:1.04},text:'I bet you would never finish a stage. You finished a stage. Here is your money. This changes nothing between us.'},
+ {t:'pay',who:'THE VILLAGE SHOP',amt:350,look:{coat:[240,240,236],hat:1,hatC:[200,40,40],hair:[100,70,50],skin:[242,208,184],h:.94},text:'We charged you twice for the windscreen fluid. My mistake, the till is from 1962. Here is your refund, with an apology biscuit.'},
+ {t:'pay',who:'LOCAL RADIO REPORTER',amt:700,look:{coat:[150,60,160],hat:2,hatC:[30,30,30],hair:[20,20,20],skin:[214,170,140],h:.97,item:2},text:'Radio Kaamos owes you for using your engine noise in our jingle. Very popular with the listeners. Here is the fee.'}];
 const QUIT_RIVAL='{N} here. You put {R} on the car? Our biggest rival? We are done. Peel our sticker off. Today.';
 const MISC=[
  {who:'MOM',text:'Are you eating properly? Your father says rally is just driving fast in the woods. Wear a hat. And call your grandmother.'},
