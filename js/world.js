@@ -2,7 +2,7 @@
 /* World: terrain build, car models, software polygon renderer. */
 const FOC=248,LDIR=nrm([-.62,.52,-.46]),SHV=[-LDIR[0]/LDIR[1],-LDIR[2]/LDIR[1]],SHADOW='rgba(40,52,96,.3)';
 let HOLE=new Uint8Array(1),HIDECAR=null,FOGOV=null,LAMPI=0;
-function startLights(){if(typeof RS=='undefined'||!RS)return[0,0];if(RS.phase=='count')return[Math.min(3,Math.floor(RS.t/60)+1),0];return RS.time<2.5?[0,1]:[0,0]}
+function startLights(){if(typeof RS=='undefined'||!RS||RS.test)return[0,0];if(RS.phase=='count')return[Math.min(3,Math.floor(RS.t/60)+1),0];return RS.time<2.5?[0,1]:[0,0]}
 let T,TI=0,hm,qs,qBase,qDay,trees,tgrid,poles,PX,PZ,TX,TZ,KV,pathLen,archParts,SEGL,CURV;const KV2=new Float32Array(PN);
 let HAZ=[];let MMAP=null,NOTES=[],CUM=null,fx=[],OPEN=0,SIDX=0,FIDX=PN;const FXFREE=[],segs=[];let segHead=0;for(let i=0;i<900;i++)segs.push({p:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],a:0,on:false});
 function addFx(o){if(DET<.9&&Math.random()>DET+.1)return;const q=FXFREE.pop()||{c:[0,0,0]};q.x=o.x;q.y=o.y;q.z=o.z;q.vx=o.vx;q.vy=o.vy;q.vz=o.vz;q.l=o.l;q.s=o.s;q.c[0]=o.c[0];q.c[1]=o.c[1];q.c[2]=o.c[2];q.smoke=o.smoke||0;q.grow=o.grow||0;q.hot=o.hot||0;fx.push(q);if(fx.length>1500)FXFREE.push(fx.shift())}
@@ -67,6 +67,7 @@ function build(ti){TI=ti;T=TRACKS[ti];const R=rng(T.seed);OPEN=T.open?1:0;SIDX=O
    {let np=T.city?2:0;for(let n=0;n<60&&np<2;n++){const k0=SIDX+20+((RP()*(FIDX-SIDX-200))|0),side=RP()<.5?-1:1;let px=null,pz=0;
      for(let j=0;j<=150;j+=10){const k=pi(k0+j),x=PX[k]-TZ[k]*side*7.5,z=PZ[k]+TX[k]*side*7.5;if((T.lake&&lakeD(x,z)<1.12)||!far(x,z,6.5)){px=null;continue}clearT(x,z,1);addP({x,z,k:25,x2:px,z2:pz,y2:px==null?0:hAt(px,pz),s:1,r:.3});px=x;pz=z}np++}}
    /* street stage: armco both sides, a row of houses behind, street lamps */
+   if(T.garageAt){const k0=PN-6,dx=PX[k0]-C0,dz=PZ[k0]-C0,l=Math.hypot(dx,dz)||1,x=PX[k0]+dx/l*6.5,z=PZ[k0]+dz/l*6.5;clearT(x,z,2);addP({x,z,k:26,rot:Math.atan2(TZ[k0],TX[k0]),s:1,r:1.3,w:1.25,dp:1.1,hg:2.4,col:[150,46,36],rc:[60,58,62],seed:7})}
    if(T.city){const BC=[[226,196,150],[232,214,178],[214,160,130],[236,226,206],[204,180,152],[222,186,170],[240,232,214],[206,206,196]];
     for(const side of[-1,1]){let px=null,pz=0;for(let k=SIDX-12;k<=FIDX+30;k+=3){const kk=pi(k),x=PX[kk]-TZ[kk]*side*3.3,z=PZ[kk]+TX[kk]*side*3.3;if(!far(x,z,3.05)){px=null;continue}clearT(x,z,0);if(px!=null)addP({x:px,z:pz,k:24,x2:x,z2:z,y2:hAt(x,z),s:1,r:.45,ca:[150,154,160],cb:[226,228,232]});px=x;pz=z}}
     for(let k=SIDX-16;k<FIDX+40;k+=7)for(const side of[-1,1]){const kk=pi(k),nx=-TZ[kk]*side,nz=TX[kk]*side,L=7.6+RP()*1.4,x=PX[kk]+nx*L,z=PZ[kk]+nz*L;if(T.lake&&(lakeD(x,z)<1.2||lakeD(x,z)<lakeD(PX[kk],PZ[kk])))continue;if(!far(x,z,6.6))continue;
@@ -91,7 +92,7 @@ function build(ti){TI=ti;T=TRACKS[ti];const R=rng(T.seed);OPEN=T.open?1:0;SIDX=O
 const FONT={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','-':'000000111000000','!':'010010010000010','.':'000000000000010','#':'101111101111101',' ':'000000000000000'};
 function bmRuns(f){const out=[];for(let r=0;r<5;r++){let c=0;while(c<5){if(f[r*5+c]=='1'){let e=c;while(e<5&&f[r*5+e]=='1')e++;out.push([c,e,r]);c=e}else c++}}return out}
 function txtRuns(s){const out=[];for(let ci=0;ci<s.length;ci++){const f=FONT[s[ci]]||FONT[' '];for(let r=0;r<5;r++){let c=0;while(c<3){if(f[r*3+c]=='1'){let e=c;while(e<3&&f[r*3+e]=='1')e++;out.push([ci*4+c,ci*4+e,r]);c=e}else c++}}}return out}
-function carParts(def,look,pr,dmg,dirt){pr=pr||{};look=look||defLook(def);const R=rng((look.seed||1)*7+3),sh=def.sh;
+function carParts(def,look,pr,dmg,dirt,crack){pr=pr||{};look=look||defLook(def);const R=rng((look.seed||1)*7+3),sh=def.sh;
  const A=sh.len,Wd=sh.wid,bl=.40,hd=sh.hood,rf=sh.roof,cF=sh.cabF,cR=sh.hatch?-A+.03:sh.cabR,dk=sh.hatch?rf:sh.deck;
  let col=PAINTS[look.pi][1].slice(),c2=PAINTS[look.pi2][1].slice(),c3=PAINTS[look.pi3!=null?look.pi3:look.pi2][1].slice();if(look.rust)col=col.map(v=>v*.7+40);
  let p=[];const B=(a0,a1,b0,b1,h0,h1,cl,fc,e,f,L,bz,tp)=>p.push([a0,a1,b0,b1,h0,h1,cl,fc,e,f,L||0,bz||0,tp]),Q=(q,n,cl,e,L)=>p.push({q,n,c:cl,e:e||0,L:L||0}),SD=(a0,a1,sd,h0,h1,cl,e,L)=>sd>0?B(a0,a1,Wd,Wd+e,h0,h1,cl,0,0,3,L):B(a0,a1,-Wd-e,-Wd,h0,h1,cl,0,0,2,L);
@@ -133,7 +134,9 @@ function carParts(def,look,pr,dmg,dirt){pr=pr||{};look=look||defLook(def);const 
  for(const sd of[-1,1]){const F=FQ([cM,sd*cB,bl],[cF,sd*cB,bl],[cM+tpR,sd*(cB-tpB),rf],[cF-tpF,sd*(cB-tpB),rf],[0,sd*.006,0]),n=[0,sd,tpB/cH*1.2];
   pane(F,.05,.47,.2,.88,n,gl,1);pane(F,.53,.95,.2,.88,n,gl,1);Q([F(.66,.28),F(.74,.28),F(.86,.82),F(.78,.82)],n,gH,0,1.6)}
  const WSF=FQ([cF,-cB,bl],[cF,cB,bl],[cF-tpF,-(cB-tpB),rf],[cF-tpF,cB-tpB,rf],[.006,0,.003]),wsn=[cH,0,tpF];
- pane(WSF,.06,.94,.1,.86,wsn,gf,1);Q([WSF(.22,.2),WSF(.3,.2),WSF(.4,.74),WSF(.32,.74)],wsn,gHf,0,1.6);
+ pane(WSF,.06,.94,.1,.86,wsn,gf,1);
+ /* cracked windscreen: thin light rays from the impact points */
+ if(crack){const CR=rng(crack*29+7),cc=[214,224,238];for(let c=0;c<Math.min(3,crack);c++){const u0=.2+CR()*.6,v0=.25+CR()*.5,n=6+(CR()*3|0);for(let i=0;i<n;i++){const an=i/n*TAU+CR()*.4,l=.12+CR()*.14,u1=u0+Math.cos(an)*l,v1=v0+Math.sin(an)*l*1.4,w=.008,cu=clamp(u1,.07,.93),cv=clamp(v1,.11,.85);Q([WSF(u0-w,v0),WSF(u0+w,v0),WSF(cu+w,cv),WSF(cu-w,cv)],wsn,cc,0,1.8)}}}Q([WSF(.22,.2),WSF(.3,.2),WSF(.4,.74),WSF(.32,.74)],wsn,gHf,0,1.6);
  const bnr=look.banner||0;if(bnr)pane(WSF,.06,.94,.7,.86,wsn,[0,[20,20,22],[236,236,232],c3][bnr],2);
  if(!sh.fastback){const RWF=FQ([cM,cB,bl],[cM,-cB,bl],[cM+tpR,cB-tpB,rf],[cM+tpR,-(cB-tpB),rf],[-.006,0,.003]);pane(RWF,.08,.92,.16,.84,[-cH,0,tpR],gl,1)}
  /* mirrors and an aerial */
