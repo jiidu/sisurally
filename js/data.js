@@ -59,6 +59,9 @@ TRACKS.push(
  stage({n:'KAAMOS',wx:'clear',surf:'packed',bump:.4,ch:'POLAR NIGHT IN THE FOREST. YOU SEE ONLY AS FAR AS YOUR LIGHTS REACH.',w:'MIDNIGHT, -28°C',seed:141,light:L_NIGHT,rec:44.3,trees:.3,
   path:spline([[30,30],[90,40],[120,80],[90,120],[50,150],[80,196],[140,200],[170,160],[150,110],[190,80],[214,120],[210,200]],2.2),h:(x,z)=>2.6*Math.sin(x*.05+2)+2.2*Math.cos(z*.045)+.7*Math.sin((x+z)*.1)}));
 for(const tr of TRACKS){const f=tr.path;tr.path=t=>f(t*.8)}
+/* the figure-8 test area right outside the garage. Kept at index -1 so no stage list, trophy or record loop ever sees it. */
+TRACKS[-1]=stage({n:'TEST AREA',test:1,open:0,wx:'clear',surf:'packed',bump:.25,ch:'A FIGURE OF EIGHT ON THE FIELD BEHIND THE GARAGE.',w:'WINTER AFTERNOON, -12°C',seed:7,light:L_SUNRISE,rec:30,trees:.12,garageAt:1,
+ path:a=>{const b=a+Math.PI/2;return[C0+86*Math.sin(b),C0+50*Math.sin(2*b)]},h:(x,z)=>.9*Math.sin(x*.05)+.7*Math.cos(z*.06)});
 const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel',tarmac:'gravel'})[tr.surf];
 
 const CLASSES=[
