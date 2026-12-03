@@ -74,7 +74,7 @@ const CARS=[
  {id:'moskvits',n:'MOSKVITS 2140',cls:0,drive:'RWD',kw:64,kg:1080,wf:.55,K:124,grip:0.9,price:5500,sc:1.07,sh:{len:.98,wid:.44,cabF:.28,cabR:-.52,roof:.85,hood:.50,deck:.50},body:'sedan',col:[92,112,82],c2:[180,180,170],desc:'Built like a tractor. Steers like one too.'},
  {id:'sappo',n:'SAPPO 96 V4',cls:0,drive:'FWD',kw:48,kg:900,wf:.6,K:118,grip:0.9,price:4500,sc:.95,sh:{len:.86,wid:.38,cabF:.18,cabR:-.30,roof:.72,hood:.42,deck:.42,fastback:1},body:'fastback',col:[70,110,70],c2:[220,220,210],desc:'Round fastback, free-wheeling gearbox, and a V4 that sounds like a sewing machine.'},
  {id:'nivva',n:'DALA NIUVA 4X4',cls:0,drive:'AWD',kw:58,kg:1150,wf:.55,K:116,grip:0.9,price:6500,sc:.92,sh:{len:.78,wid:.42,cabF:.20,roof:.88,hood:.50,hatch:1},body:'hatch',col:[200,196,150],c2:[60,60,64],desc:'Four-wheel drive from the tractor factory. Slow, tall and impossible to get stuck.'},
- {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.58,wid:.34,cabF:.14,roof:.76,hood:.44,hatch:1,roofC2:1},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
+ {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.68,wid:.33,cabF:.3,cabR:-.5,roof:.63,hood:.43,deck:.43,roofC2:1,mini:1,wr:.24},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
  {id:'opal',n:'OPAL KADETTI GT/E',cls:1,drive:'FWD',kw:85,kg:950,wf:.62,K:132,grip:0.98,price:14000,sc:0.95,sh:{len:.82,wid:.39,cabF:.26,roof:.72,hood:.44,hatch:1},body:'hatch',col:[220,198,64],c2:[30,30,34],desc:'Yellow, loud, front-wheel drive. Very German. Ish.'},
  {id:'fjord',n:'FJORD ESCORT RS',cls:1,drive:'RWD',kw:95,kg:960,wf:.53,K:136,grip:0.98,price:18000,sc:0.98,sh:{len:.88,wid:.40,cabF:.26,cabR:-.42,roof:.70,hood:.44,deck:.44,flare:1},body:'sedan',col:[230,232,236],c2:[40,70,150],desc:'The forest road classic. Tail-happy and proud of it.'},
  {id:'volva',n:'VOLVA 242 TURBO',cls:1,drive:'RWD',kw:115,kg:1250,wf:.56,K:140,grip:0.98,price:22000,sc:1.13,sh:{len:1.08,wid:.46,cabF:.24,cabR:-.60,roof:.84,hood:.50,deck:.50},body:'sedan',col:[150,42,40],c2:[30,30,30],desc:'A brick with a turbo. Safe, until it is not.'},
@@ -140,6 +140,19 @@ const PARTS=[
  {id:'eng1',n:'ENGINE STAGE 1',base:1200,d:'Free-flow exhaust and hotter plugs. +12% power.'},
  {id:'eng2',n:'ENGINE STAGE 2',base:2800,req:'eng1',d:'Ported head and a sport camshaft. +25% power.'},
  {id:'eng3',n:'ENGINE STAGE 3',base:5500,req:'eng2',d:'Forged internals and a wild tune. +40% power.'}];
+/* ---------- car stats on a 0-100 scale (shown in the dealer and the parts shop) ---------- */
+const STAT_N=['SPEED','ACCELERATION','HANDLING','GRIP','BRAKING'];
+function statRaw(def,pr,tyres){pr=pr||{};const P=def.kw*(1+(pr.eng3?.4:pr.eng2?.25:pr.eng1?.12:0)),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
+ const tg=Math.max(...(tyres&&tyres.length?tyres:['winter']).map(t=>{const g_=tyreBy(t).g;return g_.snow*.4+g_.packed*.3+g_.ice*.3}));
+ return[def.K*(pr.gear?1.04:1)+Math.cbrt(P)*7,
+  Math.sqrt(P/m*(aw?1.18:fw?.96:1)),
+  def.grip*(1-Math.abs(def.wf-.52)*.6)*(aw?1.08:fw?1.02:1)*(1+(pr.coil?.06:0)+(pr.arb?.05:0)+(pr.lsd?.06:0))*(1+(1-m/def.kg)*.7),
+  def.grip*tg*(aw?1.05:1),
+  def.grip*Math.pow(1100/m,.35)*(pr.bias?1.07:1)*(aw?1.03:1)]}
+let STAT_LO=null,STAT_HI=null;
+function statRange(){if(STAT_LO)return;const all={};PARTS.forEach(p=>{if(!p.tyre)all[p.id]=1});STAT_LO=[1e9,1e9,1e9,1e9,1e9];STAT_HI=[0,0,0,0,0];
+ for(const d of CARS){const lo=statRaw(d,{},['gravel']),hi=statRaw(d,all,['winter','studded','spikes']);for(let i=0;i<5;i++){STAT_LO[i]=Math.min(STAT_LO[i],lo[i]);STAT_HI[i]=Math.max(STAT_HI[i],hi[i])}}}
+function carStats(def,pr,tyres){statRange();return statRaw(def,pr,tyres).map((v,i)=>Math.round(clamp(10+88*(v-STAT_LO[i])/(STAT_HI[i]-STAT_LO[i]),1,100)))}
 const partCost=(p,car)=>Math.round(p.base*CLASSES[car.cls].mult/50)*50;
 
 const DEF_SETUP={tyre:'winter',p:2.2,fd:4.0,spring:5,height:5,arbF:5,arbR:5,diff:0,split:50,bias:62};

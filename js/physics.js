@@ -139,33 +139,23 @@ function recFrame(R){if(R.phase!='go'&&R.phase!='done')return;if(!R.rec)R.rec={f
  const fi=F.length,fr_=[];R.cars.forEach((c,i)=>{const pl=R.rec.parts[i];if(pl[pl.length-1][1]!==c.parts)pl.push([fi,c.parts]);
   fr_.push(new Float32Array([c.x,c.z,c.h,c.air?c.yc:-999,c.bounce||0,c.vlat||0,c.r||0,c.u||0,c.delta||0,c.ax||0,c.spd||0,c.slipAmt||0,c.off?1:0,c.spin?1:0,c.brkOn?1:0,c.revOn?1:0,c.dnf?1:0,c.idx]))});
  F.push({t:R.time,c:fr_})}
-/* ---------- ghosts: your best run and Timo Mäkinen ---------- */
-const GHKEY='sisurally_ghost_',ghLoad=k=>{try{return localStorage.getItem(k)!=='0'}catch(e){return true}};let ghTimo=ghLoad('sisurally_gh_timo'),ghBest=ghLoad('sisurally_gh_best');
-function ghSet(timo){if(timo)ghTimo=!ghTimo;else ghBest=!ghBest;try{localStorage.setItem('sisurally_gh_timo',ghTimo?'1':'0');localStorage.setItem('sisurally_gh_best',ghBest?'1':'0')}catch(e){}}
-function loadGhost(ti){try{return JSON.parse(localStorage.getItem(GHKEY+ti))}catch(e){return null}}
-/* Mäkinen drives the centre line on a speed profile scaled to his record */
+/* ---------- reference times for splits: your best run and Timo Mäkinen ---------- */
+const SPKEY='sisurally_split_';
+/* old versions stored whole ghost runs: keep only their split times */
+try{for(let i=0;i<TRACKS.length;i++){const k='sisurally_ghost_'+i,o=localStorage.getItem(k);if(o!=null){if(localStorage.getItem(SPKEY+i)==null){const j=JSON.parse(o);if(j&&j.t)localStorage.setItem(SPKEY+i,JSON.stringify({t:j.t,s:j.s||[]}))}localStorage.removeItem(k)}}localStorage.removeItem('sisurally_gh_timo');localStorage.removeItem('sisurally_gh_best')}catch(e){}
+function loadBestSplits(ti){try{return JSON.parse(localStorage.getItem(SPKEY+ti))}catch(e){return null}}
+/* Mäkinen's split times from a speed profile along the centre line, scaled to his record */
 function mkProfile(ti){const mu=SURF[T.surf].mu,vt=46,v=new Float32Array(PN);for(let k=0;k<PN;k++){const c=CURV[k];v[k]=Math.min(vt,c>1e-4?Math.sqrt(mu*GR*1.2/c):vt)}
  v[SIDX]=0;for(let k=SIDX+1;k<PN;k++)v[k]=Math.min(v[k],Math.sqrt(v[k-1]*v[k-1]+2*4.5*SEGL[k-1]));for(let k=PN-2;k>SIDX;k--)v[k]=Math.min(v[k],Math.sqrt(v[k+1]*v[k+1]+2*8*SEGL[k]));
  const t=new Float32Array(PN);for(let k=SIDX+1;k<PN;k++)t[k]=t[k-1]+SEGL[k-1]/Math.max(1.5,(v[k-1]+v[k])/2);const s=TRACKS[ti].rec/t[FIDX];for(let k=0;k<PN;k++)t[k]*=s;return{t,v}}
-function mkGhostCar(def,look,alpha){const c={def,look,parts:carParts(def,look,{}),ghost:alpha,x:0,z:0,h:0,y:0,vlat:0,r:0,u:0,bounce:0,delta:0,ax:0,air:false};return c}
-function setupGhosts(R){R.ghosts=[];const ti=R.ti;
- const best=loadGhost(ti);if(best&&best.d&&best.d.length>=6){const d=carBy(best.car)||carBy(save.car);const gc=mkGhostCar(d,best.look||defLook(d),.4);gc.kind='best';gc.data=best;R.ghosts.push(gc);R.ghBest=best}
- const mk=mkProfile(ti),md=carBy('minni'),ml=Object.assign(defLook(md),{pi:4,pi2:0,stripes:3,number:4,finish:0});const mg=mkGhostCar(md,ml,.36);mg.kind='timo';mg.gray=1;mg.prof=mk;R.ghosts.push(mg);R.mkProf=mk;
- R.ghRec=[];ghostStep(R)}
-function ghostStep(R){if(!R.ghosts)return;const tm=R.phase=='count'?0:R.time;
- for(const gc of R.ghosts){if(gc.kind=='timo'){const t=gc.prof.t;let k=SIDX;if(tm>0){let lo=SIDX,hi=FIDX;while(hi-lo>1){const m=(lo+hi)>>1;if(t[m]<=tm)lo=m;else hi=m}k=lo}
-   const k2=Math.min(FIDX,k+1),f=t[k2]>t[k]?clamp((tm-t[k])/(t[k2]-t[k]),0,1):0;gc.x=PX[k]+(PX[k2]-PX[k])*f;gc.z=PZ[k]+(PZ[k2]-PZ[k])*f;gc.h=Math.atan2(TZ[k],TX[k]);gc.u=tm>t[FIDX]?0:gc.prof.v[k];gc.delta=clamp(KV[k]*1.5,-.4,.4)}
-  else{const d=gc.data.d,n=d.length/3,fi=clamp(tm*20,0,n-1),i0=Math.floor(fi),i1=Math.min(n-1,i0+1),f=fi-i0;gc.x=d[i0*3]+(d[i1*3]-d[i0*3])*f;gc.z=d[i0*3+1]+(d[i1*3+1]-d[i0*3+1])*f;gc.h=d[i0*3+2]+wrapA(d[i1*3+2]-d[i0*3+2])*f;
-   gc.u=Math.hypot(d[i1*3]-d[i0*3],d[i1*3+1]-d[i0*3+1])*20*S}}
- const p=R.player;if(R.phase=='go'&&p.fin==null&&R.ghRec&&((R.t&1)==0)&&R.ghRec.length<3*20*400){if(Math.floor(R.time*20)>=R.ghRec.length/3)R.ghRec.push(+p.x.toFixed(2),+p.z.toFixed(2),+p.h.toFixed(3))}}
-function ghostsVisible(R){if(!R.ghosts)return[];return R.ghosts.filter(gc=>gc.kind=='timo'?ghTimo:ghBest)}
+function setupSplits(R){R.bestSp=loadBestSplits(R.ti);R.mkProf=mkProfile(R.ti)}
 /* ---------- split times at a quarter, half and three quarters ---------- */
 const SPLITS=[.25,.5,.75];
 function splitStep(R){const p=R.player;if(R.phase!='go'||p.fin!=null)return;R.spl=R.spl||[];const i=R.spl.length;if(i>=SPLITS.length||p.prog<R.finP*SPLITS[i])return;R.spl.push(R.time);
- const sg=d=>(d<0?'-':'+')+Math.abs(d).toFixed(2),b=R.ghBest&&R.ghBest.s&&R.ghBest.s[i],mk=R.mkProf?R.mkProf.t[SIDX+Math.round(R.finP*SPLITS[i])]:null;
+ const sg=d=>(d<0?'-':'+')+Math.abs(d).toFixed(2),b=R.bestSp&&R.bestSp.s&&R.bestSp.s[i],mk=R.mkProf?R.mkProf.t[SIDX+Math.round(R.finP*SPLITS[i])]:null;
  R.splitShow={i,t:R.time,db:b!=null?R.time-b:null,dm:mk!=null?R.time-mk:null,T:200};blip(990,.06,.04)}
-function saveGhost(R){const p=R.player;if(p.fin==null||!R.ghRec||R.ghRec.length<6)return;const old=loadGhost(R.ti);if(old&&old.t<=p.fin)return;
- try{localStorage.setItem(GHKEY+R.ti,JSON.stringify({t:p.fin,s:(R.spl||[]).slice(),car:save.car,look:Object.assign({},curOwn().look,{spon:save.sponsors||[]}),d:R.ghRec}))}catch(e){}}
+function saveSplits(R){const p=R.player;if(p.fin==null)return;const old=loadBestSplits(R.ti);if(old&&old.t<=p.fin)return;
+ try{localStorage.setItem(SPKEY+R.ti,JSON.stringify({t:p.fin,s:(R.spl||[]).slice()}))}catch(e){}}
 function hitFx(force,tr){RS.shake=Math.min(10,RS.shake+force*.8);sfxThump(Math.min(.15,force*.02));
  if(tr&&tr.k==0)for(let i=0;i<24;i++)addFx({x:tr.x+(Math.random()-.5)*1.2,y:tr.y+1.2+Math.random()*1.4,z:tr.z+(Math.random()-.5)*1.2,vx:(Math.random()-.5)*.02,vy:Math.random()*.02,vz:(Math.random()-.5)*.02,l:60+Math.random()*40,s:.08+Math.random()*.08,c:T.summer?[52,86,48]:[236,240,248]})}
 function exFx(cr,R){if(cr.dnf||cr.wreck)return;const dx=cr.x-cam[0],dz=cr.z-cam[2];if(dx*dx+dz*dz>900)return;
@@ -200,7 +190,7 @@ function startSession(mode,ti,cls,slot){build(ti);applyWeather();wsReset();const
  for(const c of cars){c.muF*=WX.grip;c.muR*=WX.grip;c.muOff*=WX.grip}
  const cof=!!save.coffee;if(cof){pl.muF*=1.03;pl.muR*=1.03;save.coffee=false;writeSave()}
  RS={coffee:cof,ni:0,note:null,noteT:0,noteInto:null,mode,ti,cls,slot:slot||0,finP:OPEN?FIDX-SIDX:PN,laps:1,cars,player:pl,phase:'count',t:0,time:0,msg:'',msg2:'',msgT:0,shake:0,camP:null,camT:null,camHd:pl.h,doneT:0,pause:0};
- setupGhosts(RS);REPLAY=null;
+ setupSplits(RS);REPLAY=null;
  scr='race'}
 
 /* most drivers fly their own country's flag somewhere on the car */
@@ -231,7 +221,7 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
    if(cr.wreck.fire)for(let i=0;i<3;i++){const cc=[[255,170,40],[255,96,24],[255,224,90]][(Math.random()*3)|0];addFx({x:hx+(Math.random()-.5)*.5,y:cr.y+.45,z:hz+(Math.random()-.5)*.5,vx:wv+(Math.random()-.5)*.01,vy:.02+Math.random()*.03,vz:wz+(Math.random()-.5)*.01,l:14+Math.random()*14,s:.14+Math.random()*.12,c:cc,smoke:1,hot:1})}}
   else if(cr.dmg>=4&&Math.random()<cr.dmg*.025){const ch=Math.cos(cr.h),sh=Math.sin(cr.h);addFx({x:cr.x+ch*.6,y:cr.y+.5,z:cr.z+sh*.6,vx:(Math.random()-.5)*.01-cr.vx/S/60*.5,vy:.012+Math.random()*.01,vz:(Math.random()-.5)*.01-cr.vz/S/60*.5,l:40+Math.random()*30,s:.12+Math.random()*.12,c:[96,96,100],smoke:1})}
   spawnSnow(cr);addTracks(cr);dirtStep(cr)}
- collideCars(R.cars);recFrame(R);ghostStep(R);splitStep(R);
+ collideCars(R.cars);recFrame(R);splitStep(R);
  if(R.msgT>0)R.msgT--;
  for(let k=fx.length-1;k>=0;k--){const q=fx[k];q.x+=q.vx;q.y+=q.vy;q.z+=q.vz;q.vy-=q.smoke==2?-.00008:q.smoke?-.0004:.005;if(q.grow)q.s+=q.grow;q.vx*=.97;q.vz*=.97;const gh=hAt(q.x,q.z);if(q.y<gh){q.y=gh+.01;q.vx=q.vy=q.vz=0;q.l-=2}if(--q.l<=0)killFx(k)}
  for(const s of segs)s.a++;
@@ -251,7 +241,7 @@ function onPlayerLap(lt){const R=RS,p=R.player;blip(660,.15,.06);
  if(R.mode=='record'){const best=Math.min(...p.lapT),rec=TRACKS[R.ti].rec;R.msg='LAP '+fmt(lt);R.msg2=lt<rec?'FASTER THAN TIMO MÄKINEN!':(lt==best?'BEST LAP  +'+(lt-rec).toFixed(2)+' TO RECORD':'');R.msgT=180}
  else{R.msg='LAP '+fmt(lt);R.msg2=(R.mode=='race'&&p.laps==R.laps-1)?'FINAL LAP':'';R.msgT=150}}
 
-function finishSession(retired){const R=RS,p=R.player;if(!retired)saveGhost(R);delete curOwn().dirt;
+function finishSession(retired){const R=RS,p=R.player;if(!retired)saveSplits(R);delete curOwn().dirt;
  if(R.rec&&R.rec.frames.length>60)REPLAY={ti:R.ti,cars:R.cars,rec:R.rec,player:R.player};
  LAST={ti:R.ti,car:save.car,mode:R.mode,laps:p.lapT.slice(),tele:p.tele,F:p.F,su:p.su,pr:p.pr,vmax:p.vmax,drive:p.def.drive};
  const res={mode:R.mode,ti:R.ti,cls:R.cls,retired};

@@ -97,7 +97,7 @@ function carParts(def,look,pr,dmg,dirt){pr=pr||{};look=look||defLook(def);const 
  let p=[];const B=(a0,a1,b0,b1,h0,h1,cl,fc,e,f,L,bz,tp)=>p.push([a0,a1,b0,b1,h0,h1,cl,fc,e,f,L||0,bz||0,tp]),Q=(q,n,cl,e,L)=>p.push({q,n,c:cl,e:e||0,L:L||0}),SD=(a0,a1,sd,h0,h1,cl,e,L)=>sd>0?B(a0,a1,Wd,Wd+e,h0,h1,cl,0,0,3,L):B(a0,a1,-Wd-e,-Wd,h0,h1,cl,0,0,2,L);
  const blk=[16,16,18],TN=[[[34,46,70],[70,100,140]],[[14,16,20],[30,34,44]],[[28,48,110],[60,100,190]],[[120,96,40],[204,172,84]]][look.tint||0],gl=TN[0],gf=TN[1],chrome=[150,152,158],lamp=[255,236,180];
  const runs=(cols,rows,fn,put)=>{for(let r=0;r<rows;r++){let c=0;while(c<cols){const cl=fn(c,r);if(!cl){c++;continue}let e=c+1;while(e<cols&&fn(e,r)===cl)e++;put(c,e,r,cl);c=e}}};
- const wc=look.rust?[110,90,70]:[[150,152,158],[228,228,224],[200,170,70],[30,30,32],[214,218,226],[196,36,32],[34,70,170],[150,100,50],[70,74,82],[40,120,60],[232,200,40],col,c2][look.wheels||0]||[150,152,158],ax=[A-.26,-A+.26];
+ const wc=look.rust?[110,90,70]:[[150,152,158],[228,228,224],[200,170,70],[30,30,32],[214,218,226],[196,36,32],[34,70,170],[150,100,50],[70,74,82],[40,120,60],[232,200,40],col,c2][look.wheels||0]||[150,152,158],WR=sh.wr||.32,WK=WR/.32,ax=sh.mini?[A-.19,-A+.19]:[A-.26,-A+.26];
  /* wheel face: a pixel grid on the tyre's outer face; style = rim pattern, sidewall = tyre ring */
  const WHEELS=[];{const ws=look.rust?0:(look.rim||0),tw=look.rust?0:(look.tyrewall||0),N=10,wd=wc.map(v=>v*.45),wl=wc.map(v=>Math.min(255,v*1.25+30)),hub=[46,46,50],TWC=[0,[236,236,230],[240,240,236],[200,30,30],[40,90,210],[240,200,30]][tw];
   let PH=0;const face=(c,r)=>{const x0=(c+.5)/N*2-1,y0=(r+.5)/N*2-1,cp=Math.cos(PH),sp_=Math.sin(PH),x=x0*cp-y0*sp_,y=x0*sp_+y0*cp,rr=Math.hypot(x,y),an=Math.atan2(y,x);
@@ -114,16 +114,18 @@ function carParts(def,look,pr,dmg,dirt){pr=pr||{};look=look||defLook(def);const 
     case 8:return(rr>.62||Math.cos(an*6)>.7||(rr>.35&&rr<.45))?wc:wd;
     default:return(rr>.38&&rr<.56&&Math.cos(an*6)>.3)?wd:wc}};
   const p0=p;for(const a of ax)for(const sd of[-1,1]){const b0=sd>0?Wd-.07:-Wd-.1,b1=sd>0?Wd+.1:-Wd+.07,W_={a,b:(b0+b1)/2,front:a>0,ph:[]};
-   for(let ph=0;ph<8;ph++){PH=-ph*Math.PI/16;p=[];B(a-.18,a+.18,b0,b1,0,.32,[22,22,24]);
-    const du=.32/N;runs(N,N,face,(c0,c1,r,cl)=>{const h1=.32-r*du,h0=h1-du;sd>0?B(a-.16+c0*du,a-.16+c1*du,b1,b1+.012,h0,h1,cl,0,0,3,1.2):B(a-.16+c0*du,a-.16+c1*du,b0-.012,b0,h0,h1,cl,0,0,2,1.2)});W_.ph.push(p)}WHEELS.push(W_)}
+   for(let ph=0;ph<8;ph++){PH=-ph*Math.PI/16;p=[];B(a-.18*WK,a+.18*WK,b0,b1,0,WR,[22,22,24]);
+    const du=WR/N,a0w=a-WR/2;runs(N,N,face,(c0,c1,r,cl)=>{const h1=WR-r*du,h0=h1-du;sd>0?B(a0w+c0*du,a0w+c1*du,b1,b1+.012,h0,h1,cl,0,0,3,1.2):B(a0w+c0*du,a0w+c1*du,b0-.012,b0,h0,h1,cl,0,0,2,1.2)});W_.ph.push(p)}WHEELS.push(W_)}
   p=p0;for(const W_ of WHEELS)for(const q of W_.ph[0]){q.wh=1;p.push(q)}}
- B(-A,A,-Wd,Wd,.12,.24,look.stripes==3?c2:col.map(v=>v*.7));B(-A,A,-Wd,Wd,.24,bl,col);
+ if(sh.mini){const lc=look.stripes==3?c2:col.map(v=>v*.7);B(-A+.04,A-.04,-Wd+.03,Wd-.03,.09,.15,lc);B(-A,A,-Wd,Wd,.15,.24,lc);B(-A,A,-Wd,Wd,.24,bl,col,0,0,null,0,0,[.03,.05,.02])}
+ else{B(-A,A,-Wd,Wd,.12,.24,look.stripes==3?c2:col.map(v=>v*.7));B(-A,A,-Wd,Wd,.24,bl,col)}
  if(sh.flare){const fw=sh.flare==2?.08:.05,fh=sh.flare==2?.4:.36;for(const a of ax){B(a-.24,a+.24,Wd,Wd+fw,.2,fh,col);B(a-.24,a+.24,-Wd-fw,-Wd,.2,fh,col)}}
  let hc=look.rust&&R()<.5?[132,132,124]:col;const bo=look.bonnet||0;if(bo==1)hc=[30,30,34];else if(bo==2)hc=c3;else if(bo==3)hc=[50,52,60];
- if(sh.wedge){B(cF,A-.26,-Wd+.03,Wd-.03,bl,hd,hc);B(A-.26,A,-Wd+.03,Wd-.03,bl,hd-.05,hc)}else B(cF,A,-Wd+.03,Wd-.03,bl,hd,hc);
+ if(sh.wedge){B(cF,A-.26,-Wd+.03,Wd-.03,bl,hd,hc);B(A-.26,A,-Wd+.03,Wd-.03,bl,hd-.05,hc)}else B(cF,A-(sh.mini?.05:0),-Wd+(sh.mini?.05:.03),Wd-(sh.mini?.05:.03),bl,hd,hc,0,0,null,0,0,sh.mini?[0,.06,.03]:undefined);
  let cM=cR;if(sh.fastback){const s0=sh.hatch?-A+.03:cR-.26,lo=sh.hatch?bl+.06:dk;cM=sh.hatch?-A+.4:cR+.12;for(let k=1;k<=3;k++){const a1=cM-(cM-s0)*(k-1)/3,a0=cM-(cM-s0)*k/3;B(a0,a1,-Wd+.07,Wd-.07,bl,rf-(rf-lo)*k/3.4,col,{back:gl,top:gl})}}
- const cB=Wd-.06,tpF=Math.min(.17,(cF-cM)*.3),tpR=sh.fastback?.02:Math.min(.09,(cF-cM)*.16),tpB=.05,rA0=cM+tpR+.02,rA1=cF-tpF-.02,rB=cB-tpB-.02,cH=rf-bl;
+ const cB=Wd-.06,tpF=sh.mini?.07:Math.min(.17,(cF-cM)*.3),tpR=sh.mini?.035:sh.fastback?.02:Math.min(.09,(cF-cM)*.16),tpB=.05,rA0=cM+tpR+.02,rA1=cF-tpF-.02,rB=cB-tpB-.02,cH=rf-bl;
  B(cM,cF,-cB,cB,bl,rf,col,0,0,null,0,0,[tpR,tpF,tpB]);B(rA0,rA1,-rB,rB,rf,rf+.03,(look.stripes==3||sh.roofC2)?c2:col);
+ if(sh.mini){const rc=(look.stripes==3||sh.roofC2)?c2:col;B(cM+tpR-.025,cF-tpF+.025,-(cB-tpB)-.025,cB-tpB+.025,rf-.012,rf+.012,rc,0,0,null,0,.1)}
  /* glass: panes inset on the tapered cabin faces leave pillars in body colour */
  const lerp3=(P0,P1,t)=>[P0[0]+(P1[0]-P0[0])*t,P0[1]+(P1[1]-P0[1])*t,P0[2]+(P1[2]-P0[2])*t],FQ=(BL,BR,TL,TR,o)=>(u,v)=>{const q=lerp3(lerp3(BL,BR,u),lerp3(TL,TR,u),v);return[q[0]+o[0],q[1]+o[1],q[2]+o[2]]};
  const pane=(F,u0,u1,v0,v1,n,cl,L)=>Q([F(u0,v0),F(u1,v0),F(u1,v1),F(u0,v1)],n,cl,0,L);
@@ -149,7 +151,18 @@ function carParts(def,look,pr,dmg,dirt){pr=pr||{};look=look||defLook(def);const 
  if(!look.rust){B(-.16,.16,Wd,Wd+.015,.14,.28,[226,228,232]);B(-.16,.16,-Wd-.015,-Wd,.14,.28,[226,228,232])}
  else{for(let i=0;i<5;i++){const sd=R()<.5?-1:1,a=-.7+R()*1.2;B(a,a+.12+R()*.18,sd>0?Wd:-Wd-.015,sd>0?Wd+.015:-Wd,.13+R()*.08,.24+R()*.12,[104+R()*30,58+R()*12,30])}
   B(.45+R()*.2,.6+R()*.2,-.25+R()*.2,-.02+R()*.2,hd,hd+.006,[120,66,36]);const sd=R()<.5?-1:1;B(-.36,.22,sd>0?Wd:-Wd-.018,sd>0?Wd+.018:-Wd,.13,.39,[146,146,138])}
- const hl=sh.wedge?hd-.12:hd-.12;B(A,A+.02,-Wd+.06,-Wd+.18,hl-.06,hl+.02,[255,246,214],0,1,1);B(A,A+.02,Wd-.18,Wd-.06,hl-.06,hl+.02,[255,246,214],0,1,1);
+ const hl=sh.wedge?hd-.12:hd-.12;if(!sh.mini){B(A,A+.02,-Wd+.06,-Wd+.18,hl-.06,hl+.02,[255,246,214],0,1,1);B(A,A+.02,Wd-.18,Wd-.06,hl-.06,hl+.02,[255,246,214],0,1,1)}
+ /* classic Mini details: black arch extensions, chrome-ringed lamps, moustache grille, external seams */
+ if(sh.mini){const dk2=col.map(v=>v*.55),HL=[255,246,214],hc_=hd-.13;
+  /* slim black arch extensions over each wheel */
+  for(const a of ax)for(const sd of[-1,1]){const o0=sd>0?Wd-.01:-Wd-.08,o1=sd>0?Wd+.08:-Wd+.01;B(a-.15,a+.15,o0,o1,WR+.005,WR+.04,blk,0,0,null,0,.1);for(const e of[-1,1])B(a+e*.13-.02,a+e*.13+.02,o0,o1,WR-.05,WR+.01,blk,0,0,null,0,.1)}
+  /* round headlights in chrome rings out at the wing corners (a plus of two boxes reads as round at this size) */
+  for(const sd of[-1,1]){const bc=sd*(Wd-.11);B(A-.03,A+.012,bc-.065,bc+.065,hc_-.045,hc_+.045,chrome,0,0,null,0,.15);B(A-.03,A+.012,bc-.045,bc+.045,hc_-.065,hc_+.065,chrome,0,0,null,0,.15);
+   B(A+.012,A+.02,bc-.05,bc+.05,hc_-.03,hc_+.03,HL,0,1,1,1);B(A+.012,A+.02,bc-.03,bc+.03,hc_-.05,hc_+.05,HL,0,1,1,1);
+   SD(cF-.004,cF+.004,sd,.12,bl,dk2,.004,.6);SD(cM-.004,cM+.004,sd,.12,bl,dk2,.004,.6);SD(-A+.06,A-.06,sd,.135,.142,dk2,.004,.6)}
+  /* moustache grille */
+  B(A-.02,A+.008,-.12,.12,hd-.2,hd-.11,chrome,0,0,null,0,.15);B(A-.02,A+.008,-.08,.08,hd-.23,hd-.2,chrome,0,0,null,0,.15);for(let i=0;i<2;i++)B(A+.008,A+.012,-.1,.1,hd-.19+i*.035,hd-.175+i*.035,blk,0,0,null,0,.2);
+  B(-A-.012,-A,-.09,.09,.27,.33,[236,236,230],0,0,null,0,.15)}
  const TLC=[150,26,20],RVC=[70,70,74];p.tail=TLC;p.rev=RVC;B(-A-.02,-A,-Wd+.04,-Wd+.16,.3,.36,TLC,0,1,0);B(-A-.02,-A,Wd-.16,Wd-.04,.3,.36,TLC,0,1,0);B(-A-.02,-A,-Wd+.17,-Wd+.23,.31,.35,RVC,0,1,0);
  const bu=look.bumper||0;
  if(bu==1){B(A,A+.08,-Wd-.02,Wd+.02,.1,.24,blk);B(A-.12,A+.1,-Wd+.1,Wd-.1,.03,.09,[96,98,104]);B(-A-.08,-A,-Wd-.02,Wd+.02,.1,.24,blk)}
@@ -278,9 +291,9 @@ const ME=[0,2.3,-5.2],MF=nrm(sub([0,.3,0],ME)),MR=nrm(crs(MF,[0,1,0])),MU=crs(MR
 const LIFTP=(()=>{const y=[214,170,44],gr=[96,100,108],p=[],B=(a0,a1,b0,b1,h0,h1,c)=>p.push([a0,a1,b0,b1,h0,h1,c]);for(const sd of[-1,1]){B(-1.4,1.4,sd>0?.2:-.58,sd>0?.58:-.2,-.09,0,gr);B(-1.4,-1.2,sd>0?.2:-.58,sd>0?.58:-.2,-.11,.02,y)}
  for(const a of[-1.5,1.5]){for(const b of[-.82,.82])B(a-.06,a+.06,b-.06,b+.06,-9,.32,y);B(a-.06,a+.06,-.86,.86,-.16,-.07,y);B(a-.06,a+.06,-.86,.86,.26,.32,y)}for(const a of[-1.5,1.5])for(const b of[-.82,.82])B(a-.16,a+.16,b-.16,b+.16,-9.6,-9.55,gr);return p})();
 function showPj(cx,cy,sc){return v=>{const d=sub(v,ME),z=dot(d,MF);return[cx+dot(d,MR)/z*sc,cy-dot(d,MU)/z*sc,z]}}
-function drawShowCar(cx,cy,sc,th,pp,dark,lift,ox,oz,split){lift=lift||0;ox=ox||0;oz=oz||0;const co=Math.cos(th),si=Math.sin(th),P=(a,b,h)=>[a*co-b*si+ox,h+lift,a*si+b*co+oz];
+function drawShowCar(cx,cy,sc,th,pp,dark,lift,ox,oz,split,shA){lift=lift||0;ox=ox||0;oz=oz||0;const co=Math.cos(th),si=Math.sin(th),P=(a,b,h)=>[a*co-b*si+ox,h+lift,a*si+b*co+oz];
  const pj=v=>{const d=sub(v,ME),z=dot(d,MF);return[cx+dot(d,MR)/z*sc,cy-dot(d,MU)/z*sc,z]};
- const o=pj([ox,0,oz]);if(split){g.save();split.clip()}g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(o[0],o[1],sc*.42,sc*.11,0,0,TAU);g.fill();if(split)g.restore();
+ const o=pj([ox,0,oz]);if(split){g.save();split.clip()}g.fillStyle='rgba(0,0,0,'+(shA==null?.35:shA)+')';g.beginPath();g.ellipse(o[0],o[1],sc*.42,sc*.11,0,0,TAU);g.fill();if(split)g.restore();
  const k=dark||1,fs=[];const sh=(cl,n,em)=>{if(em)return rgbs(cl[0],cl[1],cl[2]);const s=(.5+.55*Math.max(0,dot(n,LDIR)))*.9*k;return rgbs(cl[0]*s*.9,cl[1]*s*.94,cl[2]*s*1.04)};
  if(lift){const PL=(a,b,h)=>[a*co-b*si,Math.max(h,-lift)+lift,a*si+b*co];boxesTo(LIFTP,PL,[co,0,si],[-si,0,co],ME,pj,sh,fs)}
  boxesTo(pp,P,[co,0,si],[-si,0,co],ME,pj,(cl,n,em,d,fin,sp)=>{if(em)return rgbs(cl[0],cl[1],cl[2]);const s=(.5+.55*Math.max(0,dot(n,LDIR)))*.9*k;let r=cl[0]*s*.9,g_=cl[1]*s*.94,b=cl[2]*s*1.04;if(fin&&sp)[r,g_,b]=finAdj(r,g_,b,fin,sp);return rgbs(r,g_,b)},fs);
@@ -299,25 +312,23 @@ function shadeCol(col,d,x,z,lit){let r=col[0]*T.amb*T.tint[0],gg=col[1]*T.amb*T.
  const f=fogF(d)*(1-hb*.8);return rgbs(r+(T.fog[0]-r)*f,gg+(T.fog[1]-gg)*f,b+(T.fog[2]-b)*f)}
 function shadeBox(col,n,em,d,fin,sp){if(em){const f=fogF(d)*.4;return rgbs(col[0]+(T.fog[0]-col[0])*f,col[1]+(T.fog[1]-col[1])*f,col[2]+(T.fog[2]-col[2])*f)}
  const s=(.5+.55*Math.max(0,dot(n,LDIR)))*Math.max(T.amb,.6);let r=col[0]*s*T.tint[0],gg=col[1]*s*T.tint[1],b=col[2]*s*T.tint[2];if(fin&&sp&&T.amb>.5)[r,gg,b]=finAdj(r,gg,b,fin,sp);const f=fogF(d);return rgbs(r+(T.fog[0]-r)*f,gg+(T.fog[1]-gg)*f,b+(T.fog[2]-b)*f)}
-/* old-photo look: luminance only, slightly warm-free grey */
-function shadeGray(col,n,em,d,fin,sp){const l=col[0]*.3+col[1]*.59+col[2]*.11;return shadeBox([l,l,l],n,em,d,0,null)}
 function carItems(cr,items){const ch=Math.cos(cr.h),sh=Math.sin(cr.h),px=-sh,pz=ch,x=cr.x,z=cr.z;
  const hF=hAt(x+ch*.8,z+sh*.8),hB=hAt(x-ch*.8,z-sh*.8),hR=hAt(x+px*.45,z+pz*.45),hL=hAt(x-px*.45,z-pz*.45);
  let y0=(hF+hB)/2+.02,sa=(hF-hB)/1.6,sb=(hR-hL)/.9;if(cr.air){y0=cr.yc+.02;sa=cr.lastSa||0;sb=cr.lastSb||0}else{cr.lastSa=sa;cr.lastSb=sb}cr.y=y0;
  const roll=clamp(-cr.vlat*.004-(cr.r||0)*(cr.u||0)*.0025,-.08,.08),pitch=clamp((cr.ax||0)*.0035,-.045,.035),yb=y0+cr.bounce;
  const P=(a,b,h)=>[x+ch*a+px*b,yb+h+sa*a+(sb+(h>.2?roll:0))*b+(h>.2?pitch*a:0),z+sh*a+pz*b];
  const sc_=cr.def.sc||1,L0=(cr.def.sh.len+.06)*sc_,W0=(cr.def.sh.wid+.1)*sc_,pts=[];for(const [a,b] of [[L0,W0],[L0,-W0],[-L0,-W0],[-L0,W0]])for(const hh of[0,.7]){pts.push([x+ch*a+px*b+SHV[0]*hh,z+sh*a+pz*b+SHV[1]*hh])}
- const hull=hull2(pts).map(([qx,qz])=>pr3(qx,hAt(qx,qz)+.02,qz));if(hull.every(Boolean)&&!(HIDECAR===cr)&&!cr.ghost)items.push({d:Math.min(...hull.map(q=>q[2]))-.1,k:9,p:hull,c:SHADOW});
+ const hull=hull2(pts).map(([qx,qz])=>pr3(qx,hAt(qx,qz)+.02,qz));if(hull.every(Boolean)&&!(HIDECAR===cr))items.push({d:Math.min(...hull.map(q=>q[2]))-.1,k:9,p:hull,c:SHADOW});
  if(HIDECAR===cr)return;
  const pp=cr.parts,far_=Math.hypot(x-cam[0],z-cam[2])>9;if(pp.tail){const bk=cr.brkOn,rv=cr.revOn;pp.tail[0]=bk?255:150;pp.tail[1]=bk?60:26;pp.tail[2]=bk?40:20;pp.rev[0]=pp.rev[1]=rv?250:70;pp.rev[2]=rv?236:74}
- const body=pp.body?(far_?pp.bodyLo:pp.body):(far_&&pp.lo?pp.lo:pp);const faces=[],pj_=v=>pr3(v[0],v[1],v[2]),FD=[ch,0,sh],RD=[px,0,pz],SH=cr.gray?shadeGray:shadeBox;boxesTo(cr.cel?body.concat(celebParts(cr)):body,P,FD,RD,cam,pj_,SH,faces);
+ const body=pp.body?(far_?pp.bodyLo:pp.body):(far_&&pp.lo?pp.lo:pp);const faces=[],pj_=v=>pr3(v[0],v[1],v[2]),FD=[ch,0,sh],RD=[px,0,pz],SH=shadeBox;boxesTo(cr.cel?body.concat(celebParts(cr)):body,P,FD,RD,cam,pj_,SH,faces);
  if(pp.wheels){cr.wrot=((cr.wrot||0)+clamp((cr.u||0)/S/60/.16,-.15,.15))%(Math.PI*2);const phI=((Math.floor(cr.wrot/(Math.PI/16))%8)+8)%8,st=cr.delta||0,cs_=Math.cos(st),sn_=Math.sin(st);
   for(const W_ of pp.wheels){const ph=W_.ph[phI];if(W_.front&&Math.abs(st)>.01){const wa=W_.a,wb=W_.b,PW=(a,b,h)=>{const da=a-wa,db=b-wb;return P(wa+da*cs_-db*sn_,wb+da*sn_+db*cs_,h)};
     boxesTo(ph,PW,[ch*cs_+px*sn_,0,sh*cs_+pz*sn_],[px*cs_-ch*sn_,0,pz*cs_-sh*sn_],cam,pj_,SH,faces)}else boxesTo(ph,P,FD,RD,cam,pj_,SH,faces)}}
  if(!faces.length)return;
- faces.sort((a,b)=>b[0]-a[0]);const pc=pr3(x,y0,z);items.push({d:(pc?pc[2]:faces[0][0])-.6,k:4,f:faces,al:cr.ghost?cr.ghost:0});
+ faces.sort((a,b)=>b[0]-a[0]);const pc=pr3(x,y0,z);items.push({d:(pc?pc[2]:faces[0][0])-.6,k:4,f:faces});
  /* lamp glows: headlights after dark, tail lamps when braking or after dark */
- if(!cr.ghost){const night=T.amb<.6,sc_=cr.def.sc||1,A_=cr.def.sh.len*sc_,W_=cr.def.sh.wid*sc_,front=(cam[0]-x)*ch+(cam[2]-z)*sh>0;
+ {const night=T.amb<.6,sc_=cr.def.sc||1,A_=cr.def.sh.len*sc_,W_=cr.def.sh.wid*sc_,front=(cam[0]-x)*ch+(cam[2]-z)*sh>0;
   const glow=(a,b,h,col,r)=>{const q=P(a,b,h),pq=pr3(q[0],q[1],q[2]);if(pq&&pq[2]>.3)items.push({d:pq[2]-.7,k:22,x:pq[0],y:pq[1],r:r*FOC/pq[2],c:col})};
   if(night&&front){const hl=(cr.def.sh.hood-.14)*sc_;for(const sd of[-1,1])glow(A_+.03,sd*(W_-.12*sc_),hl,'255,240,200',.55)}
   if(!front&&(night||cr.brkOn)){for(const sd of[-1,1])glow(-A_-.03,sd*(W_-.1*sc_),.33*sc_,cr.brkOn?'255,60,40':'200,30,24',cr.brkOn?.34:.2)}
@@ -417,7 +428,7 @@ function applyWeather(){const b=T._b||(T._b={fogD:T.fogD.slice(),fog:T.fog.slice
  if(qDay&&qBase)for(let i=0;i<qDay.length;i+=3)for(let k=0;k<3;k++)qBase[i+k]=qDay[i+k]*T.amb*T.tint[k]}
 let NIGHT=false;
 function renderWorld(camP,camT,cars,focus,shake,flakes){
- rawT();LIGHTCARS=cars.filter(c=>!c.ghost);
+ rawT();LIGHTCARS=cars;
  const sx=shake*.03*(Math.random()-.5),sy=shake*.03*(Math.random()-.5);setCam([camP[0]+sx,camP[1]+sy,camP[2]],camT);
  drawSky();
  let nq=0;const items=ITEMS;items.length=0;const RAD=Math.round((HIDECAR?36:30)*(.55+.45*DET)),ci=clamp(camT[0]|0,0,N),cj=clamp(camT[2]|0,0,N),i0=Math.max(0,ci-RAD),i1=Math.min(N,ci+RAD),j0=Math.max(0,cj-RAD),j1=Math.min(N,cj+RAD);
@@ -468,7 +479,7 @@ function renderWorld(camP,camT,cars,focus,shake,flakes){
   case 1:poly(it.p,it.c);break;
   case 2:g.globalAlpha=it.al;drawTree(it);g.globalAlpha=1;break;
   case 3:g.fillStyle=it.c;if(it.al){g.globalAlpha=it.al;g.fillRect(it.x-it.s/2,it.y-it.s/2,it.s,it.s);g.globalAlpha=1}else g.fillRect(it.x-it.s/2,it.y-it.s/2,it.s,it.s);break;
-  case 4:g.lineWidth=.5;if(it.al)g.globalAlpha=it.al;for(const f of it.f)poly(f[1],f[2]);g.globalAlpha=1;g.lineWidth=.6;break;
+  case 4:g.lineWidth=.5;for(const f of it.f)poly(f[1],f[2]);g.lineWidth=.6;break;
   case 22:{const gr=g.createRadialGradient(it.x,it.y,0,it.x,it.y,it.r);gr.addColorStop(0,'rgba('+it.c+',.85)');gr.addColorStop(.35,'rgba('+it.c+',.3)');gr.addColorStop(1,'rgba('+it.c+',0)');const op=g.globalCompositeOperation;g.globalCompositeOperation='lighter';g.fillStyle=gr;g.fillRect(it.x-it.r,it.y-it.r,it.r*2,it.r*2);g.globalCompositeOperation=op;break}
   case 5:drawRock(it);break;
   case 10:g.globalAlpha=it.al;drawBirch(it);g.globalAlpha=1;break;
