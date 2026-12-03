@@ -120,7 +120,8 @@ c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();MX=(e.clien
 c.addEventListener('mousedown',e=>{c.focus();initAudio();{const r=c.getBoundingClientRect();MX=(e.clientX-r.left)/r.width*LW;MY=(e.clientY-r.top)/r.height*LH;lastInput='mouse'}if(fade||e.button!=0)return;const h=hotAt(MX,MY);
  if(scr=='garage'&&(!h||h.drag)){if(driveIn>=1){mDrag=true;mLastX=MX;c.style.cursor='grabbing'}return}
  if(!h)return;if(h.click){h.click();return}
- if(h.i!=null){if(h.lr!=null&&MX>=h.lr){sel=h.i;SCREENS[scr].key(MX<(h.lr+h.x+h.w)/2?'left':'right');return}
+ if(h.i!=null){if(h.lab&&MX<h.lr){sel=h.i;SCREENS[scr].key('right');return}
+  if(h.lr!=null&&MX>=h.lr){sel=h.i;SCREENS[scr].key(MX<(h.lr+h.x+h.w)/2?'left':'right');return}
   if(h.noHover){if(sel!=h.i||!picked)sfxSel();sel=h.i;picked=true;return}
   if(sel==h.i||h.act){sel=h.i;if(!h.noEnter)SCREENS[scr].key('enter')}else{sel=h.i;sfxSel()}}});
 c.addEventListener('dblclick',e=>{if(fade)return;const h=hotAt(MX,MY);if(h&&h.dbl&&h.i!=null){sel=h.i;picked=true;SCREENS[scr].key('enter')}});
