@@ -419,9 +419,9 @@ const SCREENS={
    else if(k=='enter'){const sp=GSPOTS.find(q=>q.id==GORDER[gsel]);sfxOk();if(sp.id!='coffee')msgBox=null;sp.act()}
    else if(k=='esc'){writeSave();go('title')}}},
  events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  CLASS '+C.id+': '+C.n);
-  TRACKS.forEach((tr,i)=>{const y=37+i*11.6;selRow(12,y-8.3,152,11,sel==i);hot(12,y-8.3,152,11,{i,act:1});g.fillStyle=tr.surf=='gravel'?'#b08a5a':tr.surf=='ice'?'#7a9ac8':tr.surf=='packed'?'#c8d0dc':'#ffffff';g.fillRect(16,y-6,4,4);
+  TRACKS.forEach((tr,i)=>{const y=37+i*11.6;selRow(12,y-8.3,152,11,sel==i);hot(12,y-8.3,152,11,{i,act:1});g.fillStyle=tr.surf=='tarmac'?'#70747e':tr.surf=='gravel'?'#b08a5a':tr.surf=='ice'?'#7a9ac8':tr.surf=='packed'?'#c8d0dc':'#ffffff';g.fillRect(16,y-6,4,4);
    txt(tr.n,24,y,sel==i?PAL.txt:PAL.dim,7);const res=save.results[i+'_'+save.cls];txt((res?['1ST','2ND','3RD','4TH'][res-1]:'')+(save.beat[i]?' REC':''),160,y,res==1||save.beat[i]?PAL.grn:PAL.dim,6,'right')});
-  {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=114;txt('CLASS '+C.id+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO CLASS '+CLASSES[save.cls+1].id+' - '+CLASSES[save.cls+1].n+'.':'TOP CLASS. NOW GO FOR THE TIMO MÄKINEN RECORDS.',16,yy,148,PAL.dim,7.5,6)+4;
+  {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=Math.max(114,37+TRACKS.length*11.6+4);txt('CLASS '+C.id+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO CLASS '+CLASSES[save.cls+1].id+' - '+CLASSES[save.cls+1].n+'.':'TOP CLASS. NOW GO FOR THE TIMO MÄKINEN RECORDS.',16,yy,148,PAL.dim,7.5,6)+4;
    if(d.cls<save.cls)para('YOUR '+d.n+' IS ONLY A CLASS '+CLASSES[d.cls].id+' CAR. TOUGH FIGHT AHEAD.',16,yy,148,PAL.red,7.5,6)}
   evSel=sel;const tr=TRACKS[sel];panel(168,30,140,150,null);stageMap(sel,173,35,130,56);let y=100;
   txt(tr.n,174,y,PAL.txt,8);y+=9;txt(SURF[tr.surf].n+' · '+tr.bumpTxt,174,y,PAL.warm,6);y+=8;txt(stageKm(sel)+' KM · '+(tr.open?'POINT TO POINT':'CIRCUIT'),174,y,PAL.dim,6);y+=8;y+=para(tr.ch,174,y,130,PAL.dim,7,6)+1;
@@ -481,9 +481,9 @@ const SCREENS={
   key(k){if(k=='up'){sel=(sel+PARTS.length-1)%PARTS.length;picked=true;sfxSel()}else if(k=='down'){sel=(sel+1)%PARTS.length;picked=true;sfxSel()}else if(k=='esc')back(0,2);
    else if(k=='enter'){const p=PARTS[sel],d=curDef(),own=curOwn(),cost=partCost(p,d),st=partState(p);if(st!='buy'||save.money<cost){sfxNo();return}
     save.money-=cost;if(p.tyre){own.tyres.push(p.tyre);for(const t in own.setups)own.setups[t].tyre=own.setups[t].tyre}else own.parts[p.id]=1;writeSave();sfxCash()}}},
- paint:{draw(){drawGarage(draft);const RH=6.4,Y0=34;panel(6,16,150,170,'PAINT & BODY');cashTag(312,1);const own=curOwn();
+ paint:{draw(){drawGarage(draft);const RH=6.0,Y0=33;panel(6,16,150,170,'PAINT & BODY');cashTag(312,1);const own=curOwn();
   BODYROWS.forEach((r,i)=>{const y=Y0+i*RH;selRow(10,y-5.3,142,RH-.2,sel==i);
-   if(r.k=='txt')hot(10,y-5.3,142,RH-.2,{i,click:()=>{sel=i;textEdit=true;sfxSel()}});else hot(10,y-5.3,142,RH-.2,{i,lr:84,noEnter:1});
+   if(r.k=='txt')hot(10,y-5.3,142,RH-.2,{i,click:()=>{sel=i;textEdit=true;sfxSel()}});else hot(10,y-5.3,142,RH-.2,{i,lr:84,noEnter:1,lab:1});
    txt(r.n,14,y,sel==i?PAL.txt:PAL.dim,5.6);const v=draft[r.k],ov=own.look[r.k];
    if(r.k=='txt'){const cur=textEdit&&fr%40<20?'_':'';txt((v||(textEdit?'':'(NONE)'))+cur,148,y,textEdit||(v||'')!=(ov||'')?PAL.warm:PAL.txt,5.6,'right')}
    else if(PAINTKEYS.includes(r.k)){g.fillStyle=rgbs(...PAINTS[v||0][1]);g.fillRect(140,y-4.6,8,4.8);g.strokeStyle='#000';g.lineWidth=.5;g.strokeRect(140,y-4.6,8,4.8);txt(PAINTS[v||0][0],136,y,(v||0)!=(ov||0)?PAL.warm:PAL.txt,5.6,'right')}
@@ -492,7 +492,7 @@ const SCREENS={
   txt(textEdit?'TYPE, ENTER = DONE':'THIS ITEM: '+(price?mk(price):'FREE'),14,yb,textEdit?PAL.warm:PAL.dim,6);
   txt('TOTAL: '+mk(cost),14,yb+10,cost>save.money?PAL.red:PAL.warm,7);txt('CASH '+mk(save.money),14,yb+19,PAL.lab,6);
   btn('PAY & APPLY',86,yb+1,64,()=>payBody());btn('CLOSE',86,yb+15,64,()=>SCREENS.paint.key('esc'));
-  txt(r.k=='txt'?'CLICK THE ROW OR PRESS ENTER TO TYPE - MAX 10 LETTERS':'CLICK LEFT/RIGHT OF A VALUE TO CHANGE IT',LW/2,195,PAL.lab,6,'center')},
+  txt(r.k=='txt'?'CLICK THE ROW OR PRESS ENTER TO TYPE - MAX 10 LETTERS':'CLICK A NAME OR LEFT/RIGHT OF A VALUE TO CHANGE IT',LW/2,195,PAL.lab,6,'center')},
   key(k){const r=BODYROWS[sel];textEdit=false;
    if(k=='up'){sel=(sel+BODYROWS.length-1)%BODYROWS.length;sfxSel()}else if(k=='down'){sel=(sel+1)%BODYROWS.length;sfxSel()}
    else if(k=='left'||k=='right'){if(r.k=='txt')return;const n=PAINTKEYS.includes(r.k)?PAINTS.length:KIT[r.k].o.length,d=k=='left'?-1:1;draft[r.k]=((draft[r.k]||0)+d+n)%n;sfxSel()}

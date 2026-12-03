@@ -139,9 +139,9 @@ function exFx(cr,R){if(cr.dnf||cr.wreck)return;const dx=cr.x-cam[0],dz=cr.z-cam[
  if(cr.thr0&&!cr.thrOn&&cr.spd>15&&Math.random()<.3)for(let i=0;i<4;i++)addFx({x:ex-ch*.05,y:ey,z:ez-sh*.05,vx:vx*.8-ch*.02*Math.random(),vy:.003,vz:vz*.8-sh*.02*Math.random(),l:5+Math.random()*5,s:.05+Math.random()*.05,c:[[255,170,40],[255,110,30],[255,230,120]][i%3],smoke:1,hot:1});
  cr.thr0=cr.thrOn}
 function spawnSnow(cr){const sp=cr.spd/S/60;if(sp<.02||cr.air)return;const ice=T.surf=='ice'&&!cr.off,dust=T.summer;
- let n=cr.slipAmt*.25+(cr.off?sp*28:sp*6)+(cr.spin?2:0);n=Math.floor(n+Math.random());const ch=Math.cos(cr.h),sh=Math.sin(cr.h);
+ const tar=T.surf=='tarmac'&&!cr.off;let n=tar?cr.slipAmt*.15+(cr.spin?1.5:0):cr.slipAmt*.25+(cr.off?sp*28:sp*6)+(cr.spin?2:0);n=Math.floor(n+Math.random());const ch=Math.cos(cr.h),sh=Math.sin(cr.h);
  for(let i=0;i<n;i++){const sd=Math.random()<.5?-1:1,x=cr.x-ch*.65-sh*sd*.42,z=cr.z-sh*.65+ch*sd*.42;
-  addFx({x,y:cr.y+.08,z,vx:-ch*sp*.25+(Math.random()-.5)*.05-sh*sd*Math.random()*.04,vy:.025+Math.random()*.06*(cr.off?1.6:1),vz:-sh*sp*.25+(Math.random()-.5)*.05+ch*sd*Math.random()*.04,l:30+Math.random()*30,s:.06+Math.random()*.09,c:dust?(cr.off?[70,96,50]:(Math.random()<.5?[176,150,112]:[150,126,96])):ice?[180,206,232]:(Math.random()<.5?[236,240,248]:[206,216,232])})}
+  addFx({x,y:cr.y+.08,z,vx:-ch*sp*.25+(Math.random()-.5)*.05-sh*sd*Math.random()*.04,vy:.025+Math.random()*.06*(cr.off?1.6:1),vz:-sh*sp*.25+(Math.random()-.5)*.05+ch*sd*Math.random()*.04,l:30+Math.random()*30,s:.06+Math.random()*.09,c:tar?[196,198,204]:dust?(cr.off?[70,96,50]:(Math.random()<.5?[176,150,112]:[150,126,96])):ice?[180,206,232]:(Math.random()<.5?[236,240,248]:[206,216,232])})}
  }
 function addTracks(cr){if(cr.spd<3||(fr&1))return;const ch=Math.cos(cr.h),sh=Math.sin(cr.h);
  for(let s=0;s<2;s++){const sd=s?1:-1,x=cr.x-ch*.62-sh*sd*.42,z=cr.z-sh*.62+ch*sd*.42,y=hAt(x,z)+.03,pv=cr.tl[s];
@@ -227,10 +227,10 @@ function finishSession(retired){const R=RS,p=R.player;
   if(Math.random()<.35)queueMisc();if(save.raceN>=2&&Math.random()<.3)queueVisit()}
   sponsorMood(res.pos);
   {const cl=save.cls;if(R.cls==cl&&TRACKS.every((t,i)=>save.results[i+'_'+cl]==1)){if(cl<3){save.cls=cl+1;const b=CLASSES[cl].bonus;save.money+=b;res.promo={bonus:b,to:'CLASS '+CLASSES[cl+1].id+' - '+CLASSES[cl+1].n};queueCall()}else if(!save.legend){save.legend=true;res.legend=true}}}
-  if(p.fin!=null){const tm=p.fin,rec=TRACKS[R.ti].rec;res.best=tm;res.rec=rec;if(!save.best[R.ti]||tm<save.best[R.ti])save.best[R.ti]=tm;if(tm<rec&&!save.beat[R.ti]){save.beat[R.ti]=true;res.beatNew=true}res.all=[0,1,2].every(i=>save.beat[i])}}
+  if(p.fin!=null){const tm=p.fin,rec=TRACKS[R.ti].rec;res.best=tm;res.rec=rec;if(!save.best[R.ti]||tm<save.best[R.ti])save.best[R.ti]=tm;if(tm<rec&&!save.beat[R.ti]){save.beat[R.ti]=true;res.beatNew=true}res.all=TRACKS.every((t,i)=>save.beat[i])}}
  if(R.mode=='record'&&p.lapT.length){const best=Math.min(...p.lapT),rec=TRACKS[R.ti].rec;res.best=best;res.rec=rec;
   if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best;if(best<rec&&!save.beat[R.ti]){save.beat[R.ti]=true;res.beatNew=true}
-  res.all=[0,1,2].every(i=>save.beat[i])}
+  res.all=TRACKS.every((t,i)=>save.beat[i])}
  if(R.mode=='practice'&&p.lapT.length){const best=Math.min(...p.lapT);if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best}
  if(retired&&R.mode=='race')sponsorMood(4);
  {const rep=Math.min(Math.max(0,save.money),p.dmg*[90,200,450,1000][p.def.cls]);save.money-=rep;res.repair=rep;if(retired)msgBox=rep?'Knocked the dents out. Repairs cost '+mk(rep)+'.':null}
