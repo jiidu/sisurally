@@ -88,7 +88,7 @@ function txtRuns(s){const out=[];for(let ci=0;ci<s.length;ci++){const f=FONT[s[c
 function carParts(def,look,pr,dmg){pr=pr||{};look=look||defLook(def);const R=rng((look.seed||1)*7+3),sh=def.sh;
  const A=sh.len,Wd=sh.wid,bl=.40,hd=sh.hood,rf=sh.roof,cF=sh.cabF,cR=sh.hatch?-A+.03:sh.cabR,dk=sh.hatch?rf:sh.deck;
  let col=PAINTS[look.pi][1].slice(),c2=PAINTS[look.pi2][1].slice(),c3=PAINTS[look.pi3!=null?look.pi3:look.pi2][1].slice();if(look.rust)col=col.map(v=>v*.7+40);
- const p=[],B=(a0,a1,b0,b1,h0,h1,cl,fc,e,f,L)=>p.push([a0,a1,b0,b1,h0,h1,cl,fc,e,f,L||0]),SD=(a0,a1,sd,h0,h1,cl,e,L)=>sd>0?B(a0,a1,Wd,Wd+e,h0,h1,cl,0,0,3,L):B(a0,a1,-Wd-e,-Wd,h0,h1,cl,0,0,2,L);
+ const p=[],B=(a0,a1,b0,b1,h0,h1,cl,fc,e,f,L,bz)=>p.push([a0,a1,b0,b1,h0,h1,cl,fc,e,f,L||0,bz||0]),SD=(a0,a1,sd,h0,h1,cl,e,L)=>sd>0?B(a0,a1,Wd,Wd+e,h0,h1,cl,0,0,3,L):B(a0,a1,-Wd-e,-Wd,h0,h1,cl,0,0,2,L);
  const blk=[16,16,18],TN=[[[34,46,70],[70,100,140]],[[14,16,20],[30,34,44]],[[28,48,110],[60,100,190]],[[120,96,40],[204,172,84]]][look.tint||0],gl=TN[0],gf=TN[1],chrome=[150,152,158],lamp=[255,236,180];
  const wc=look.rust?[110,90,70]:[[150,152,158],[228,228,224],[200,170,70],[30,30,32]][look.wheels||0],ax=[A-.26,-A+.26];
  for(const a of ax)for(const sd of[-1,1]){const b0=sd>0?Wd-.07:-Wd-.1,b1=sd>0?Wd+.1:-Wd+.07;B(a-.18,a+.18,b0,b1,0,.32,[22,22,24]);B(a-.08,a+.08,sd>0?b1:b0-.015,sd>0?b1+.015:b0,.09,.23,wc)}
@@ -110,26 +110,65 @@ function carParts(def,look,pr,dmg){pr=pr||{};look=look||defLook(def);const R=rng
  if(!look.rust){B(-.16,.16,Wd,Wd+.015,.14,.28,[226,228,232]);B(-.16,.16,-Wd-.015,-Wd,.14,.28,[226,228,232])}
  else{for(let i=0;i<5;i++){const sd=R()<.5?-1:1,a=-.7+R()*1.2;B(a,a+.12+R()*.18,sd>0?Wd:-Wd-.015,sd>0?Wd+.015:-Wd,.13+R()*.08,.24+R()*.12,[104+R()*30,58+R()*12,30])}
   B(.45+R()*.2,.6+R()*.2,-.25+R()*.2,-.02+R()*.2,hd,hd+.006,[120,66,36]);const sd=R()<.5?-1:1;B(-.36,.22,sd>0?Wd:-Wd-.018,sd>0?Wd+.018:-Wd,.13,.39,[146,146,138])}
- const hl=sh.wedge?hd-.12:hd-.12;B(A,A+.02,-Wd+.06,-Wd+.18,hl-.06,hl+.02,[255,246,214],0,1);B(A,A+.02,Wd-.18,Wd-.06,hl-.06,hl+.02,[255,246,214],0,1);
- B(-A-.02,-A,-Wd+.04,-Wd+.16,.3,.36,[200,30,24],0,1);B(-A-.02,-A,Wd-.16,Wd-.04,.3,.36,[200,30,24],0,1);
+ const hl=sh.wedge?hd-.12:hd-.12;B(A,A+.02,-Wd+.06,-Wd+.18,hl-.06,hl+.02,[255,246,214],0,1,1);B(A,A+.02,Wd-.18,Wd-.06,hl-.06,hl+.02,[255,246,214],0,1,1);
+ B(-A-.02,-A,-Wd+.04,-Wd+.16,.3,.36,[200,30,24],0,1,0);B(-A-.02,-A,Wd-.16,Wd-.04,.3,.36,[200,30,24],0,1,0);
  const bu=look.bumper||0;
  if(bu==1){B(A,A+.08,-Wd-.02,Wd+.02,.1,.24,blk);B(A-.12,A+.1,-Wd+.1,Wd-.1,.03,.09,[96,98,104]);B(-A-.08,-A,-Wd-.02,Wd+.02,.1,.24,blk)}
  else{B(A,A+.04,-Wd,Wd,.14,.2,[40,40,44]);B(-A-.04,-A,-Wd,Wd,.14,.2,[40,40,44])}
- if(bu==2){for(const b of[-.3,.26])B(A+.06,A+.1,b,b+.04,.12,.46,chrome);B(A+.06,A+.1,-.34,.34,.4,.44,chrome);B(A+.06,A+.1,-.34,.34,.17,.21,chrome);B(A+.02,A+.06,-.3,.3,.3,.32,chrome)}
+ if(bu==2){const Z=.22;for(const b of[-.3,.26])B(A+.06,A+.1,b,b+.04,.12,.46,chrome,0,0,null,0,Z);B(A+.06,A+.1,-.34,.34,.4,.44,chrome,0,0,null,0,Z);B(A+.06,A+.1,-.34,.34,.17,.21,chrome,0,0,null,0,Z);B(A+.02,A+.06,-.3,.3,.3,.32,chrome,0,0,null,0,Z)}
  const sp=look.spoiler||0;
- if(sp==1)B(-A,-A+.1,-Wd+.04,Wd-.04,dk,dk+.04,c2);
- if(sp>=2){const big=sp==3,top=dk+(big?.3:.16),a0=-A-(big?.08:.04);for(const b of[-.3,.26])B(-A+.02,-A+.06,b,b+.04,dk,top,blk);B(a0,-A+.1,-Wd-(big?.05:0),Wd+(big?.05:0),top,top+(big?.06:.04),c2);if(big){B(a0,-A+.1,-Wd-.06,-Wd-.03,top-.1,top+.06,c2);B(a0,-A+.1,Wd+.03,Wd+.06,top-.1,top+.06,c2)}}
+ if(sp==1)B(-A,-A+.1,-Wd+.04,Wd-.04,dk,dk+.04,c2,0,0,null,0,.15);
+ if(sp>=2){const big=sp==3,top=dk+(big?.3:.16),a0=-A-(big?.08:.04);const Z=.22;for(const b of[-.3,.26])B(-A+.02,-A+.06,b,b+.04,dk,top,blk,0,0,null,0,Z);B(a0,-A+.1,-Wd-(big?.05:0),Wd+(big?.05:0),top,top+(big?.06:.04),c2,0,0,null,0,Z);if(big){B(a0,-A+.1,-Wd-.06,-Wd-.03,top-.1,top+.06,c2,0,0,null,0,Z);B(a0,-A+.1,Wd+.03,Wd+.06,top-.1,top+.06,c2,0,0,null,0,Z)}}
  const li=look.lights||0;
- if(li==1||li==2){const bs=li==1?[-.26,.14]:[-.3,-.14,.04,.2];for(const b of bs){B(A-.04,A+.02,b,b+.1,hd+.01,hd+.08,blk);B(A+.02,A+.03,b+.01,b+.09,hd+.02,hd+.07,lamp,0,1)}}
- if(li==3){B(cF-.16,cF-.04,-.32,.32,rf+.03,rf+.1,blk);for(const b of[-.28,-.12,.04,.2])B(cF-.04,cF-.02,b,b+.08,rf+.04,rf+.09,lamp,0,1)}
+ if(li==1||li==2){const bs=li==1?[-.26,.14]:[-.3,-.14,.04,.2];for(const b of bs){B(A-.04,A+.02,b,b+.1,hd+.01,hd+.08,blk,0,0,null,0,.3);B(A+.02,A+.03,b+.01,b+.09,hd+.02,hd+.07,lamp,0,1,1,1)}}
+ if(li==3){B(cF-.16,cF-.04,-.32,.32,rf+.03,rf+.1,blk,0,0,null,0,.3);for(const b of[-.28,-.12,.04,.2])B(cF-.04,cF-.02,b,b+.08,rf+.04,rf+.09,lamp,0,1,1,1)}
  const ro=look.roof||0;
- if(ro==1)B(-.06,.12,-.1,.1,rf+.03,rf+.08,blk);
- if(ro==2){for(const b of[-.3,.26])B(cM+.08,cF-.08,b,b+.04,rf+.03,rf+.06,[60,60,64]);B(-.16,.14,-.17,.17,rf+.06,rf+.14,[22,22,24])}
- if(look.flaps){const fc=[0,[20,20,22],[190,40,36],[220,220,216]][look.flaps];for(const sd of[-1,1])B(-A+.06,-A+.09,sd>0?Wd-.08:-Wd-.1,sd>0?Wd+.1:-Wd+.08,.03,.3,fc)}
- if(pr.eng2)B(cF+.08,cF+.3,-.12,.12,hd,hd+.05,blk);
- else if(sh.scoop)B(cF+.1,cF+.28,-.09,.09,hd,hd+.04,hc.map(v=>v*.8));
+ if(ro==1)B(-.06,.12,-.1,.1,rf+.03,rf+.08,blk,0,0,null,0,.15);
+ if(ro==2){for(const b of[-.3,.26])B(cM+.08,cF-.08,b,b+.04,rf+.03,rf+.06,[60,60,64],0,0,null,0,.15);B(-.16,.14,-.17,.17,rf+.06,rf+.14,[22,22,24],0,0,null,0,.18)}
+ if(look.flaps){const fc=[0,[20,20,22],[190,40,36],[220,220,216],[30,70,170],[240,200,30],[40,140,60],[235,120,30],[230,90,160],[168,172,180],col,c2][look.flaps]||[20,20,22];for(const sd of[-1,1])B(-A+.06,-A+.09,sd>0?Wd-.08:-Wd-.1,sd>0?Wd+.1:-Wd+.08,.03,.3,fc,0,0,null,0,.15)}
+ if(pr.eng2)B(cF+.08,cF+.3,-.12,.12,hd,hd+.05,blk,0,0,null,0,.15);
+ else if(sh.scoop)B(cF+.1,cF+.28,-.09,.09,hd,hd+.04,hc.map(v=>v*.8),0,0,null,0,.15);
  if(sh.popups)for(const sd of[-1,1])B(A-.22,A-.08,sd>0?Wd-.2:-Wd+.06,sd>0?Wd-.06:-Wd+.2,hd-.05,hd-.042,[24,24,26],0,0,4);
  if(sh.intake)for(const sd of[-1,1])B(-A+.3,-A+.5,sd>0?Wd:-Wd-.03,sd>0?Wd+.03:-Wd,.26,.38,blk);
+ /* pixel grids painted on the body: fn(c,r) returns a colour (return the same array for equal colours) or null */
+ const runs=(cols,rows,fn,put)=>{for(let r=0;r<rows;r++){let c=0;while(c<cols){const cl=fn(c,r);if(!cl){c++;continue}let e=c+1;while(e<cols&&fn(e,r)===cl)e++;put(c,e,r,cl);c=e}}};
+ const SC_=32,SR_=8,su0=-A+.05,su1=A-.05,sv0=.13,sv1=.39,sdu=(su1-su0)/SC_,sdv=(sv1-sv0)/SR_,whl=(c,r)=>{const a=su1-(c+.5)*sdu,h=sv0+(r+.5)*sdv;return h<.34&&(Math.abs(a-ax[0])<.24||Math.abs(a-ax[1])<.24)};
+ const sideGrid=(fn,L)=>runs(SC_,SR_,(c,r)=>whl(c,r)?null:fn(c,r),(c0,c1,r,cl)=>{const a1=su1-c0*sdu,a0=su1-c1*sdu,h0=sv0+r*sdv;for(const sd of[-1,1])SD(a0,a1,sd,h0,h0+sdv,cl,.012+L*.002,L)});
+ const topGrid=(x0,x1,y0,y1,h,cols,rows,fn,L)=>{const du=(x1-x0)/cols,dv=(y1-y0)/rows;runs(cols,rows,fn,(c0,c1,r,cl)=>B(x1-c1*du,x1-c0*du,y0+r*dv,y0+(r+1)*dv,h,h+.006,cl,0,0,4,L))};
+ const hfr=sh.wedge?A-.26:A,FY=[255,214,60],FO=[240,120,30],FR=[200,36,24],WH=[240,240,236];
+ const lv=look.livery||0;
+ if(lv){const S1=[250,206,60],S2=[240,140,40],S3=[214,60,40],S4=[120,40,110],BY=[[1,S4],[2,S3],[3,S2],[4,S1]];
+  if(lv==1){sideGrid((c,r)=>{const q=BY.find(x=>x[0]==r-(c>22?Math.min(2,(c-22)>>2):0));return q?q[1]:null},.2);
+   const bands=[[S1,-.15,-.09],[S2,-.09,-.03],[S3,-.03,.03],[S4,.03,.09]];for(const[cl,b0,b1]of bands){B(cF,hfr,b0,b1,hd+.004,hd+.008,cl,0,0,4,.2);B(cM+.04,cF-.04,b0,b1,rf+.034,rf+.038,cl,0,0,4,.2);if(!sh.hatch)B(-A,cR,b0,b1,dk+.004,dk+.008,cl,0,0,4,.2)}}
+  else if(lv==2){sideGrid((c,r)=>{const k=4+(c>20?(c-20)*.25:0);return Math.abs(r-k)<1?c2:Math.abs(r-(k-1.8))<.5?c3:null},.2);
+   for(const[cl,b0,b1]of[[c2,-.16,-.06],[c3,-.03,0],[c2,.03,.13]]){B(cF,hfr,b0,b1,hd+.004,hd+.008,cl,0,0,4,.2);B(cM+.04,cF-.04,b0,b1,rf+.034,rf+.038,cl,0,0,4,.2)}}
+  else if(lv==3)sideGrid((c,r)=>c>11+r*1.6?c2:c>10+r*1.6?c3:null,.2);
+  else if(lv==4){const BM=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];sideGrid((c,r)=>BM[(r&3)*4+(c&3)]/16<(1-r/7.5)*.95?c2:null,.2)}
+  else if(lv==5){sideGrid((c,r)=>c<15?c2:c<16?c3:null,.2);B(cF,hfr,-Wd+.04,Wd-.04,hd+.004,hd+.008,c2,0,0,4,.2)}}
+ const dc=look.decal||0;
+ if(dc){const hl3=c3.map(v=>Math.min(255,v*.45+140));
+  if(dc==1||dc==2){const LN=[22,28,18,25,14,20,9,13];sideGrid((c,r)=>{const L=LN[r];if(c>=L)return null;const f=c/L;return dc==1?(f<.35?FY:f<.7?FO:FR):(f<.4?hl3:c3)},.5);
+   const LH=[.55,.85,.62,.95,.7,.8,.5];topGrid(cF,hfr,-Wd+.08,Wd-.08,hd+.008,16,7,(c,r)=>{const L=LH[r]*16;if(c>=L)return null;const f=c/L;return dc==1?(f<.35?FY:f<.7?FO:FR):(f<.4?hl3:c3)},.5)}
+  else if(dc==3)sideGrid((c,r)=>{const ph=c%10,y=ph<5?2.5+ph*.7:6-(ph-5)*.7,th=1.3*(1-c/40);return Math.abs(r+.5-y)<th*.45?WH:Math.abs(r+.5-y)<th?c3:null},.5);
+  else if(dc==4)sideGrid((c,r)=>{const w=r<2?2.4:r<5?1.6:.9;return((c+(7-r)*.7)%6.5)<w?c3:null},.5);
+  else if(dc==5){const ST=[[4,4],[11,2],[17,5],[24,3],[29,5]];sideGrid((c,r)=>{for(const[x,y]of ST){if(c==x&&r==y)return hl3;if(Math.abs(c-x)+Math.abs(r-y)==1)return c3}return null},.5);
+   topGrid(cM+.04,cF-.04,-Wd+.1,Wd-.1,rf+.04,7,7,(c,r)=>(c==3&&r==3)?hl3:(Math.abs(c-3)+Math.abs(r-3)<=1||(Math.abs(c-3)==Math.abs(r-3)&&Math.abs(c-3)==2))?c3:null,.5)}
+  else if(dc==6){const hs=(x,y)=>((x*73+y*151)%97)/97;sideGrid((c,r)=>{const cx=c>>1,ry=r>>1;return(cx+ry)%2==0&&hs(cx,ry)<(c-6)/22?blk:null},.5)}}
+ const fg=look.flag||0,fp=look.flagpos||0;let flagHood=false;
+ if(fg){const FW=[255,255,255],FB=[0,53,128],FBS=[0,106,167],FYS=[254,204,0],FRN=[186,12,47],FNB=[0,32,91],FRD=[200,16,46],FIB=[2,82,156],FIR=[220,30,53],FEB=[0,114,206],FK=[0,0,0],FJR=[188,0,45],FUR=[200,16,46],FUB=[1,33,105];
+  const nord=(bg,cr,out,x,y)=>{const cx=Math.abs(x*18-6.5),cy=Math.abs(y*11-5.5);if(out){if(cx<1||cy<1)return cr;if(cx<2||cy<2)return out;return bg}return(cx<1.5||cy<1.5)?cr:bg};
+  const FL=[null,(x,y)=>nord(FW,FB,0,x,y),(x,y)=>nord(FBS,FYS,0,x,y),(x,y)=>nord(FRN,FNB,FW,x,y),(x,y)=>nord(FRD,FW,0,x,y),(x,y)=>nord(FIB,FIR,FW,x,y),
+   (x,y)=>y<1/3?FEB:y<2/3?FK:FW,(x,y)=>Math.hypot((x-.5)*1.6,y-.5)<.3?FJR:FW,
+   (x,y)=>{const X=(x-.5)*2,Y=(y-.5)*2,ax_=Math.abs(X),ay=Math.abs(Y);if(ax_<.11||ay<.18)return FUR;if(ax_<.19||ay<.32)return FW;const d1=Math.abs(X-Y)*.5,d2=Math.abs(X+Y)*.5;if(Math.min(d1,d2)<.07)return FUR;if(Math.min(d1,d2)<.15)return FW;return FUB},
+   (x,y)=>((Math.floor(x*8)+Math.floor(y*5))%2)?FK:FW,
+   (x,y)=>(y<.25||y>=.75)?[170,21,27]:[241,191,0],(x,y)=>x<1/3?[0,35,149]:x<2/3?FW:[237,41,57],(x,y)=>y<1/3?FK:y<2/3?[221,0,0]:[255,206,0]][fg];
+  /* a flag (aspect 1.6) fitted into a rectangle on a top surface, hoist towards the front */
+  const topFlag=(x0,x1,y0,y1,h,L)=>{let fl=x1-x0,fw=y1-y0;if(fl/fw>1.6)fl=fw*1.6;else fw=fl/1.6;if(fl<.08)return;const xm=(x0+x1)/2,ym=(y0+y1)/2,cols=24,rows=15;topGrid(xm-fl/2,xm+fl/2,ym-fw/2,ym+fw/2,h,cols,rows,(c,r)=>FL((c+.5)/cols,(r+.5)/rows),L)};
+  if(fp==0){const fl=.26,fw=fl/1.6,cols=16,rows=10,h0=.25,du=fl/cols,dv=fw/rows;runs(cols,rows,(c,r)=>FL((c+.5)/cols,1-(r+.5)/rows),(c0,c1,r,cl)=>{for(const sd of[-1,1])SD(.13-c1*du,.13-c0*du,sd,h0+r*dv,h0+(r+1)*dv,cl,.016,1.5)})}
+  if(fp==1||fp==4)topFlag(cM+.06,cF-.06,-Wd+.1,Wd-.1,rf+.04,1.5);
+  if(fp==2||fp==4){topFlag(cF+.03,hfr-.03,-Wd+.05,Wd-.05,hd+.01,1.5);flagHood=true}
+  if(fp==3){const de=sh.fastback?cR-.28:cR-.02;if(!sh.hatch&&de-(-A+.04)>.12)topFlag(-A+.04,de,-Wd+.05,Wd-.05,dk+.01,1.5);
+   else{const fw=.16,fl=fw*1.6,cols=24,rows=15,du=fl/cols,dv=fw/rows;runs(cols,rows,(c,r)=>FL((c+.5)/cols,(r+.5)/rows),(c0,c1,r,cl)=>B(-A-.016,-A,-fl/2+c0*du,-fl/2+c1*du,bl-.02-(r+1)*dv,bl-.02-r*dv,cl,0,0,0,1.5))}}}
  const tx=(look.txt||'').slice(0,10);
  if(tx){const tc=PAINTS[look.pt||0][1],ru=txtRuns(tx),n=tx.length*4-1,px=Math.min(.024,Math.min(.62,2*A-.4)/n),a0=-n*px/2,h0=.395;
   for(const[c0,c1,r]of ru){const h1=h0-r*px,hh=h1-px;
@@ -146,7 +185,7 @@ function carParts(def,look,pr,dmg){pr=pr||{};look=look||defLook(def);const R=rng
    for(const[c0,c1,r]of txtRuns(s))put(c0+(lg?6:0),c1+(lg?6:0),r,sp.tc)};
   const hf=sh.wedge?A-.26:A,qa=-A+.06,qb=-.33,fa=.33,fb=A-.06;
   PLT({k:'F',a:cF},0,rf-.04,2*Wd-.14,.065,spn[0]);
-  PLT({k:'T',h:hd},0,(cF+hf)/2,Math.min(2*Wd-.16,.62),Math.min(hf-cF-.1,.2),spn[1]);
+  if(!flagHood)PLT({k:'T',h:hd},0,(cF+hf)/2,Math.min(2*Wd-.16,.62),Math.min(hf-cF-.1,.2),spn[1]);
   if(qb-qa>.14){const ac=(qa+qb)/2,w=Math.min(.34,qb-qa-.03);PLT({k:'R'},ac,.357,w,.07,spn[2]);PLT({k:'L'},-ac,.357,w,.07,spn[2])}
   if(fb-fa>.14){const ac=(fa+fb)/2,w=Math.min(.3,fb-fa-.03);PLT({k:'R'},ac,.357,w,.07,spn[3]);PLT({k:'L'},-ac,.357,w,.07,spn[3])}
   PLT({k:'K',a:-A},0,.27,2*Wd-.42,.06,spn[spn.length>4?4:2]);
@@ -158,7 +197,7 @@ function carParts(def,look,pr,dmg){pr=pr||{};look=look||defLook(def);const R=rng
   else if(t==3){B(A-.02,A+.05,sd>0?.05:-Wd,sd>0?Wd:-.05,.04,.1,[40,40,44])}
   else if(t==4){for(let k=0;k<3;k++)B(cF+.003,cF+.008,-.25+D()*.4,-.2+D()*.4,bl+.05+D()*.15,bl+.07+D()*.15,[210,220,230])}
   else for(let k=0;k<3;k++)B(-A+.1+D()*1.2,-A+.2+D()*1.2,sd>0?Wd:-Wd-.013,sd>0?Wd+.013:-Wd,.25+D()*.1,.262+D()*.1,[180,182,186])}}
- {const eb=Wd*.42;B(-A-.09,-A+.06,eb,eb+.07,.09,.15,[84,84,90]);B(-A-.094,-A-.09,eb+.012,eb+.058,.1,.14,[10,10,12],0,0,0)}
+ {const eb=Wd*.42;B(-A-.09,-A+.06,eb,eb+.07,.09,.15,[84,84,90],0,0,null,0,.1);B(-A-.094,-A-.09,eb+.012,eb+.058,.1,.14,[10,10,12],0,0,0)}
  const sc=def.sc||1;if(sc!=1)for(const q of p)for(let i=0;i<6;i++)q[i]*=sc;
  p.lo=p.filter(q=>!(q[10]>=2));return p}
 
@@ -170,7 +209,7 @@ function boxesTo(parts,P,fd,rd,eye,pj,shade,out){
   const only=pt[9];for(let fi=0;fi<5;fi++){if(only!=null&&fi!=only)continue;const ids=FI[fi],n=nF[fi],A=v[ids[0]],C=v[ids[2]];
    if(n[0]*((A[0]+C[0])/2-eye[0])+n[1]*((A[1]+C[1])/2-eye[1])+n[2]*((A[2]+C[2])/2-eye[2])>=0)continue;
    const p0=pj(v[ids[0]]),p1=pj(v[ids[1]]),p2=pj(v[ids[2]]),p3=pj(v[ids[3]]);if(!p0||!p1||!p2||!p3)continue;
-   const d=(p0[2]+p1[2]+p2[2]+p3[2])/4-(only!=null?.35+pt[10]*.04:0);out.push([d,[p0,p1,p2,p3],shade((pt[7]&&pt[7][FNM[fi]])||pt[6],n,pt[8],d),[(A[0]+C[0])/2,(A[1]+C[1])/2,(A[2]+C[2])/2]])}}}
+   const d=(p0[2]+p1[2]+p2[2]+p3[2])/4-(only!=null?.35+pt[10]*.04:(pt[11]||0));out.push([d,[p0,p1,p2,p3],shade((pt[7]&&pt[7][FNM[fi]])||pt[6],n,pt[8],d),[(A[0]+C[0])/2,(A[1]+C[1])/2,(A[2]+C[2])/2]])}}}
 
 /* showroom renderer (UI coords) */
 const ME=[0,2.3,-5.2],MF=nrm(sub([0,.3,0],ME)),MR=nrm(crs(MF,[0,1,0])),MU=crs(MR,MF);
