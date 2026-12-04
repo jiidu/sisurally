@@ -227,7 +227,7 @@ function drawGarage(lookOv){garLk=lookOv||null;const look=Object.assign({},lookO
  g.fillStyle='rgba(255,206,150,.13)';g.beginPath();g.moveTo(wx,wy+wh);g.lineTo(wx+ww,wy+wh);g.lineTo(wx-40,200);g.lineTo(wx-150,200);g.closePath();g.fill();
  g.fillStyle='rgba(255,230,190,.5)';for(let i=0;i<14;i++){const t=(fr*.002+i*.37)%1,mx=wx+20-t*130+Math.sin(fr*.01+i)*6,my=wy+wh+t*120;g.fillRect(mx,my,.8,.8)}
  drawTyreClock(88,28);
- /* calendar, scaled down */g.save();g.translate(166,48);g.rotate(.035);g.scale(.72,.72);g.translate(-190,-38);g.fillStyle='#8a8a86';g.fillRect(205,38,2,3);g.fillStyle='#ece8dc';g.fillRect(190,41,32,42);g.fillStyle='#c4c0b4';g.fillRect(190,81,32,2);g.fillStyle='#a03028';g.fillRect(190,41,32,11);txt('1996',206,48,'#f6eee6',7,'center',0);txt('JANUARY',206,58,'#3a3a3a',5,'center',0);
+ /* calendar, scaled down */g.save();g.translate(166,48);g.rotate(.035);g.scale(.72,.72);g.translate(-190,-38);g.fillStyle='#8a8a86';g.fillRect(205,38,2,3);g.fillStyle='#ece8dc';g.fillRect(190,41,32,44);/* a chequered flag along the bottom: this is where the racing is */for(let i=0;i<8;i++)for(let r=0;r<2;r++){g.fillStyle=(i+r)%2?'#f4f2ec':'#1c1c20';g.fillRect(190+i*4,80+r*2.5,4,2.5)}g.fillStyle='#a03028';g.fillRect(190,41,32,11);txt('1996',206,48,'#f6eee6',7,'center',0);txt('JANUARY',206,58,'#3a3a3a',5,'center',0);
  g.fillStyle='#55555a';for(let r=0;r<4;r++)for(let cc=0;cc<7;cc++)g.fillRect(193+cc*3.8,62+r*4.6,2.2,2.2);g.strokeStyle='#c03028';g.lineWidth=.7;g.strokeRect(203.8,66,4.4,4.2);g.restore();
  drawRecBoard();
  /* work table under the window: coffee maker, phone and radio */g.save();g.translate(118,0);g.fillStyle='#5a4630';g.fillRect(118,100,72,5);g.fillStyle='#3a2c1e';g.fillRect(120,105,3,18);g.fillRect(185,105,3,18);g.fillRect(118,114,72,2);
@@ -722,7 +722,7 @@ const SCREENS={
    else if(k=='esc'){autoSave();if(tuneRet){const r=tuneRet;tuneRet=null;go(r)}else go('garage',1)}
    else if(k=='r'){curOwn().setups[tuneTrack]=Object.assign({},DEF_SETUP,{tyre:su.tyre});sfxOk()}
    else if(k=='left'||k=='right'){const dir=k=='left'?-1:1;
-    if(r.k=='track'){const UL=unlockedStages(),i=Math.max(0,UL.indexOf(tuneTrack));tuneTrack=UL[(i+dir+UL.length)%UL.length];sfxSel();return}
+    if(r.k=='track'){/* the open stages and the test area behind the garage */const UL=[...unlockedStages(),-1],i=Math.max(0,UL.indexOf(tuneTrack));tuneTrack=UL[(i+dir+UL.length)%UL.length];sfxSel();return}
     if(r.req&&!own.parts[r.req]){sfxNo();return}
     if(r.k=='tyre'){const i=own.tyres.indexOf(su.tyre);su.tyre=own.tyres[(i+dir+own.tyres.length)%own.tyres.length];sfxSel();return}
     su[r.k]=Math.round(clamp(su[r.k]+dir*r.st,r.min,r.max)*100)/100;sfxSel()}}},
@@ -997,7 +997,7 @@ function drawCrown(){if(++crownT<=RECAP_L){drawRecap(crownT);return}const t=crow
 /* ---------- HOT STUFF: a computer magazine on top of the trophy cabinet that takes the game apart ---------- */
 let magPage=0;const MAG={files:null},MAG_N=5;
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
-const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',356,52579],['world.js',680,93514],['physics.js',361,43313],['screens.js',1364,199590],['online.js',143,17601],['main.js',643,85629],['favicon.svg',24,1171]];
+const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',357,53272],['world.js',685,94064],['physics.js',364,43741],['screens.js',1376,201619],['online.js',145,17742],['main.js',643,85631],['favicon.svg',24,1171]];
 function magLoad(){if(!MAG.files)MAG.files=MAG_FILES.map(([n,l,b])=>({n,l,b}));if(typeof lbStats=='function')lbStats()}
 const kb=b=>(b/1024).toFixed(0)+' KB',INKM='#24242c',GREYM='#6a6458',REDM='#c01810';
 /* an open magazine: two printed pages side by side, the fold down the middle, the other pages' edges at the sides */
@@ -1027,11 +1027,21 @@ function magCover(){const X=86,W=148;g.fillStyle='rgba(0,0,0,.3)';g.fillRect(X+2
  const gr=g.createLinearGradient(0,12,0,190);gr.addColorStop(0,'#d83020');gr.addColorStop(1,'#701008');g.fillStyle=gr;g.fillRect(X,12,W,178);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(X,12,2,178);
  txt('ISSUE 12 / DEC 1996 - 29 MK',X+6,20,'#ffe0a0',4.6,'left',0);
  txt('HOT STUFF',161,44,'#400800',22,'center',0);txt('HOT STUFF',160,43,'#ffd020',22,'center',0);txt('THE COMPUTER MAGAZINE FOR THE REST OF US',160,51,'#ffe0a0',3.9,'center',0);
- /* the cover car: the one in the garage */try{const d=curDef(),P=carParts(d,curOwn().look,{});g.save();g.translate(164,112);drawShowCar(0,0,104,.55,P,1,0,0,0,null,0);g.restore()}catch(e){}
+ /* the cover picture: a pair of glasses built out of bits, ones and zeros along the frames, a few loose bits still flying in */magBitGlasses();
  g.save();g.translate(X+6,60);g.rotate(-.08);g.fillStyle='#ffd020';g.fillRect(0,0,66,26);txt('EXCLUSIVE!',33,9,REDM,6,'center',0);txt('SISU RALLY',33,17,INKM,6,'center',0);txt('TAKEN APART',33,24,INKM,5,'center',0);g.restore();
  /* a starburst */g.fillStyle='#ffe040';g.beginPath();for(let i=0;i<24;i++){const r=i%2?13:18,a=i/24*TAU+.1;g.lineTo(212+Math.cos(a)*r,74+Math.sin(a)*r)}g.closePath();g.fill();txt('FITS ON',212,73,REDM,4.6,'center',0);txt('A FLOPPY?',212,79,REDM,4.6,'center',0);
- for(const[i,t]of['HOW BIG IS IT? WE COUNTED!','HOW 3D WORKS ON 320 X 200','EVERY NOTE MADE AS YOU PLAY','3 TRICKS FOR MORE FPS'].entries())txt('> '+t,X+6,146+i*7.5,'#fff',4.6,'left',0);
+ for(const[i,t]of['HOW BIG IS IT? WE COUNTED!','HOW 3D WORKS ON 320 X 200',PD.length+' SONGS AND NOT ONE MP3','BIG AIR: HOW JUMPS WORK'].entries())txt('> '+t,X+6,146+i*7.5,'#fff',4.6,'left',0);
  /* the barcode */g.fillStyle='#fff';g.fillRect(X+W-30,168,24,17);g.fillStyle='#000';for(let i=0;i<20;i++)if((i*7)%5<3)g.fillRect(X+W-28+i,170,(i%3?.6:1.2),10);txt('6 418 1996',X+W-18,183.5,'#000',3,'center',0)}
+function magBitGlasses(){const R=rng(1996),bit=(x,y,a,c)=>{g.globalAlpha=a;txt(R()<.5?'1':'0',x,y+1.3,c,3.6,'center',0);g.globalAlpha=1};
+ /* a rounded lens frame traced with bits */const lens=(cx,cy,w,h,r)=>{const P=[];const L=2*(w+h-4*r)+TAU*r;for(let d=0;d<L;d+=3.4){let t=d,x,y;const sw=w-2*r,sh=h-2*r;
+   if(t<sw){x=cx-sw/2+t;y=cy-h/2}else if((t-=sw)<Math.PI*r/2){const a=-Math.PI/2+t/r;x=cx+sw/2+Math.cos(a)*r;y=cy-sh/2+Math.sin(a)*r}else if((t-=Math.PI*r/2)<sh){x=cx+w/2;y=cy-sh/2+t}else if((t-=sh)<Math.PI*r/2){const a=t/r;x=cx+sw/2+Math.cos(a)*r;y=cy+sh/2+Math.sin(a)*r}
+   else if((t-=Math.PI*r/2)<sw){x=cx+sw/2-t;y=cy+h/2}else if((t-=sw)<Math.PI*r/2){const a=Math.PI/2+t/r;x=cx-sw/2+Math.cos(a)*r;y=cy+sh/2+Math.sin(a)*r}else if((t-=Math.PI*r/2)<sh){x=cx-w/2;y=cy+sh/2-t}else{t-=sh;const a=Math.PI+t/r;x=cx-sw/2+Math.cos(a)*r;y=cy-sh/2+Math.sin(a)*r}P.push([x,y])}return P};
+ const LY=114;for(const cx of[136,184]){g.fillStyle='rgba(140,210,255,.16)';g.beginPath();g.ellipse(cx,LY,19,12,0,0,TAU);g.fill();
+  /* the glass: faint bits inside, a glint */for(let y=LY-9;y<=LY+9;y+=4.2)for(let x=cx-16;x<=cx+16;x+=4.2)if(((x-cx)/18)**2+((y-LY)/12)**2<.8&&R()<.55)bit(x,y,.3,'#bfe8ff');
+  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1;g.beginPath();g.moveTo(cx-12,LY-5);g.lineTo(cx-6,LY-9);g.stroke();
+  for(const[x,y]of lens(cx,LY,44,30,9))bit(x,y,1,'#ffd020')}
+ /* the bridge and the arms */for(let a=0;a<=1;a+=.25)bit(156+a*8,LY-9-Math.sin(a*Math.PI)*3,1,'#ffd020');for(let i=0;i<5;i++){bit(113-i*3.4,LY-12-i*1.6,1,'#ffd020');bit(207+i*3.4,LY-12-i*1.6,1,'#ffd020')}
+ /* loose bits flying in from the right, still being put together */for(let i=0;i<14;i++){const k=i/14;bit(216-k*30+R()*24,96+R()*44,.25+.6*(1-k),'#ffe890')}}
 /* pages 2-3: how big the game is, and who plays it */
 function magNumbers(){magSpread();magTop('BY THE NUMBERS','HOW BIG IS SISU RALLY?','WE TOOK A RULER TO IT. BY TIMO TEKNO',2);const F=MAG.files||[],st=typeof lbStats=='function'?lbStats():null,L=F.reduce((a,f)=>a+f.l,0),Bt=F.reduce((a,f)=>a+f.b,0),fl=1474560,le=368640;
  magDrop('THE WHOLE GAME LOADS IN ONE GO: ROADS, CARS, WEATHER AND ALL THE MUSIC. SO HOW MUCH IS THERE?',24,54,126);
@@ -1067,7 +1077,8 @@ function magGuts(){magSpread();magTop('UNDER THE BONNET','WHY YOUR CAR SLIDES','
  /* the grip circle: a tyre can brake, accelerate or corner, but the total stays inside the circle */
  magSub('THE GRIP CIRCLE',24,56);const cx=60,cy=96;g.strokeStyle=INKM;g.lineWidth=1;g.beginPath();g.arc(cx,cy,24,0,TAU);g.stroke();g.strokeStyle='#c8c0b0';g.lineWidth=.5;g.beginPath();g.moveTo(cx-28,cy);g.lineTo(cx+28,cy);g.moveTo(cx,cy-28);g.lineTo(cx,cy+28);g.stroke();
  arrow(cx,cy,cx+Math.cos(-.9)*22,cy+Math.sin(-.9)*22);txt('GAS',cx,cy-30,GREYM,4.4,'center',0);txt('BRAKE',cx,cy+34,GREYM,4.4,'center',0);txt('TURN',cx+30,cy+1.5,GREYM,4.4,'left',0);
- magCap('BRAKE HARD AND THERE IS NO GRIP LEFT FOR TURNING. THAT IS WHY YOU SLIDE STRAIGHT ON.',24,142,126);
+ magCap('BRAKE HARD AND THERE IS NO GRIP LEFT FOR TURNING. THAT IS WHY YOU SLIDE STRAIGHT ON.',24,138,126);
+ /* big air */magSub('BIG AIR',24,158);para('OFF A REAL JUMP THE CAR LEAVES AT THE ANGLE OF THE RAMP AND FLIES. A POTHOLE NEVER THROWS IT.',24,164,126,INKM,4.8,4.2);
  /* the right-hand page: a car from above with the forces on it */
  magSub('FORCES ON THE CAR',172,36);g.save();g.translate(206,70);g.rotate(-.35);g.fillStyle='#2a6ab0';g.fillRect(-10,-20,20,40);g.fillStyle='#9ac0ff';g.fillRect(-7,-12,14,7);g.fillStyle='#101018';for(const[x,y]of[[-12,-14],[10,-14],[-12,9],[10,9]])g.fillRect(x,y,3,7);
  arrow(-11,-10,-26,-10,REDM);arrow(-11,13,-24,13,REDM);arrow(0,-22,0,-36,'#2a8a3a');g.restore();txt('TYRES PUSH',172,98,REDM,4.4,'left',0);txt('ENGINE',214,44,'#2a8a3a',4.4,'left',0);
@@ -1190,16 +1201,17 @@ function drawData(){panel(8,14,304,172,'LAST RUN DATA');if(!LAST){para('No data 
  txt('ESC: BACK',LW/2,195,PAL.lab,6,'center')}
 function drawResults(){const r=RES;if(!r){go('garage');return}
  if(r.mode=='race'){panel(20,18,280,160,'RESULTS - '+TRACKS[r.ti].n);r.rows.forEach((w,i)=>{const y=40+i*12;if(w.me){g.fillStyle=PAL.sel;g.fillRect(26,y-8,268,11)}txt((i+1)+'.',30,y,w.me?PAL.warm:PAL.txt,7);txt(w.name,44,y,w.me?PAL.warm:PAL.txt,7);txt(w.car,150,y,PAL.dim,6);txt(w.time!=null?fmt(w.time):w.dnf?'DNF':'--:--.--',290,y,w.dnf?PAL.red:PAL.txt,7,'right')});
-  let y=88;if(r.judge&&r.judge.wr){drawWRBanner(LW/2,y+2,fr);y+=26}if(r.time!=null)y=drawWorldCmp(r,y)+2;else y+=12;txt('PRIZE MONEY: '+mk(r.prize),LW/2,y,r.prize?PAL.warm:PAL.dim,7.5,'center');y+=12;
-  if(r.promo){txt('ALL STAGES WON! CLASS BONUS '+mk(r.promo.bonus),LW/2,y,PAL.grn,7,'center');y+=10;txt('PROMOTED TO '+r.promo.to,LW/2,y,PAL.grn,7,'center');y+=10;txt('NEW CARS AND NOTEBOOK PAGES UNLOCKED',LW/2,y,PAL.dim,6.5,'center');y+=10}
-  if(r.legend){txt('EVERY GOLD TROPHY IS YOURS.',LW/2,y,PAL.grn,7,'center');y+=10;txt('THE WHOLE VILLAGE IS TALKING ABOUT IT.',LW/2,y,PAL.warm,7,'center');y+=10}
-  if(r.spon&&r.spon.length){const tot=r.spon.reduce((a,q)=>a+q[1],0);txt(r.spon.length+' SPONSOR'+(r.spon.length>1?'S':'')+' PAID  +'+mk(tot),LW/2,y,PAL.grn,6.5,'center')}else txt('NO SPONSORS YET - ANSWER THE PHONE IN THE GARAGE',LW/2,y,PAL.dim,6.5,'center');y+=9;
-  if(r.repair){txt('CRASH REPAIRS  -'+mk(r.repair),LW/2,y,PAL.red,6.5,'center');y+=9}
-  if(!r.promo&&save.cls==r.cls&&r.cls<3){const wins=TRACKS.filter((t,i)=>save.results[i+'_'+r.cls]==1).length;txt('CLASS WINS '+wins+' / '+TRACKS.length,LW/2,y,PAL.lab,6.5,'center')}
-  if(r.pb&&!(r.judge&&r.judge.wr))txt('NEW PERSONAL BEST',LW/2,y+4,PAL.warm,6.5,'center')}
+  /* the world record was already celebrated on the road and is not announced again here; the lines close up to fit the panel */
+  let y=88;if(r.time!=null)y=drawWorldCmp(r,y,1);else y+=10;
+  /* the money as one sum: prize + sponsors - repairs, then the total */const sp=(r.spon||[]).reduce((a,q)=>a+q[1],0),bo=r.promo?r.promo.bonus:0,tot=(r.prize||0)+sp+bo-(r.repair||0),F=[(r.prize?'PRIZE '+bigN(r.prize):'NO PRIZE')];if(sp)F.push('+ SPONSORS '+bigN(sp));if(bo)F.push('+ CLASS BONUS '+bigN(bo));if(r.repair)F.push('- REPAIRS '+bigN(r.repair));
+  const N=[[F.join('  '),PAL.lab,6.5],['TOTAL '+(tot<0?'-':tot?'+':'')+mk(Math.abs(tot)),tot>0?PAL.grn:tot<0?PAL.red:PAL.dim,7.5]];
+  if(r.pb&&!(r.judge&&r.judge.wr))N.push(['NEW PERSONAL BEST',PAL.warm,6.5]);
+  if(r.promo){N.push(['ALL STAGES WON! PROMOTED TO '+r.promo.to,PAL.grn,7]);N.push(['NEW CARS AND NOTEBOOK PAGES UNLOCKED',PAL.grn,6.5])}
+  if(r.legend)N.push(['EVERY GOLD TROPHY IS YOURS. THE WHOLE VILLAGE IS TALKING.',PAL.grn,6.5]);
+  if(!sp&&!(save.sponsors||[]).length)N.push(['NO SPONSORS YET - ANSWER THE PHONE IN THE GARAGE',PAL.dim,6]);
+  const gap=Math.min(10,(166-y)/N.length),k=Math.min(1,gap/9);y+=2;for(const[t,c,sz]of N){txt(t,LW/2,y+gap*.6,c,Math.max(5,sz*k),'center');y+=gap}}
  else{panel(24,20,272,150,null);goldBar(27,23,266,'TIME ATTACK - '+TRACKS[r.ti].n);
   txt(r.time!=null?fmt(r.time):'NO TIME',LW/2,64,r.judge&&r.judge.wr?'#f6d050':PAL.txt,18,'center');let y=84;
-  if(r.judge&&r.judge.wr){drawWRBanner(LW/2,y+4,fr);y+=29}
   if(r.time!=null){y=drawWorldCmp(r,y);const d=r.prev!=null?r.time-r.prev:null;txt(d==null?'YOUR FIRST TIME ON THIS STAGE':d<0?'NEW PERSONAL BEST  -'+(-d).toFixed(2)+' S':'YOUR BEST '+fmt(r.prev)+'  +'+d.toFixed(2)+' S',LW/2,y,d==null||d<0?PAL.grn:PAL.dim,6.5,'center');y+=10}
   btn('TRY AGAIN',LW/2-34,150,68,()=>SCREENS.results.key('r'),true)}
  txt('ENTER: CONTINUE   D: RUN DATA'+(REPLAY?'   P: REPLAY':''),LW/2,192,PAL.lab,6,'center')}

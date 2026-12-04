@@ -77,10 +77,13 @@ function physStep(cr,inp,isPlayer){
  if(Math.abs(cr.r)>.12&&cr.spd>8){t.us+=Math.abs(cr.aF)-Math.abs(cr.aR);t.usN++}
  {const gH=hAt(cr.x,cr.z),GU=GR/S,sp=cr.spd/S;if(cr.yc==null){cr.yc=gH;cr.vy=0}
   if(isPlayer){if(cr.air){cr.airF=(cr.airF||0)+1;if(cr.airF==26&&RS&&!RS.airShot){RS.airShot=1;photoAsk(TRACKS[RS.ti].n+' - BIG AIR','air')}}else cr.airF=0}
-  if(cr.air){cr.vy-=GU*DT;cr.yc+=cr.vy*DT;if(cr.yc<=gH){if(cr.vy<-2){cr.bumpT=8;if(isPlayer){sfxThump(Math.min(.2,-cr.vy*.03));RS.shake=Math.min(10,RS.shake-cr.vy*1.5)}}cr.yc=gH;cr.vy=0;cr.air=false}}
+  if(cr.air){cr.vy-=GU*DT*(cr.airG||1);cr.yc+=cr.vy*DT;if(cr.yc<=gH){if(cr.vy<-2){cr.bumpT=8;if(isPlayer){sfxThump(Math.min(.2,-cr.vy*.03));RS.shake=Math.min(10,RS.shake-cr.vy*1.5)}}cr.yc=gH;cr.vy=0;cr.air=false}}
   else{const ux=sp>.1?cr.vx/S/sp:0,uz=sp>.1?cr.vz/S/sp:0;const hS=d=>hAt(cr.x+ux*d,cr.z+uz*d);cr.vy=(hS(1.5)-hS(-1.5))/3*sp;cr.yc=gH;
    /* the slope is read over three metres and the ground ahead is averaged, so ripples and potholes cannot launch the car */
-   if(sp>5){const tau=.16,L=sp*tau,ah=(hS(L-.6)+hS(L)+hS(L+.6))/3,pred=gH+cr.vy*tau-.5*GU*tau*tau;if(ah<pred-.4)cr.air=true}}}
+   if(sp>4){const tau=.16,L=sp*tau,ah=(hS(L-.6)+hS(L)+hS(L+.6))/3,pred=gH+cr.vy*tau-.5*GU*tau*tau,onJ=JUMPS.some(k=>{const d=cr.idx-k;return d>=-4&&d<=10});if(ah<pred-(onJ?.08:.4)){cr.air=true;cr.airG=1;
+    /* off the lip of a real jump the car leaves at the angle of the ramp behind it, with a kick, and floats a little: big air on the jumps only.
+       Elsewhere the ground must fall well away first, so ripples and potholes do not launch the car */
+    if(onJ){const vb=(gH-hS(-1.2))/1.2*sp;cr.vy=Math.max(cr.vy,vb)*1.3;cr.airG=.78}}}}}
  if(cr.holeT>0)cr.holeT--;else if(!cr.air&&cr.spd>7&&HOLE[Math.round(cr.x)*M+Math.round(cr.z)]){cr.bumpT=6;cr.holeT=25;if(isPlayer){sfxThump(.11);RS.shake=Math.min(10,RS.shake+3)}}
  cr.bounce=cr.air?0:((off?.05:.012)+(cr.bumpT>0?.06:0))*Math.abs(Math.sin(fr*.9+cr.ph))*Math.min(1,cr.spd/10)}
 
