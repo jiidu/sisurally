@@ -8,6 +8,9 @@ const MIN_FACTOR = 0.9;
 const MAX_TIME = 900;
 const TOP = 10;
 const HITS_PER_HOUR = 60;
+const ONLINE_MS = 150e3;   /* a player counts as online this long after the last ping */
+const PING_MS = 40e3;      /* pings closer together than this from one player are ignored */
+const RUNS_PER_PING = 4;
 
 const NAME_RE = /^[A-Z0-9][A-Z0-9 ]{1,10}[A-Z0-9]$/;
 const PID_RE = /^[a-f0-9]{32}$/;
@@ -67,9 +70,73 @@ async function top(env, ti, pid) {
   return out;
 }
 
+/* who is playing: the tables are made on first use, so no manual migration is needed */
+let ready = false;
+async function ensure(env) {
+  if (ready) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS seen (pid TEXT PRIMARY KEY, ts INTEGER NOT NULL, first INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS seen_ts ON seen (ts)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS counters (k TEXT PRIMARY KEY, v INTEGER NOT NULL)')
+  ]);
+  ready = true;
+}
+
+async function stats(env) {
+  await ensure(env);
+  const now = Date.now();
+  const on = await env.DB.prepare('SELECT COUNT(*) AS c FROM seen WHERE ts > ?1').bind(now - ONLINE_MS).first();
+  const all = await env.DB.prepare('SELECT COUNT(*) AS c FROM (SELECT pid FROM seen UNION SELECT pid FROM names)').first();
+  const runs = await env.DB.prepare("SELECT v FROM counters WHERE k = 'runs'").first();
+  const today = await env.DB.prepare('SELECT COUNT(*) AS c FROM seen WHERE ts > ?1').bind(now - 86400e3).first();
+  return { online: on ? on.c : 0, players: all ? all.c : 0, runs: runs ? runs.v : 0, today: today ? today.c : 0 };
+}
+
+/* a ping says the player has the game open, and how many runs were finished since the last one */
+async function ping(env, pid, runs) {
+  await ensure(env);
+  const now = Date.now();
+  const last = await env.DB.prepare('SELECT ts FROM seen WHERE pid = ?1').bind(pid).first();
+  if (last && now - last.ts < PING_MS) return stats(env);
+  const n = Number.isInteger(runs) ? Math.max(0, Math.min(RUNS_PER_PING, runs)) : 0;
+  const q = [env.DB.prepare('INSERT INTO seen (pid, ts, first) VALUES (?1, ?2, ?2) ON CONFLICT(pid) DO UPDATE SET ts = excluded.ts').bind(pid, now)];
+  if (n) q.push(env.DB.prepare("INSERT INTO counters (k, v) VALUES ('runs', ?1) ON CONFLICT(k) DO UPDATE SET v = v + excluded.v").bind(n));
+  await env.DB.batch(q);
+  return stats(env);
+}
+
+/* world ranking: every board gives 1000 x world record / your time, added up over all boards */
+const SCORES =
+  'WITH wr AS (SELECT ti, MIN(t) AS w FROM times GROUP BY ti), ' +
+  'sc AS (SELECT t.pid, SUM(1000.0 * wr.w / t.t) AS pts, COUNT(*) AS n, SUM(CASE WHEN t.t <= wr.w THEN 1 ELSE 0 END) AS wrs FROM times t JOIN wr ON wr.ti = t.ti GROUP BY t.pid) ';
+
+async function ranking(env, pid) {
+  const rows = (await env.DB.prepare(SCORES +
+    'SELECT sc.pid, n.name, sc.pts, sc.n, sc.wrs FROM sc JOIN names n ON n.pid = sc.pid ORDER BY sc.pts DESC LIMIT ?1'
+  ).bind(TOP).all()).results || [];
+  const out = { rows: rows.map(r => ({ name: r.name, pts: Math.round(r.pts), n: r.n, wrs: r.wrs, me: !!pid && r.pid === pid })) };
+  if (pid) {
+    const mine = await env.DB.prepare(SCORES + 'SELECT pts, n, wrs FROM sc WHERE pid = ?1').bind(pid).first();
+    if (mine) {
+      const ahead = await env.DB.prepare(SCORES + 'SELECT COUNT(*) AS c FROM sc WHERE pts > ?1').bind(mine.pts).first();
+      out.me = { pts: Math.round(mine.pts), n: mine.n, wrs: mine.wrs, rank: (ahead ? ahead.c : 0) + 1 };
+    }
+  }
+  const all = await env.DB.prepare('SELECT COUNT(DISTINCT pid) AS c FROM times').first();
+  out.total = all ? all.c : 0;
+  return out;
+}
+
 async function api(req, env, url) {
   if (!env.DB) return bad('offline', 503);
   const path = url.pathname;
+
+  if (req.method === 'GET' && path === '/api/stats') return json(await stats(env));
+
+  if (req.method === 'GET' && path === '/api/rank') {
+    const pid = url.searchParams.get('pid');
+    return json(await ranking(env, pid && PID_RE.test(pid) ? pid : null));
+  }
 
   if (req.method === 'GET' && path === '/api/top') {
     const ti = +url.searchParams.get('ti'), pid = url.searchParams.get('pid');
@@ -84,6 +151,8 @@ async function api(req, env, url) {
   const b = await readBody(req);
   if (!b || typeof b !== 'object') return bad('body');
   if (!PID_RE.test(b.pid || '')) return bad('player');
+  /* pings have their own limit: one counted per player every PING_MS */
+  if (path === '/api/ping') return json(await ping(env, b.pid, b.runs));
   if (await limited(env, req)) return bad('slow down', 429);
 
   if (path === '/api/name') {

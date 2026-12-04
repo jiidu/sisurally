@@ -138,7 +138,9 @@ const AMEN={K:[[0,2,10,11],[0,2,10]],S:[[4,7,9,12,15],[4,7,9,12,14]],GH:[7,9,14,
  TWOSTEP={K:[[0,10],[0,7,10]],S:[[4,12],[4,12]],GH:[]},
  BIGBEAT={K:[[0,3,8],[0,3,8,14]],S:[[4,12],[4,12]],GH:[]},
  FOUR={K:[[0,4,8,12],[0,4,8,12]],S:[[4,12],[4,12]],GH:[]},
- WAVE={K:[[0,8],[0,8,10]],S:[[4,12],[4,12]],GH:[]};
+ WAVE={K:[[0,8],[0,8,10]],S:[[4,12],[4,12]],GH:[]},
+ /* disco: four on the floor, a clap on 2 and 4 and an open hi-hat between every kick */
+ DISCO={K:[[0,4,8,12],[0,4,8,12]],S:[[4,12],[4,12]],GH:[],OH:1};
 /* bass: [semitone, accent, slide] per 16th (acid) or [semitone, length in steps] (reese); null = rest.
    'pulse' (16th saw pulses) and 'oct' (bouncing octaves) need no pattern. q: 1 = major chord for that bar.
    mel: [step, midi, length] per bar, played as the lead in the sections listed in melSec.
@@ -177,6 +179,32 @@ const PS_SONGS=[
   pat:[[[0,1,0],null,null,[0,0,0],null,null,[12,0,1],[10,0,0],null,[7,1,0],null,[5,0,1],[3,0,0],null,[0,1,0],null],
        [[0,1,0],null,[0,0,0],null,[-2,0,1],[0,1,0],null,null,[3,0,0],null,[5,1,1],[7,0,0],null,[10,0,0],[12,1,0],null]],
   tr:[0,0,5,7],stab:'square',arp:[24,27,29,31,34,31,29,27],lead:'triangle'},
+ /* ---- 80s synth: gated snares, pulsing bass, wide saw pads and a lead you can whistle ---- */
+ {n:'POLAR NIGHT DRIVE',bpm:116,root:45,dr:WAVE,hat:16,bass:'pulse',cut:[340,1600],gate:1,
+  tr:[0,-4,-7,-5],q:[0,1,0,1],stab:'pad',padTy:'sawtooth',melSec:[1,2],
+  mel:[[[0,76,4],[4,72,2],[6,74,2],[8,76,6],[14,77,2]],[[0,77,4],[4,76,2],[6,72,2],[8,69,8]],[[0,74,4],[4,77,4],[8,81,6],[14,79,2]],[[0,80,8],[8,76,4],[12,71,4]],
+       [[0,76,4],[4,72,2],[6,74,2],[8,76,4],[12,81,4]],[[0,81,6],[6,79,2],[8,77,4],[12,76,4]],[[0,77,4],[4,76,2],[6,74,2],[8,77,4],[12,74,4]],[[0,71,4],[4,76,4],[8,80,8]]]},
+ {n:'KAAMOS LASER',bpm:124,root:40,dr:WAVE,hat:16,bass:'pulse',cut:[420,2000],gate:1,
+  tr:[0,-4,-2,5],q:[0,1,1,0],stab:'square',melSec:[1,2],
+  mel:[[[0,71,2],[2,74,2],[4,76,4],[8,79,4],[12,76,4]],[[0,76,2],[2,74,2],[4,72,4],[8,67,4],[12,72,4]],[[0,74,4],[4,78,4],[8,81,4],[12,78,4]],[[0,76,8],[8,72,4],[12,71,4]],
+       [[0,71,2],[2,74,2],[4,76,4],[8,79,4],[12,83,4]],[[0,84,4],[4,83,2],[6,79,2],[8,76,8]],[[0,78,4],[4,81,4],[8,86,4],[12,83,4]],[[0,81,6],[6,79,2],[8,76,8]]]},
+ {n:'VHS SUNSET',bpm:98,root:41,dr:WAVE,hat:16,bass:'pulse',cut:[280,1200],gate:1,
+  tr:[0,-3,5,7],q:[1,0,1,1],stab:'pad',padTy:'sawtooth',melSec:[1,2],
+  mel:[[[0,77,6],[6,76,2],[8,72,4],[12,69,4]],[[0,74,6],[6,72,2],[8,69,8]],[[0,70,4],[4,74,4],[8,77,4],[12,82,4]],[[0,79,12],[12,76,4]],
+       [[0,77,6],[6,79,2],[8,81,4],[12,84,4]],[[0,81,6],[6,77,2],[8,74,8]],[[0,82,4],[4,81,4],[8,77,4],[12,74,4]],[[0,76,8],[8,79,4],[12,72,4]]]},
+ /* ---- disco: octave bass, string-like saw stabs, claps and open hats ---- */
+ {n:'SAUNA DISCO 1979',bpm:120,root:45,dr:DISCO,hat:16,bass:'oct',cut:[520,2400],
+  tr:[0,5,-2,3],q:[0,0,1,1],stab:'saw',melSec:[1,2],
+  mel:[[[0,76,2],[2,76,2],[4,79,2],[6,76,2],[8,74,4],[12,72,4]],[[0,74,2],[2,74,2],[4,77,2],[6,74,2],[8,72,4],[12,69,4]],[[0,71,2],[2,74,2],[4,79,4],[8,74,4],[12,71,4]],[[0,72,8],[8,76,4],[12,79,4]],
+       [[0,76,2],[2,76,2],[4,79,2],[6,76,2],[8,74,4],[12,81,4]],[[0,81,2],[2,81,2],[4,77,2],[6,74,2],[8,77,4],[12,74,4]],[[0,79,4],[4,83,4],[8,86,4],[12,83,4]],[[0,84,8],[8,79,8]]]},
+ {n:'MIRRORBALL MIDNIGHT',bpm:124,root:38,dr:DISCO,hat:16,bass:'oct',cut:[480,2200],
+  tr:[0,-4,-2,7],q:[0,1,1,1],stab:'supersaw',melSec:[1,2],
+  mel:[[[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],[[0,74,3],[3,77,3],[6,82,2],[8,81,4],[12,77,4]],[[0,79,3],[3,76,3],[6,72,2],[8,76,4],[12,79,4]],[[0,81,8],[8,76,4],[12,73,4]],
+       [[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],[[0,82,4],[4,81,4],[8,77,4],[12,74,4]],[[0,84,4],[4,79,4],[8,76,4],[12,79,4]],[[0,81,6],[6,79,2],[8,76,4],[12,73,4]]]},
+ {n:'ITALO NIGHTS',bpm:122,root:40,dr:DISCO,hat:16,bass:'oct',cut:[460,2600],
+  tr:[0,-4,3,-2],q:[0,1,1,1],stab:'pad',padTy:'sawtooth',melSec:[1,2],
+  mel:[[[0,79,2],[2,78,2],[4,76,4],[8,71,4],[12,76,4]],[[0,79,2],[2,78,2],[4,76,4],[8,72,4],[12,76,4]],[[0,74,2],[2,76,2],[4,79,4],[8,83,4],[12,81,4]],[[0,78,8],[8,74,4],[12,81,4]],
+       [[0,83,2],[2,81,2],[4,79,4],[8,76,4],[12,79,4]],[[0,84,4],[4,83,4],[8,79,4],[12,76,4]],[[0,79,2],[2,81,2],[4,83,4],[8,86,4],[12,83,4]],[[0,81,8],[8,78,8]]]},
  {n:'SISU RALLY THEME',bpm:140,theme:'title'}];
 function initAcid(){acG=AC.createGain();acG.gain.value=0;/* split: straight to the speakers (race, title) or through the garage radio band */
  acMain=AC.createGain();acRad=AC.createGain();acRad.gain.value=0;acG.connect(acMain);acMain.connect(master);acG.connect(acRad);acRad.connect(radIn);
@@ -209,7 +237,8 @@ function psStep(st,t0,sd){const S=PS_SONGS[psSong];if(S.theme)return themeStep(s
   if(K.includes(e)&&!fill)kick(t0,.6,acG);
   if(fill){if(e%2==0||e>=12)acSnare(t0,.45+(e-8)*.07)}else if(SN.includes(e)){acSnare(t0,S.dr.GH.includes(e)?.35:1);if(S.gate)nzb(t0,.3,.1,'bandpass',1400,acDly,.6)}
   if(S.hat==16)nzb(t0,.025,e%4==2?.07:.035,'highpass',8500,acG);else if(e%2==0)nzb(t0,.03,.06,'highpass',8000,acG);
-  if(e==14||(S.hat==8&&e==6))nzb(t0,.16,.05,'highpass',7000,acG)}
+  if(e==14||(S.hat==8&&e==6))nzb(t0,.16,.05,'highpass',7000,acG);
+  if(S.dr.OH&&e%4==2&&!fill)nzb(t0,.14,.075,'highpass',6500,acG);if(S.dr.OH&&SN.includes(e))nzb(t0,.09,.12,'bandpass',1200,acG,1.2)}
  else if(e%4==0)nzb(t0,.05,.04,'highpass',8500,acG);
  /* bass */
  const sw=.5-.5*Math.cos((st%256)/256*TAU),cut=brk?S.cut[0]*3+S.cut[1]*.6*Math.sin((st%128)/128*Math.PI):S.cut[0]+(S.cut[1]-S.cut[0])*sw*sw,P=S.pat?S.pat[(bar>>2)&1]:null,pt=P&&P[e];
@@ -261,8 +290,9 @@ function themeStep(st,t0,sd,T){T=T||TH;if(st>=24*16)st=4*16+(st-4*16)%(20*16);co
 /* ---- garage radio: several stations, one click tunes to the next ---- */
 const psIdx=n=>PS_SONGS.findIndex(s=>s.n==n);
 const RCH=[{n:'RADIO KAAMOS 94.2',k:'sch'},{n:'TEKNO FM 101.6',k:'tek',pl:['GRAVEL RUSH','TARMAC TRANCE','FROZEN FUNK','TOUGE DRIFT EUROBEAT'].map(psIdx)},
- {n:'NEON 88.8',k:'wave',pl:['NEON HIGHWAY 1991','AURORA COAST'].map(psIdx)},{n:'ROCK SAUNA 97.0',k:'rock'},{n:'RÄPPI FM 93.3',k:'rap'},{n:'RADIO JUTTU 89.3',k:'talk'}];
-function radioNow(){const C=RCH[rCh];return C.n+(C.k=='sch'?' - '+SONGS[rSong].n:C.k=='tek'||C.k=='wave'?' - '+PS_SONGS[psSong].n:C.k=='rock'?' - '+RKS[rkSong].n:C.k=='rap'?' - '+RAPS[rapSong].n:' - TALK')}
+ {n:'NEON 88.8',k:'wave',pl:['NEON HIGHWAY 1991','AURORA COAST','POLAR NIGHT DRIVE','KAAMOS LASER','VHS SUNSET'].map(psIdx)},
+ {n:'DISCO 79.0',k:'disco',pl:['SAUNA DISCO 1979','MIRRORBALL MIDNIGHT','ITALO NIGHTS'].map(psIdx)},{n:'ROCK SAUNA 97.0',k:'rock'},{n:'RÄPPI FM 93.3',k:'rap'},{n:'RADIO JUTTU 89.3',k:'talk'}];
+function radioNow(){const C=RCH[rCh];return C.n+(C.k=='sch'?' - '+SONGS[rSong].n:C.k=='tek'||C.k=='wave'||C.k=='disco'?' - '+PS_SONGS[psSong].n:C.k=='rock'?' - '+RKS[rkSong].n:C.k=='rap'?' - '+RAPS[rapSong].n:' - TALK')}
 /* stations play their songs in random order: never the same song twice in a row, and tuning in starts on a random one */
 function shufNext(i,n){return n<2?0:i==null?(Math.random()*n)|0:(i+1+((Math.random()*(n-1))|0))%n}
 function radioTune(){const C=RCH[rCh];if(C.pl){if(!acG)initAcid();let i=shufNext(rPi[C.k],C.pl.length);if(C.pl[i]==psSong)i=shufNext(i,C.pl.length);rPi[C.k]=i;psStart(C.pl[i])}
@@ -284,15 +314,15 @@ let wasInG=false;
 /* every visit to the garage starts with the radio on, on a random music station: never on the talk station and never
    switched off - those happen only when the player tunes there by hand during the visit */
 function garageRadioIn(){radioOn=true;const mus=RCH.map((c,i)=>i).filter(i=>RCH[i].k!='talk');rCh=mus[(Math.random()*mus.length)|0];if(mGenre=='radio')rReset=true}
-function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies','sponsors'].includes(scr),genre=!musicOn?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
+function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies','sponsors','world','wrank','lbname'].includes(scr),genre=!musicOn?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
  if(inG&&!wasInG&&musicOn){wasInG=true;garageRadioIn();return}wasInG=inG;
  if(genre=='radio'&&mGenre=='radio'&&rReset){mNext=t+.15;mStep=0;radioTune()}rReset=false;
  if(genre!=mGenre){if(genre=='radio')radioTune();mGenre=genre;mNext=t+.15;mStep=0;if(genre=='ps1')psStart(psSong+1+(Math.random()*3|0));if(genre=='theme'){if(!acG)initAcid();acDly.delayTime.setValueAtTime(60/TH_BPM*.75,t);psNow={n:'SISU RALLY THEME',f:fr}}nextChord=t+.15}
  musG.gain.setTargetAtTime(genre=='calm'?.75:0,t,.5);const rk=genre=='radio'?RCH[rCh].k:'';radG.gain.setTargetAtTime(rk=='sch'?.6:0,t,.4);radHiss.gain.setTargetAtTime(genre=='radio'?.0012:0,t,.4);if(genre=='twang'&&!twG)initTwang();if(twG)twG.gain.setTargetAtTime(genre=='twang'?.5:0,t,.4);
  rockG.gain.setTargetAtTime(rk=='rock'?.55:0,t,.3);if(talkBus)talkBus.gain.setTargetAtTime(rk=='talk'?1:0,t,.2);if(rapG)rapG.gain.setTargetAtTime(rk=='rap'?.6:0,t,.3);if(genre=='ps1'&&!acG){initAcid();psStart(psSong)}
- if(acG){const rad=rk=='tek'||rk=='wave',on=genre=='ps1'||genre=='theme'||rad;acG.gain.setTargetAtTime(genre=='ps1'?.62:rad?.7:on?.45:0,t,on?.3:.15);acMain.gain.setTargetAtTime(rad?0:1,t,.05);acRad.gain.setTargetAtTime(rad?1:0,t,.05)}
+ if(acG){const rad=(rk=='tek'||rk=='wave'||rk=='disco'),on=genre=='ps1'||genre=='theme'||rad;acG.gain.setTargetAtTime(genre=='ps1'?.62:rad?.7:on?.45:0,t,on?.3:.15);acMain.gain.setTargetAtTime(rad?0:1,t,.05);acRad.gain.setTargetAtTime(rad?1:0,t,.05)}
  if(genre=='calm')return calmTick();if(genre=='none')return;if(rk=='talk'){mNext=t;return talkTick(t)}
- while(mNext<t+.25){const sd=rk=='tek'||rk=='wave'?60/PS_SONGS[psSong].bpm/4:rk=='rock'?60/RKS[rkSong].bpm/2:rk=='rap'?60/RAPS[rapSong].bpm/4:genre=='radio'?60/SONGS[rSong].bpm/2:genre=='twang'?60/152/2:genre=='ps1'?60/PS_SONGS[psSong].bpm/4:genre=='theme'?60/TH_BPM/4:60/132/2;if(rk=='tek'||rk=='wave'){psStep(mStep,mNext,sd);if(mStep==511){mStep=-1;radioTune()}}else if(rk=='rock'){rockStep(mStep,mNext,sd);if(mStep==255){mStep=-1;rkSong=shufNext(rkSong,RKS.length)}}else if(rk=='rap'){rapStep(mStep,mNext,sd);if(mStep==511){mStep=-1;rapSong=shufNext(rapSong,RAPS.length)}}else if(genre=='radio')radioStep(mNext,sd);else if(genre=='twang')twangStep(mStep,mNext,sd);else if(genre=='theme')themeStep(mStep,mNext,sd);else if(genre=='ps1'){psStep(mStep,mNext,sd);if(mStep==511){mStep=-1;psStart(psSong+1)}}else rockStep(mStep,mNext,sd);mStep++;mNext+=sd}}
+ while(mNext<t+.25){const sd=(rk=='tek'||rk=='wave'||rk=='disco')?60/PS_SONGS[psSong].bpm/4:rk=='rock'?60/RKS[rkSong].bpm/2:rk=='rap'?60/RAPS[rapSong].bpm/4:genre=='radio'?60/SONGS[rSong].bpm/2:genre=='twang'?60/152/2:genre=='ps1'?60/PS_SONGS[psSong].bpm/4:genre=='theme'?60/TH_BPM/4:60/132/2;if((rk=='tek'||rk=='wave'||rk=='disco')){psStep(mStep,mNext,sd);if(mStep==511){mStep=-1;radioTune()}}else if(rk=='rock'){rockStep(mStep,mNext,sd);if(mStep==255){mStep=-1;rkSong=shufNext(rkSong,RKS.length)}}else if(rk=='rap'){rapStep(mStep,mNext,sd);if(mStep==511){mStep=-1;rapSong=shufNext(rapSong,RAPS.length)}}else if(genre=='radio')radioStep(mNext,sd);else if(genre=='twang')twangStep(mStep,mNext,sd);else if(genre=='theme')themeStep(mStep,mNext,sd);else if(genre=='ps1'){psStep(mStep,mNext,sd);if(mStep==511){mStep=-1;psStart(psSong+1)}}else rockStep(mStep,mNext,sd);mStep++;mNext+=sd}}
 function calmTick(){const t=AC.currentTime;if(t<nextChord-.15)return;const ch=CHORDS[chordI++%4],t0=Math.max(t,nextChord);
  for(const f of ch){tone(f*.5,t0,5.4,.045,'sine',musG);tone(f,t0,5,.016,'triangle',musG)}
  for(let i=0;i<4;i++)if(Math.random()<.55)tone(PENT[(Math.random()*PENT.length)|0]*(Math.random()<.3?.5:1),t0+i*1.2+Math.random()*.15,1.8,.03,'sine',musG);
@@ -493,7 +523,7 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
   ef=27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.lim?((fr>>1)&1)*9:0)+(p.thrOn&&p.spd>6?clamp(Math.atan2(Math.abs(p.vlat),Math.abs(p.u)+1)*55,0,24):0);/* sliding on the throttle: the wheels spin up and the engine screams */eg=RS.phase=='pause'?0:(p.thrOn?.11:.07);engF.frequency.setTargetAtTime(330+ratio*1100+(p.thrOn?380:0),t,.05);
   if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}sk=RS.phase=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22);
   /* on tarmac a slide is a tyre screech, not a gravel hiss */if(groundKind(p)=='tarmac'){scrch=RS.phase=='pause'?0:clamp((Math.abs(p.vlat)-1.2)*.012,0,.05)+(p.spin&&p.spd>2?.02:0);sk*=.2}}
- const inG=['garage','depart','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies','sponsors'].includes(scr);if(inG)hum=.004;
+ const inG=['garage','depart','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies','sponsors','world','wrank','lbname'].includes(scr);if(inG)hum=.004;
  if(inG&&driveIn<1&&driveIn>.15&&driveIn<.85){const q=clamp((driveIn-.2)/.58,0,1);eg=.12*(1-q*.6);ef=52-q*26;engF.frequency.setTargetAtTime(760-q*400,t,.05)}
  {let tg=0,tf=60;if(scr=='title'&&!fade){const x=titleCarX();if(x!=null){const d=(x-LW/2)/(LW/2+40);tg=.035*Math.max(0,1-Math.abs(d))**1.5;const ph=((x+40)/70)%1;tf=(70+ph*55)*(d<0?1.08:.92)}}
   if(!tEng){tEng=AC.createOscillator();tEng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;tEngG=AC.createGain();tEngG.gain.value=0;tEng.connect(f);f.connect(tEngG);tEngG.connect(master);tEng.start()}
