@@ -1,6 +1,6 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.7';
+const VERSION='0.2.8';
 const N=240,M=N+1,PN=960;
 
 const SURF={
@@ -183,7 +183,7 @@ const PENA_TIPS=[
  'Loose snow and sheet ice want completely different tires. The chart is in my notebook.',
  'If the car pushes wide in corners, that is understeer. My notebook, page three.',
  'Short gears in the forest, long gears on the fell. Usually.',
- 'Coffee is free. Repairs are not. Mind the trees.',
+ 'A bag of coffee costs nearly as much as running a rally car these days. Sip slowly, and mind the trees.',
  'A bumpy forest road eats stiff, low cars for breakfast.',
  'Win every stage in your class and you move up to the next class.',
  'After every run, check LAST RUN DATA. The car tells you what it wants.',
@@ -199,8 +199,8 @@ const NOTEBOOK=[
  {t:'DIFF, TORQUE & BRAKES',cls:2},
  {t:'THE TIMO MÄKINEN RECORDS',cls:3}];
 
-const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nYou were six the first time you stood in the snow by a forest road and heard them coming. First the engine, far away in the trees. Then the spray of snow, the headlights, and a car flying past sideways.\n\nYou never forgot that sound.\n\nYou grew up with rally posters on your wall and TIMO MÄKINEN\'s name in your head. His records still stand.\n\nNow it is your turn.';
-const ENDING='YOU DID IT.\n\nEvery stage record in the notebook now carries your name. They call you the Flying Finn.\n\nYou hang your own photo on the garage wall, where the faded old picture of the little MINI used to be, pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
+const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nYou were six the first time you stood in the snow by a forest road and heard them coming. First the engine, far away in the trees. Then the spray of snow, the headlights, and a car flying past sideways.\n\nYou never forgot that sound.\n\nOn your bedroom wall hung a faded poster of TIMO MÄKINEN flying through the air in his little MINI. Grandpa gave it to you. He had stood by those same roads in the sixties and never stopped talking about it.\n\nThe poster hangs in the garage now. Timo\'s records still stand.\n\nNow it is your turn.';
+const ENDING='YOU DID IT.\n\nEvery stage record in the notebook now carries your name. They call you the Flying Finn.\n\nYou hang your own photo on the garage wall, where Grandpa\'s faded poster of Timo Mäkinen used to be. He would have liked that. You pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
 
 /* ---- sponsors: they phone the garage ---- */
 const SPONSORS=[
@@ -214,7 +214,7 @@ const SPONSORS=[
  {id:'radio',cat:'media',s:'KAAMOS',logo:'radio',col:[230,120,30],tc:[20,20,30],n:'RADIO KAAMOS 94.2 FM',per:3000,win:6000,cls:2,text:'Gooooood morning, this is Radio Kaamos! Schlager and rally results all day long! Wear our logo: 3000 per race, and when you win we play your favourite song.'},
  {id:'poro',cat:'food',s:'PORO',logo:'deer',col:[90,50,30],tc:[240,220,180],n:'POROKUNINGAS JERKY',per:5000,win:10000,cls:2,text:'Porokuningas reindeer jerky. Strong taste, strong car. 5000 per race, 10000 per win. The reindeer was not available for comment.'},
  {id:'mobile',cat:'phone',s:'MEGA',logo:'phone',col:[30,30,120],tc:[120,220,255],n:'MEGA MOBILE 1996',per:8000,win:15000,cls:3,text:'Hello from the future! Mobile phones! Ours fits in a big pocket and the battery lasts almost an hour. 8000 per race, 15000 per win. Call us. From anywhere!'},
- {id:'kahvi',cat:'drink',s:'KAHVI',logo:'cup',col:[70,40,25],tc:[240,220,180],n:'KAFFE-KALLE COFFEE',per:300,win:900,cls:0,text:'Kalle here, I roast coffee. Rally drivers drink a lot of coffee, I have noticed. 300 a race, 900 a win, and free coffee forever. Well, for a week.'},
+ {id:'kahvi',cat:'drink',s:'KAHVI',logo:'cup',col:[70,40,25],tc:[240,220,180],n:'KAFFE-KALLE COFFEE',per:300,win:900,cls:0,text:'Kalle here, I roast coffee. Rally drivers drink a lot of coffee, I have noticed. 300 a race, 900 a win, and a bag of coffee every week. At today’s coffee prices that is the better half of the deal.'},
  {id:'hauki',cat:'outdoor',s:'HAUKI',logo:'fish',col:[40,90,120],tc:[230,240,250],n:'HAUKI-HANNU FISHING',per:280,win:1200,cls:0,text:'Hannu, fishing supplies. In winter we fish through the ice. You drive on the ice. We are basically colleagues. 280 per race, 1200 per win.'},
  {id:'raimo',cat:'hardware',s:'RAIMO',logo:'bolt',col:[240,200,30],tc:[20,20,20],n:'RAUTA-RAIMO TOOLS',per:1100,win:2200,cls:1,text:'Raimo from Rauta-Raimo. Better tools than Toivola, and cheaper, write that down. 1100 every race. Do not tell Toivola.'},
  {id:'kumi',cat:'tires',s:'KUMI',logo:'wheel',col:[20,20,20],tc:[240,240,240],n:'KUMI-KUSTI TIRES',per:1400,win:2600,cls:1,text:'Kusti, tire shop. You wear out tires faster than anyone in the county. That makes you my best customer AND my best advert. 1400 per race.'},
