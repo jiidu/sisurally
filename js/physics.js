@@ -179,7 +179,7 @@ function recFrame(R){if(R.phase!='go'&&R.phase!='done')return;if(!R.rec)R.rec={f
  const fi=F.length,fr_=[];R.cars.forEach((c,i)=>{const pl=R.rec.parts[i];if(pl[pl.length-1][1]!==c.parts)pl.push([fi,c.parts]);
   fr_.push(new Float32Array([c.x,c.z,c.h,c.air?c.yc:-999,c.bounce||0,c.vlat||0,c.r||0,c.u||0,c.delta||0,c.ax||0,c.spd||0,c.slipAmt||0,c.off?1:0,c.spin?1:0,c.brkOn?1:0,c.revOn?1:0,c.dnf?1:0,c.idx]))});
  F.push({t:R.time,c:fr_})}
-/* ---------- reference times for splits: your best run and Timo Mäkinen ---------- */
+/* ---------- reference times for splits: your best run ---------- */
 const SPKEY='sisurally_split_';
 /* old versions stored whole ghost runs: keep only their split times */
 try{for(let i=0;i<TRACKS.length;i++){const k='sisurally_ghost_'+i,o=localStorage.getItem(k);if(o!=null){if(localStorage.getItem(SPKEY+i)==null){const j=JSON.parse(o);if(j&&j.t)localStorage.setItem(SPKEY+i,JSON.stringify({t:j.t,s:j.s||[]}))}localStorage.removeItem(k)}}localStorage.removeItem('sisurally_gh_timo');localStorage.removeItem('sisurally_gh_best')}catch(e){}
@@ -193,7 +193,7 @@ function setupSplits(R){R.bestSp=loadBestSplits(R.ti);R.mkProf=mkProfile(R.ti)}
 const SPLITS=[.25,.5,.75];
 function splitStep(R){const p=R.player;if(R.phase!='go'||p.fin!=null)return;R.spl=R.spl||[];const i=R.spl.length;if(i>=SPLITS.length||p.prog<R.finP*SPLITS[i])return;R.spl.push(R.time);
  const sg=d=>(d<0?'-':'+')+Math.abs(d).toFixed(2),b=R.bestSp&&R.bestSp.s&&R.bestSp.s[i],mk=R.mkProf?R.mkProf.t[SIDX+Math.round(R.finP*SPLITS[i])]:null;
- R.splitShow={i,t:R.time,db:b!=null?R.time-b:null,dm:mk!=null?R.time-mk:null,T:200};blip(990,.06,.04)}
+ R.splitShow={i,t:R.time,db:b!=null?R.time-b:null,dm:null,T:200};blip(990,.06,.04)}
 function saveSplits(R){const p=R.player;if(p.fin==null)return;const old=loadBestSplits(R.ti);if(old&&old.t<=p.fin)return;
  try{localStorage.setItem(spKey(R.ti),JSON.stringify({t:p.fin,s:(R.spl||[]).slice()}))}catch(e){}}
 function hitFx(force,tr){RS.shake=Math.min(10,RS.shake+force*.8);sfxThump(Math.min(.15,force*.02));if(force>6.5)wsCrack(force);
@@ -255,11 +255,12 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
   const ld=R.test?Math.max(0,Math.floor(cr.prog/R.finP)):cr.prog>=R.finP?1:0;
   if(ld>cr.laps){const lt=R.time-cr.lapStart;cr.lapT.push(lt);cr.lapStart=R.time;cr.laps=ld;
    if(isP)onPlayerLap(lt);
-   if(cr.laps>=R.laps&&cr.fin==null&&R.mode!='test'){cr.fin=R.time;if(isP){R.phase='done';blip(523,.3,.07);setTimeout(()=>blip(784,.5,.07),200);const tr=TRACKS[R.ti];photoAsk(cr.fin<tr.rec&&!save.beat[R.ti]?tr.n+' - NEW STAGE RECORD':R.mode=='race'&&!R.cars.some(c=>c!==cr&&c.fin!=null)?tr.n+' - STAGE WIN':null,'fin')}}}
+   if(cr.laps>=R.laps&&cr.fin==null&&R.mode!='test'){cr.fin=R.time;if(isP){R.phase='done';blip(523,.3,.07);setTimeout(()=>blip(784,.5,.07),200);const tr=TRACKS[R.ti];photoAsk(R.mode=='race'&&!R.cars.some(c=>c!==cr&&c.fin!=null)?tr.n+' - STAGE WIN':save.best[R.ti]==null||cr.fin<save.best[R.ti]?tr.n+' - NEW PERSONAL BEST':null,'fin')}}}
   if(isP&&R.phase=='go'&&cr.fin==null&&!fade){cr.offT=cr.lat>6?(cr.offT||0)+1:0;if(cr.crashT>0)cr.crashT--;
    if(cr.offT>75||(cr.crashT==1&&(cr.spd<4||cr.lat>3.5))||cr.stuckT>170){cr.offT=0;cr.crashT=0;cr.stuckT=0;fadeTo(()=>{resetCar(cr);R.camP=null;R.msg='BACK ON THE ROAD';R.msg2='';R.msgT=90})}}
 
   if(isP){const vd=cr.vx*TX[cr.idx]+cr.vz*TZ[cr.idx];cr.wrong=vd<-1?cr.wrong+1:Math.max(0,cr.wrong-2)}
+  if(isP&&R.test&&R.phase=='go'&&cr.lat>4)R.lapOff=true;
   if(isP){cr.stuckT=(cr.spd<1.5&&cr.thrIn>.5)?cr.stuckT+1:0;if(R.phase=='go'&&cr.fin==null){hazWarn(cr,R);paceNotes(cr,R)}}
   /* old rally cars are fragile: now and then a rival's engine lets go on its own and starts smoking or burning */
   if(!isP&&!cr.wreck&&R.phase=='go'&&cr.fin==null&&R.time>10&&ARND()<7e-5)wreckCar(cr,false);
@@ -286,7 +287,8 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
  if(R.phase=='done'){R.doneT++;if(R.doneT>320)finishSession(false)}}
 
 function onPlayerLap(lt){const R=RS,p=R.player;blip(660,.15,.06);
- if(R.mode=='record'){const best=Math.min(...p.lapT),rec=TRACKS[R.ti].rec;R.msg='LAP '+fmt(lt);R.msg2=lt<rec?'FASTER THAN TIMO MÄKINEN!':(lt==best?'BEST LAP  +'+(lt-rec).toFixed(2)+' TO RECORD':'');R.msgT=180}
+ if(R.mode=='record'){const best=Math.min(...p.lapT),rec=TRACKS[R.ti].rec;R.msg='LAP '+fmt(lt);R.msg2=lt==best?'BEST LAP':'';R.msgT=180}
+ else if(R.test){R.msg='LAP '+fmt(lt);if(R.lapOff)R.msg2='OFF THE ROAD - NOT COUNTED';else if(!save.tbest||lt<save.tbest){save.tbest=lt;R.msg2='NEW BEST LAP';if(typeof lbQueue=='function')lbQueue(LB_TEST,lt,save.car)}else R.msg2='BEST '+fmt(save.tbest);R.msgT=150;R.lapOff=false}
  else{R.msg='LAP '+fmt(lt);R.msg2=(R.mode=='race'&&p.laps==R.laps-1)?'FINAL LAP':'';R.msgT=150}}
 
 function finishSession(retired){const R=RS,p=R.player,oldBest=save.best[R.ti];if(!retired&&R.mode!='test')saveSplits(R);delete curOwn().dirt;
@@ -303,15 +305,13 @@ function finishSession(retired){const R=RS,p=R.player,oldBest=save.best[R.ti];if
   if(Math.random()<.35)queueMisc();if(save.raceN>=2&&Math.random()<.3)queueVisit()}
   sponsorMood(res.pos);
   {const cl=save.cls;if(R.cls==cl&&TRACKS.every((t,i)=>save.results[i+'_'+cl]==1)){if(cl<3){save.cls=cl+1;const b=CLASSES[cl].bonus;save.money+=b;res.promo={bonus:b,to:'CLASS '+CLASSES[cl+1].id+' - '+CLASSES[cl+1].n};queueCall()}else if(!save.legend){save.legend=true;res.legend=true}}}
-  if(p.fin!=null){const tm=p.fin,rec=TRACKS[R.ti].rec;res.best=tm;res.rec=rec;if(!save.best[R.ti]||tm<save.best[R.ti])save.best[R.ti]=tm;if(tm<rec&&!save.beat[R.ti]){save.beat[R.ti]=true;res.beatNew=true}res.all=TRACKS.every((t,i)=>save.beat[i])}}
- if(R.mode=='record'&&p.lapT.length){const best=Math.min(...p.lapT),rec=TRACKS[R.ti].rec;res.best=best;res.rec=rec;
-  if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best;if(best<rec&&!save.beat[R.ti]){save.beat[R.ti]=true;res.beatNew=true}
-  res.all=TRACKS.every((t,i)=>save.beat[i])}
+  if(p.fin!=null){const tm=p.fin;res.best=tm;if(!save.best[R.ti]||tm<save.best[R.ti])save.best[R.ti]=tm}}
+ if(R.mode=='record'&&p.lapT.length){const best=Math.min(...p.lapT);res.best=best;if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best}
  if(R.mode=='practice'&&p.lapT.length){const best=Math.min(...p.lapT);if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best}
  if(retired&&R.mode=='race')sponsorMood(4);
  {const rep=Math.min(Math.max(0,save.money),p.dmg*[90,200,450,1000][p.def.cls]);save.money-=rep;res.repair=rep;if(retired)msgBox=rep?'Knocked the dents out. Repairs cost '+mk(rep)+'.':null}
  /* a new personal best goes to the world leaderboard */
- if(R.mode!='test'&&save.best[R.ti]!=null&&save.best[R.ti]!==oldBest&&typeof lbQueue=='function')lbQueue(R.ti,save.best[R.ti],save.car);
+ if(R.mode!='test'&&save.best[R.ti]!=null&&save.best[R.ti]!==oldBest){res.pb=true;if(typeof lbQueue=='function')lbQueue(R.ti,save.best[R.ti],save.car)}
  if(R.mode=='test')writeSave();else autoSave();RES=res;cameFromRace=true;scr=retired||R.mode=='test'?'garage':R.mode=='practice'?'data':'results';sel=0;RS=null}
 
 /* windscreen: rain drops, snow, mud + wipers (cockpit view) */

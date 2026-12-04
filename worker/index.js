@@ -1,8 +1,9 @@
 /* Sisu Rally: world leaderboard API on Cloudflare Workers + D1.
    Everything except /api/* is served from the static assets. */
 
-/* Timo Mäkinen's times, same order as TRACKS in js/data.js. A time far below these is not believed. */
-const REC = [36.0, 35.1, 49.0, 25.6, 62.2, 30.5, 38.2, 37.8, 38.6];
+/* reference times from a bot in the fastest cars, same order as TRACKS in js/data.js, then the test area lap.
+   A time far below these is not believed. */
+const REC = [36.0, 35.1, 49.0, 25.6, 62.2, 30.5, 38.2, 37.8, 38.6, 40.1];
 const MIN_FACTOR = 0.9;
 const MAX_TIME = 900;
 const TOP = 10;
