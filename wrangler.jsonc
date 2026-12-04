@@ -2,6 +2,9 @@
   "name": "sisurally",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-04",
+  // No *.workers.dev address and no preview URLs (kept in step with the dashboard setting)
+  "workers_dev": false,
+  "preview_urls": false,
   "previews": {},
   "assets": {
     "directory": "./",
