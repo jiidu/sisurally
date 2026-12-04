@@ -16,7 +16,9 @@ function txt(s,x,y,col,sz,al,sh){g.font='bold '+(sz||8)+'px monospace';g.textAli
 function tri(a,b,cc,d,e,f){g.beginPath();g.moveTo(a,b);g.lineTo(cc,d);g.lineTo(e,f);g.closePath();g.fill()}
 function poly(p,col){g.fillStyle=col;g.strokeStyle=col;g.beginPath();g.moveTo(p[0][0],p[0][1]);for(let k=1;k<p.length;k++)g.lineTo(p[k][0],p[k][1]);g.closePath();g.fill();g.stroke()}
 function pulseCol(){const p=.5+.5*Math.sin(fr*.08);return rgbs(106+p*120,122+p*108,154+p*88)}
-function panel(x,y,w,h,title){g.fillStyle=PAL.bg;g.fillRect(x,y,w,h);g.lineWidth=.8;g.strokeStyle=PAL.bd;g.strokeRect(x+.5,y+.5,w-1,h-1);
+/* the biggest panel drawn this frame: the close button sits in its top right corner */
+let BIGP=null;
+function panel(x,y,w,h,title){if(!BIGP||BIGP.f!==fr||w*h>BIGP.w*BIGP.h)BIGP={f:fr,x,y,w,h};g.fillStyle=PAL.bg;g.fillRect(x,y,w,h);g.lineWidth=.8;g.strokeStyle=PAL.bd;g.strokeRect(x+.5,y+.5,w-1,h-1);
  if(title){g.fillStyle='#1a2440';g.fillRect(x+3,y+3,w-6,11);txt(title,x+w/2,y+11.5,PAL.txt,8,'center',0)}}
 function wrapText(s,w,cw){const max=Math.max(4,Math.floor(w/(cw||4.85))),out=[];
  for(const para of String(s).split('\n')){let line='';for(const word of para.split(' ')){if((line?line+' ':'').length+word.length>max){out.push(line);line=word}else line=(line?line+' ':'')+word}out.push(line)}return out}
