@@ -1,8 +1,25 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.3.3';
+const VERSION='0.3.5';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.3.5',d:['Each profile goes by its driver name. Delete one with the bin icon in CHANGE PROFILE (you will be asked first).','Every car in the dealer now comes in its own period livery: stripes, model names and a door number.','New on ROCK SAUNA: RÖÖPERI, a galloping heavy tune. RÄPPI FM is now a hidden station at the end of the dial, like the talk station.','Driving into the garage from the test area now plays the drive-in straight away.',
+  'Test area: the car waits on the parking brake until you go, a world record lap gets its own fanfare, off-road laps are judged more fairly, and you leave by driving into the new garage by the road.',
+  'Rivals still out on the stage when you finish get the time their pace would give them.',
+  'A fanfare and something cheerful on the results screen after every race.',
+  'New station REGGAE 103.7: SISU SUNSHINE, KAAMOS DUB and LAPLAND ROOTS. SAUNA DISCO 1979 and NORTHERN STEEL got livelier.',
+  '18 new flags and many more rally numbers at the paint shop. The cars on the start screen change every time they pass.',
+  'Click anywhere to skip the drive out, the drive in, the loading bar and the finish line show.',
+  'The road ahead no longer shimmers, and the ground behind a car no longer covers it.',
+  'The Flying Finn photo faces the right way, and the career recap shows photos from the stages. Monaco throws up sand, not grass.',
+  'The garage radio dances to the music, and the FPS meter sits small in the bottom left corner. There is a new page in the notebook. Mind the stain.']},
+ {v:'0.3.4',d:['A new start screen: START with a chequered flag and an engine roar, and CHANGE PROFILE to switch between the three profiles. EXIT GAME in the garage corner takes you back.',
+  'Smoother racing: far-away ground, trees and cars are drawn with less detail, the mirrors draw only what they show, and painted flags on cars no longer cost hundreds of tiny pieces.',
+  'The garage radio keeps playing in the settings, patch notes and on the start screen of a stage.',
+  'The garage clock is now a tyre clock: NICE YEAR. And a gold cup sits on the corner of the board on the wall.',
+  'The Russian cars have gone to France: PEUGOAT 504, PEUGOAT 505 GTI and CITRONNE VISA 4X4. The SAPPO is a SAAP now.',
+  'The hare hops back to its spot and the elk walks in instead of appearing out of nowhere.',
+  'The close cross never covers text any more.']},
  {v:'0.3.3',d:['Quicker start: click a stage in the list and you go straight to the start. Pick START RACE or START SOLO there.',
   'The car drives out of the garage only when you press start. The cross takes you back to the garage.',
   'The recommended tires go on by themselves when you have them. Buy more at the parts shop.']},
@@ -129,11 +146,11 @@ const CLASSES=[
 
 /* K = top speed (m/s) x final drive ratio. wf = share of weight on front axle. */
 const CARS=[
- {id:'ladja',n:'DALA RUSTA 1300',cls:0,drive:'RWD',kw:58,kg:980,wf:.54,K:120,grip:0.9,price:0,sc:1.0,sh:{len:.9,wid:.40,cabF:.30,cabR:-.46,roof:.80,hood:.46,deck:.46},body:'sedan',col:[150,62,50],c2:[200,196,180],desc:'Soviet engineering. The heater works on Tuesdays.'},
+ {id:'ladja',n:'PEUGOAT 504',cls:0,drive:'RWD',kw:58,kg:980,wf:.54,K:120,grip:0.9,price:0,sc:1.0,sh:{len:.94,wid:.41,cabF:.28,cabR:-.48,roof:.80,hood:.46,deck:.47},body:'sedan',col:[226,220,200],c2:[60,74,120],desc:'The French family saloon that won in Africa. Soft springs, big doors and a stubborn heart.'},
  {id:'skodja',n:'SKODJA RAPIT 130',cls:0,drive:'RWD',kw:52,kg:880,wf:.40,K:116,grip:0.9,price:3500,sc:0.92,sh:{len:.84,wid:.37,cabF:.18,cabR:-.34,roof:.64,hood:.40,deck:.50,wedge:1,fastback:1},body:'coupe',col:[200,170,70],c2:[60,60,64],desc:'Engine in the back, panic in the front.'},
- {id:'moskvits',n:'MOSKVITS 2140',cls:0,drive:'RWD',kw:64,kg:1080,wf:.55,K:124,grip:0.9,price:5500,sc:1.07,sh:{len:.98,wid:.44,cabF:.28,cabR:-.52,roof:.85,hood:.50,deck:.50},body:'sedan',col:[92,112,82],c2:[180,180,170],desc:'Built like a tractor. Steers like one too.'},
- {id:'sappo',n:'SAPPO 96 V4',cls:0,drive:'FWD',kw:48,kg:900,wf:.6,K:118,grip:0.9,price:4500,sc:.95,sh:{len:.86,wid:.38,cabF:.18,cabR:-.30,roof:.72,hood:.42,deck:.42,fastback:1},body:'fastback',col:[70,110,70],c2:[220,220,210],desc:'Round fastback, free-wheeling gearbox, and a V4 that sounds like a sewing machine.'},
- {id:'nivva',n:'DALA NIUVA 4X4',cls:0,drive:'AWD',kw:58,kg:1150,wf:.55,K:116,grip:0.9,price:6500,sc:.92,sh:{len:.78,wid:.42,cabF:.20,roof:.88,hood:.50,hatch:1},body:'hatch',col:[200,196,150],c2:[60,60,64],desc:'Four-wheel drive from the tractor factory. Slow, tall and impossible to get stuck.'},
+ {id:'moskvits',n:'PEUGOAT 505 GTI',cls:0,drive:'RWD',kw:64,kg:1080,wf:.55,K:124,grip:0.9,price:5500,sc:1.07,sh:{len:.98,wid:.43,cabF:.26,cabR:-.50,roof:.82,hood:.48,deck:.49},body:'sedan',col:[40,58,104],c2:[200,200,196],desc:'Rear-wheel drive, long-travel suspension and seats like a sofa. Slides beautifully.'},
+ {id:'sappo',n:'SAAP 96 V4',cls:0,drive:'FWD',kw:48,kg:900,wf:.6,K:118,grip:0.9,price:4500,sc:.95,sh:{len:.86,wid:.38,cabF:.18,cabR:-.30,roof:.72,hood:.42,deck:.42,fastback:1},body:'fastback',col:[70,110,70],c2:[220,220,210],desc:'Round fastback, free-wheeling gearbox, and a V4 that sounds like a sewing machine.'},
+ {id:'nivva',n:'CITRONNE VISA 4X4',cls:0,drive:'AWD',kw:56,kg:960,wf:.6,K:116,grip:0.9,price:6500,sc:.9,sh:{len:.76,wid:.40,cabF:.22,roof:.80,hood:.46,hatch:1},body:'hatch',col:[206,44,40],c2:[236,232,220],desc:'A tiny French hatchback with four-wheel drive, built for a thousand gravel tracks. Odd, light and grippy.'},
  {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.68,wid:.33,cabF:.3,cabR:-.5,roof:.63,hood:.43,deck:.43,roofC2:1,mini:1,wr:.24},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
  {id:'opal',n:'OPAL KADETTI GT/E',cls:1,drive:'FWD',kw:85,kg:950,wf:.62,K:132,grip:0.98,price:14000,sc:0.95,sh:{len:.82,wid:.39,cabF:.26,roof:.72,hood:.44,hatch:1},body:'hatch',col:[220,198,64],c2:[30,30,34],desc:'Yellow, loud, front-wheel drive. Very German. Ish.'},
  {id:'fjord',n:'FJORD ESCORT RS',cls:1,drive:'RWD',kw:95,kg:960,wf:.53,K:136,grip:0.98,price:18000,sc:0.98,sh:{len:.88,wid:.40,cabF:.26,cabR:-.42,roof:.70,hood:.44,deck:.44,flare:1},body:'sedan',col:[230,232,236],c2:[40,70,150],desc:'The forest road classic. Tail-happy and proud of it.'},
@@ -158,7 +175,7 @@ const KIT={
  stripes:{n:'PATTERN',o:['NONE','SIDE STRIPE','RACING','TWO-TONE','CHECKERS','FLAMES','SIDE BAND'],p:[0,200,250,300,350,400,300]},
  decal:{n:'DECAL',o:['NONE','HOT FLAMES','ACCENT FLAMES','LIGHTNING','TIGER','STARS','CHEQUER FADE'],p:[0,500,450,400,450,350,400]},
  livery:{n:'LIVERY',o:['NONE','SUNSET','RETRO BANDS','DIAGONAL','PIXEL FADE','SPLIT'],p:[0,700,600,500,600,450]},
- flag:{n:'FLAG',o:['NONE','FINLAND','SWEDEN','NORWAY','DENMARK','ICELAND','ESTONIA','JAPAN','UNION JACK','CHEQUERED','SPAIN','FRANCE','GERMANY'],p:[0,250,250,250,250,250,250,250,300,250,250,250,250]},
+ flag:{n:'FLAG',o:['NONE','FINLAND','SWEDEN','NORWAY','DENMARK','ICELAND','ESTONIA','JAPAN','UNION JACK','CHEQUERED','SPAIN','FRANCE','GERMANY','ITALY','NETHERLANDS','BELGIUM','AUSTRIA','POLAND','CZECHIA','HUNGARY','IRELAND','SWITZERLAND','USA','CANADA','GREECE','PORTUGAL','LATVIA','LITHUANIA','UKRAINE','MONACO','BRAZIL'],p:[0,250,250,250,250,250,250,250,300,250,250,250,250,250,250,250,250,250,250,250,250,250,300,250,300,250,250,250,250,250,300]},
  flagpos:{n:'FLAG SIZE',o:['DOORS','ROOF','BONNET','BOOT','ROOF + BONNET'],p:[0,200,250,200,400]},
  bonnet:{n:'BONNET',o:['BODY COLOUR','MATTE BLACK','ACCENT','CARBON'],p:[0,200,200,400]},
  tint:{n:'WINDOW TINT',o:['CLEAR','DARK','BLUE','GOLD'],p:[0,150,150,250]},
@@ -169,7 +186,7 @@ const KIT={
  flaps:{n:'MUD FLAPS',o:['NONE','BLACK','RED','WHITE','BLUE','YELLOW','GREEN','ORANGE','PINK','SILVER','BODY COLOUR','ACCENT COLOUR'],p:[0,100,100,100,100,100,100,100,100,120,150,150]},
  rim:{n:'WHEEL STYLE',o:['STEEL','HUBCAP','CROSS SPOKE','FIVE STAR','MINILITE','TURBOFAN','MESH','DEEP DISH','SNOWFLAKE','SIX HOLE'],p:[0,150,400,450,500,450,550,500,450,400]},
  wheels:{n:'WHEEL COLOUR',o:['STEEL','WHITE','GOLD','BLACK','CHROME','RED','BLUE','BRONZE','GUNMETAL','GREEN','YELLOW','BODY COLOUR','ACCENT COLOUR'],p:[0,250,250,250,350,250,250,300,250,250,250,300,300]},
- number:{n:'RALLY NUMBER',o:['NONE','1','7','11','23','37','55','69','99'],p:[0,100,100,100,100,100,100,100,100]},
+ number:{n:'RALLY NUMBER',o:['NONE','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','17','19','21','23','27','33','37','42','44','55','66','69','77','88','99'],p:[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100]},
  banner:{n:'SCREEN BANNER',o:['NONE','BLACK','WHITE','ACCENT'],p:[0,150,150,150]},
  tyrewall:{n:'TIRE SIDEWALL',o:['PLAIN','WHITE LETTERS','WHITEWALL','RED LINE','BLUE LINE','YELLOW LINE'],p:[0,200,250,150,150,150]}};
 const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},blizzard:{k:'snow',id:'blizzard',n:'BLIZZARD',grip:.86,hv:1},storm:{k:'rain',id:'storm',n:'DOWNPOUR, DEEP MUD',grip:.8,hv:1},fog:{k:'fog',n:'THICK FOG',grip:1},wet:{k:'rain',id:'wet',n:'RAIN, WET TARMAC',grip:.86},
@@ -195,10 +212,34 @@ const WXTIP={wet:'Rain on the tarmac: the grip goes and the barriers come closer
 const PAINT_COST=300,PAINT2_COST=150,PAINT3_COST=150,TEXT_COST=200,TEXTC_COST=100;
 function fixLook(l){if(l.pi3==null)l.pi3=l.pi2;if(l.txt==null)l.txt='';if(l.pt==null)l.pt=0;if(l.tint==null)l.tint=0;if(l.bonnet==null)l.bonnet=0;return l}
 function nearPaint(c){let b=0,bd=1e9;PAINTS.forEach(([,p],i)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bd){bd=d;b=i}});return b}
-function defLook(def){const p2=nearPaint(def.c2);return{pi:nearPaint(def.col),pi2:p2,pi3:p2,txt:'',pt:0,tint:0,bonnet:0,stripes:1,bumper:0,spoiler:def.sp?2:0,lights:0,roof:0,flaps:0,wheels:0}}
+/* each car leaves the factory in a look of its own, after the cars and the rally colours of the time
+   (paint indices: 0 white 1 cream 2 silver 3 black 4 red 5 dark red 7 yellow 9 green 11 blue 12 navy 15 sky blue 18 gold) */
+const CAR_LOOK={
+ ladja:{stripes:1,pi2:12,txt:'SAFARI',pt:12,roof:2,lights:1,flaps:1,rim:1},
+ skodja:{stripes:6,pi2:3,pi3:9,txt:'130 RS',pt:0,rim:0,wheels:0},
+ moskvits:{stripes:1,pi2:2,txt:'GTI',pt:0,rim:3,wheels:2},
+ sappo:{stripes:3,pi2:0,txt:'V4',pt:0,lights:1,num:'14',rim:0},
+ nivva:{stripes:6,pi2:0,pi3:3,txt:'4X4',pt:0,flaps:1,lights:1},
+ minni:{stripes:0,num:'37',lights:1,rim:4,wheels:4},
+ opal:{stripes:1,pi2:3,bonnet:1,txt:'GT/E',pt:3,rim:3,wheels:3},
+ fjord:{stripes:6,pi2:12,pi3:11,txt:'RS',pt:0,num:'7',lights:2,rim:4,wheels:1,flaps:1},
+ volva:{stripes:1,pi2:3,txt:'TURBO',pt:0,lights:1,rim:5,wheels:2},
+ alfa:{stripes:1,pi2:0,txt:'GTV6',pt:0,rim:5,wheels:4,flag:13,flagpos:0},
+ bmv:{stripes:6,pi2:4,pi3:12,txt:'TURBO',pt:0,rim:5,wheels:2},
+ subaroo:{stripes:3,pi2:0,txt:'4WD',pt:0,roof:2,lights:1,flaps:2},
+ saap:{stripes:1,pi2:3,txt:'TURBO',pt:0,lights:2,rim:5,wheels:4,num:'2'},
+ toyoda:{stripes:6,pi2:4,pi3:9,txt:'GT4',pt:0,lights:2,num:'4',spoiler:1,rim:6,wheels:1},
+ mitsu:{stripes:6,pi2:18,pi3:4,txt:'EVO',pt:18,spoiler:2,num:'6',rim:3,wheels:1,flaps:3},
+ nissen:{stripes:2,pi2:12,txt:'240RS',pt:12,num:'9',lights:1,rim:4,wheels:4},
+ audit:{stripes:6,pi2:4,pi3:3,txt:'S1',pt:0,num:'1',lights:2,rim:2,wheels:4},
+ peugoat:{stripes:6,pi2:7,pi3:12,txt:'T16',pt:0,num:'5',lights:3,rim:6,wheels:1},
+ lancha:{stripes:6,pi2:4,pi3:12,txt:'S5',pt:0,num:'4',lights:3,rim:6,wheels:0},
+ fort:{stripes:2,pi2:12,txt:'RS200',pt:12,num:'3',lights:2,rim:5,wheels:1}};
+function defLook(def){const p2=nearPaint(def.c2),L={pi:nearPaint(def.col),pi2:p2,pi3:p2,txt:'',pt:0,tint:0,bonnet:0,stripes:1,bumper:0,spoiler:def.sp?2:0,lights:0,roof:0,flaps:0,wheels:0};
+ const c=CAR_LOOK[def.id];if(c){Object.assign(L,c);if(c.pi3==null)L.pi3=L.pi2;if(c.num){L.number=Math.max(0,KIT.number.o.indexOf(c.num));delete L.num}if(def.sp&&c.spoiler==null)L.spoiler=2}return L}
 function aiLook(cls,R,seed){const pk=n=>Math.floor(R()*n),L={pi:pk(PAINTS.length),pi2:pk(PAINTS.length),pi3:pk(PAINTS.length),txt:'',pt:0,tint:pk(3)==2?1+pk(3):0,bonnet:0,seed};
  if(cls==0)Object.assign(L,{rust:1,stripes:0,bumper:0,spoiler:0,lights:0,roof:pk(3)==2?2:0,flaps:pk(2),wheels:0,decal:pk(4)==3?1+pk(6):0});
- else Object.assign(L,{decal:pk(2)?1+pk(6):0,livery:pk(3)?1+pk(5):0,flag:pk(6)==5?1+pk(9):0,flagpos:pk(5),stripes:1+pk(6),bonnet:pk(4)==3?1+pk(3):0,bumper:pk(3),spoiler:Math.min(3,cls-1+pk(2)+(cls==3?1:0)),lights:cls==1?pk(3):cls==2?1+pk(3):3,roof:pk(3),flaps:1+pk(11),wheels:pk(11),rim:pk(10),tyrewall:pk(3)==2?1+pk(5):0,number:1+pk(8),banner:pk(4),finish:cls>1?pk(4):pk(3)==2?2:0});
+ else Object.assign(L,{decal:pk(2)?1+pk(6):0,livery:pk(3)?1+pk(5):0,flag:pk(6)==5?1+pk(KIT.flag.o.length-1):0,flagpos:pk(5),stripes:1+pk(6),bonnet:pk(4)==3?1+pk(3):0,bumper:pk(3),spoiler:Math.min(3,cls-1+pk(2)+(cls==3?1:0)),lights:cls==1?pk(3):cls==2?1+pk(3):3,roof:pk(3),flaps:1+pk(11),wheels:pk(11),rim:pk(10),tyrewall:pk(3)==2?1+pk(5):0,number:1+pk(KIT.number.o.length-1),banner:pk(4),finish:cls>1?pk(4):pk(3)==2?2:0});
  if(L.pi2==L.pi)L.pi2=(L.pi+5)%PAINTS.length;if(cls>0||pk(2))L.spon=SPONSORS.filter(q=>Math.abs(q.cls-cls)<=1).sort(()=>R()-.5).slice(0,1+pk(cls>0?4:2)).map(q=>q.id);return L}
 
 const PARTS=[
@@ -246,6 +287,7 @@ const NOTEBOOK=[
  {t:'TIRES & SURFACES',cls:0},
  {t:'TIRE PRESSURE',cls:0},
  {t:'UNDERSTEER & OVERSTEER',cls:0},
+ {t:'COFFEE',cls:0},
  {t:'GEARING',cls:1},
  {t:'SPRINGS & RIDE HEIGHT',cls:1},
  {t:'DIFF, TORQUE & BRAKES',cls:2},
@@ -292,7 +334,7 @@ const VISITORS=[
  {t:'collect',who:'THE TAX MAN',amt:1200,look:{coat:[44,44,52],hat:4,hatC:[30,30,34],hair:[60,50,40],skin:[230,200,180],h:1.02,item:2},text:'Good morning. Prize money is income. Income is taxed. I have a form. I have a pen. I have all day.'},
  {t:'collect',who:'COUSIN REIJO',amt:600,look:{coat:[120,40,40],hat:0,hair:[200,150,60],beard:1,skin:[240,196,170],h:.98},text:'Hey cousin! Remember the money I lent you for tyres? I need it back. I bought a goat. It is a long story.'},
  {t:'collect',who:'PIRKKO FROM THE BAKERY',amt:300,look:{coat:[200,120,140],hat:2,hatC:[240,240,240],hair:[230,230,230],skin:[240,206,184],h:.86,item:1},text:'Forty-one cinnamon buns. On credit. Since October. I am not angry. I am disappointed. And I want my money.'},
- {t:'pay',who:'NEIGHBOUR ARVO',amt:500,look:{coat:[70,100,60],hat:3,hatC:[60,50,40],beard:2,hair:[150,150,150],skin:[226,180,150],h:1},text:'The cows are calm again, so here. I owe you for the tractor tow in the summer. Also for the milk you never drank. Do not ask.'},
+ {t:'pay',who:'NEIGHBOUR ARVO',amt:500,look:{coat:[70,100,60],hat:3,hatC:[60,50,40],beard:2,hair:[150,150,150],skin:[226,180,150],h:1},text:'The cows are calm again, so here. I owe you for the tractor tow in the summer. And that car of yours, what a machine! I heard it from three villages away. Beautiful.'},
  {t:'pay',who:'KALLE THE RIVAL',amt:800,look:{coat:[20,20,24],hat:0,hair:[30,30,30],skin:[236,200,176],h:1.04},text:'I bet you would never finish a stage. You finished a stage. Here is your money. This changes nothing between us.'},
  {t:'pay',who:'THE VILLAGE SHOP',amt:350,look:{coat:[240,240,236],hat:1,hatC:[200,40,40],hair:[100,70,50],skin:[242,208,184],h:.94},text:'We charged you twice for the windscreen fluid. My mistake, the till is from 1962. Here is your refund, with an apology biscuit.'},
  {t:'pay',who:'LOCAL RADIO REPORTER',amt:700,look:{coat:[150,60,160],hat:2,hatC:[30,30,30],hair:[20,20,20],skin:[214,170,140],h:.97,item:2},text:'Radio Kaamos owes you for using your engine noise in our jingle. Very popular with the listeners. Here is the fee.'}];
