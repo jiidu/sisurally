@@ -29,6 +29,7 @@ const L_SUMMER={amb:1.08,tint:[1.03,1,.95],fog:[196,212,226],fogD:[20,50],head:0
 const L_DAWN={amb:.9,tint:[.92,.9,1.04],fog:[170,164,196],fogD:[16,44],head:.3,snow:30,snowCol:[236,232,244],sky:['#34467e','#a882ac','#f2ac8a'],sun:[255,190,140]};
 const L_NIGHT={amb:.2,tint:[.8,.88,1.15],fog:[8,10,22],fogD:[8,30],head:1,snow:45,snowCol:[150,160,190],sky:['#010208','#060a1c','#121a36'],sun:[190,200,230]};
 const L_RIVIERA={amb:1.16,tint:[1.07,1.01,.92],fog:[214,214,222],fogD:[22,54],head:0,snow:0,snowCol:[255,255,255],sky:['#3c7ad6','#8cc0ee','#f2ecdc'],sun:[255,236,200]};
+const AIRFIELD_C={road:[90,92,98],road2:[96,98,104],edge:[222,222,214],off:[104,142,70],off2:[94,132,62],trackCol:[58,60,66],summer:1,city:0,trees:.05};
 const CITY_C={road:[78,80,86],road2:[84,86,92],edge:[214,208,196],off:[34,88,140],off2:[40,98,152],shore:[178,172,162],trackCol:[70,72,80],summer:1,city:1,trees:0};
 const lin=(A,B,amp)=>t=>{const dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l,o=amp(t);return[A[0]+dx*t+nx*o,A[1]+dz*t+nz*o]};
 const wv=(a,f,p)=>t=>a*Math.sin(TAU*f*t+(p||0)),wsum=(...fs)=>t=>fs.reduce((s,f)=>s+f(t),0);
@@ -45,23 +46,26 @@ TRACKS.push(
   path:spline([[28,205],[62,178],[48,140],[86,112],[128,138],[160,182],[204,168],[196,120],[152,90],[168,48],[214,30]],2.5),h:(x,z)=>2.4*Math.sin(x*.07+1)+2*Math.cos(z*.06)+.8*Math.sin((x+z)*.11)}),
  stage({n:'SARRIOJÄRVI',wx:'clear',surf:'ice',bump:.15,ch:'ALL THE WAY ROUND THE LAKE SHORE ON SHEET ICE.',w:'FIRST LIGHT, -26°C',seed:51,light:L_DAWN,rec:41.5,lake:[98,92],shore:[226,228,238],road:[124,152,188],road2:[134,162,198],trees:.3,
   path:t=>{const a=Math.PI*.6+t*Math.PI*1.75,r=80+7*Math.sin(5*a)+3*Math.sin(11*a);return[C0+Math.cos(a)*r,C0+Math.sin(a)*r*.94]},h:(x,z)=>{const d=Math.hypot((x-C0)/98,(z-C0)/92);return d<1?0:Math.min(10,(d-1)*40)}}),
- stage({n:'OUNINPOHJA',wx:'storm',surf:'gravel',bump:.7,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:68.6,
+ stage({n:'OUNINPOHJA',wx:'storm',surf:'gravel',bump:.7,asph:[[.6,.74]],ads:4,tunnel:1,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:68.6,
   path:spline([[24,58],[108,50],[132,72],[214,64],[212,112],[132,118],[106,140],[28,134],[26,188],[118,204],[214,192]],3),h:(x,z)=>1.6*Math.sin(x*.045)+1.2*Math.cos(z*.05)+.85*Math.pow(Math.max(0,Math.sin((x+z)*.25)),10)}),
- stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:29.9,
+ stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,tunnel:1,ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:29.9,
   path:spline([[28,46],[92,30],[164,58],[206,118],[176,182],[104,204],[54,168],[72,118]],2),h:(x,z)=>3*Math.sin(x*.045+1)+2.5*Math.cos(z*.04)+.8*Math.cos(x*.15+z*.12)}),
- stage({n:'HIMOS',wx:'snow',surf:'snow',bump:.55,ch:'SWITCHBACKS ACROSS THE SKI HILL. HAIRPIN AFTER HAIRPIN.',w:'CLEAR MORNING, -17°C',seed:101,light:L_CLEAR,rec:73.0,
+ stage({n:'HIMOS',wx:'snow',surf:'snow',bump:.55,ads:4,tunnel:1,ch:'SWITCHBACKS ACROSS THE SKI HILL. HAIRPIN AFTER HAIRPIN.',w:'CLEAR MORNING, -17°C',seed:101,light:L_CLEAR,rec:73.0,
   path:spline([[30,36],[208,48],[206,76],[40,84],[44,110],[208,120],[206,146],[40,154],[44,182],[212,198]],1.5),h:(x,z)=>4.5*Math.sin(z*.03)+2*Math.cos(x*.04+1)+.8*Math.sin((x+z)*.09)}),
- stage({n:'MÖKKIPERÄ',wx:'clear',surf:'gravel',bump:.45,ch:'VILLAGE ROADS, SQUARE JUNCTIONS AND FAST GRAVEL BETWEEN.',w:'SUMMER MORNING, +16°C',seed:61,light:L_SUMMER,rec:35.8,
+ stage({n:'MÖKKIPERÄ',wx:'clear',surf:'gravel',bump:.45,asph:[[.3,.56]],ads:6,mill:1,ch:'VILLAGE ROADS, SQUARE JUNCTIONS AND FAST GRAVEL BETWEEN. TARMAC THROUGH THE VILLAGE, PAST THE OLD WINDMILL.',w:'SUMMER MORNING, +16°C',seed:61,light:L_SUMMER,rec:35.8,
   path:spline([[26,28],[112,30],[116,92],[202,98],[206,170],[120,176],[116,214]],2),h:(x,z)=>2.2*Math.sin(x*.06+2)+2*Math.cos(z*.05)+.9*Math.sin((x-z)*.08)}),
- stage({n:'MONACO',wx:'clear',surf:'tarmac',bump:.1,ch:'SUMMER ON THE FRENCH RIVIERA. CITY STREETS ROUND THE HARBOUR, BARRIERS AND A HAIRPIN.',w:'SUNNY RIVIERA SUMMER, +27°C',seed:121,light:L_RIVIERA,rec:41.7,lake:[58,48],
+ stage({n:'MONACO',wx:'clear',surf:'tarmac',bump:.1,ads:10,lighthouse:1,tunnel:1,ch:'SUMMER ON THE FRENCH RIVIERA. CITY STREETS ROUND THE HARBOUR, BARRIERS AND A HAIRPIN.',w:'SUNNY RIVIERA SUMMER, +27°C',seed:121,light:L_RIVIERA,rec:41.7,lake:[58,48],
   path:spline([[34,206],[62,182],[118,176],[168,178],[196,158],[206,120],[208,74],[204,40],[184,24],[168,34],[172,58],[146,64],[112,50],[78,56],[52,76],[40,104],[34,140],[30,176],[44,214]]),
   h:(x,z)=>{const d=Math.hypot((x-C0)/58,(z-C0)/48);return d<1?-.4:Math.min(6,(d-1)*6)*(.7+.3*Math.sin(x*.03))}}),
  stage({n:'KAAMOS',wx:'clear',surf:'packed',bump:.4,ch:'POLAR NIGHT IN THE FOREST. YOU SEE ONLY AS FAR AS YOUR LIGHTS REACH.',w:'MIDNIGHT, -28°C',seed:141,light:L_NIGHT,rec:44.3,trees:.3,
-  path:spline([[30,30],[90,40],[120,80],[90,120],[50,150],[80,196],[140,200],[170,160],[150,110],[190,80],[214,120],[210,200]],2.2),h:(x,z)=>2.6*Math.sin(x*.05+2)+2.2*Math.cos(z*.045)+.7*Math.sin((x+z)*.1)}));
+  path:spline([[30,30],[90,40],[120,80],[90,120],[50,150],[80,196],[140,200],[170,160],[150,110],[190,80],[214,120],[210,200]],2.2),h:(x,z)=>2.6*Math.sin(x*.05+2)+2.2*Math.cos(z*.045)+.7*Math.sin((x+z)*.1)}),
+ stage(Object.assign({},AIRFIELD_C,{n:'VESIVEHMAA',wx:'clear',surf:'tarmac',bump:.05,flat:1,ads:10,ch:'AN OLD AIR FORCE FIELD. DEAD FLAT TARMAC: A LONG RUNWAY, THEN TIGHT TAXIWAY CORNERS.',w:'SUMMER EVENING, +19°C',seed:161,light:L_SUMMER,rec:43.6,
+  path:spline([[30,200],[30,60],[50,36],[90,40],[100,70],[80,100],[96,128],[140,130],[200,128],[214,110],[204,90],[150,84],[140,60],[160,36],[214,40]]),h:()=>0})));
 for(const tr of TRACKS){const f=tr.path;tr.path=t=>f(t*.8)}
-/* the figure-8 test area right outside the garage. Kept at index -1 so no stage list, trophy or record loop ever sees it. */
+/* the figure-8 test area right outside the garage: a lopsided, slightly wobbly eight rather than a perfect one. Kept at index -1 so no stage list, trophy or record loop ever sees it. */
 TRACKS[-1]=stage({n:'TEST AREA',test:1,open:0,wx:'clear',surf:'packed',bump:.25,ch:'A FIGURE OF EIGHT ON THE FIELD BEHIND THE GARAGE.',w:'WINTER AFTERNOON, -12°C',seed:7,light:L_SUNRISE,rec:30,trees:.12,garageAt:1,
- path:a=>{const b=a+Math.PI/2;return[C0+86*Math.sin(b),C0+50*Math.sin(2*b)]},h:(x,z)=>.9*Math.sin(x*.05)+.7*Math.cos(z*.06)});
+ path:a=>{const b=a+Math.PI/2;return[C0+84*Math.sin(b)+2*Math.sin(3*b+.6),C0+50*Math.sin(2*b)+8*Math.sin(b+.9)+3*Math.cos(b)]},h:(x,z)=>.9*Math.sin(x*.05)+.7*Math.cos(z*.06)});
+const surfName=tr=>SURF[tr.surf].n+(tr.asph?' + TARMAC':'');
 const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel',tarmac:'gravel'})[tr.surf];
 
 const CLASSES=[
@@ -82,6 +86,7 @@ const CARS=[
  {id:'fjord',n:'FJORD ESCORT RS',cls:1,drive:'RWD',kw:95,kg:960,wf:.53,K:136,grip:0.98,price:18000,sc:0.98,sh:{len:.88,wid:.40,cabF:.26,cabR:-.42,roof:.70,hood:.44,deck:.44,flare:1},body:'sedan',col:[230,232,236],c2:[40,70,150],desc:'The forest road classic. Tail-happy and proud of it.'},
  {id:'volva',n:'VOLVA 242 TURBO',cls:1,drive:'RWD',kw:115,kg:1250,wf:.56,K:140,grip:0.98,price:22000,sc:1.13,sh:{len:1.08,wid:.46,cabF:.24,cabR:-.60,roof:.84,hood:.50,deck:.50},body:'sedan',col:[150,42,40],c2:[30,30,30],desc:'A brick with a turbo. Safe, until it is not.'},
  {id:'alfa',n:'ALFO ROMULO GTV6',cls:1,drive:'RWD',kw:118,kg:1210,wf:.5,K:142,grip:0.98,price:26000,sc:1.02,sh:{len:.98,wid:.41,cabF:.14,cabR:-.30,roof:.64,hood:.42,deck:.44,wedge:1,fastback:1},body:'fastback',col:[170,30,30],c2:[220,220,220],desc:'Italian fastback. Gorgeous noise, emotional electrics.'},
+ {id:'bmv',n:'BMV 2002 TURBO',cls:1,drive:'RWD',kw:125,kg:1080,wf:.53,K:142,grip:0.98,price:24000,sc:.98,sh:{len:.9,wid:.41,cabF:.24,cabR:-.40,roof:.80,hood:.44,deck:.44,flare:1},body:'sedan',col:[236,236,232],c2:[40,70,160],desc:'Germany’s first turbo road car. Nothing, nothing, then everything at once - usually mid-corner.'},
  {id:'subaroo',n:'SUBAROO LEONI 4WD',cls:1,drive:'AWD',kw:70,kg:980,wf:.6,K:128,grip:0.98,price:16000,sc:.98,sh:{len:.9,wid:.40,cabF:.22,cabR:-.42,roof:.72,hood:.44,deck:.46},body:'sedan',col:[90,130,190],c2:[230,230,230],desc:'A farmer\'s sedan with four driven wheels. Not fast, but it never lets go.'},
  {id:'saap',n:'SAAP 99 TURBO',cls:2,drive:'FWD',kw:130,kg:1120,wf:.63,K:146,grip:1.05,price:38000,sc:1.02,sh:{len:.94,wid:.41,cabF:.16,roof:.74,hood:.46,hatch:1,wedge:1,fastback:1},body:'hatch',col:[170,40,40],c2:[230,230,230],desc:'Built by aeroplane people. Ignition key in the floor.'},
  {id:'toyoda',n:'TOYODA CELIBRICA GT-4',cls:2,drive:'AWD',kw:150,kg:1250,wf:.58,K:150,grip:1.05,price:52000,sc:1.0,sh:{len:.94,wid:.41,cabF:.14,cabR:-.50,roof:.60,hood:.38,deck:.46,wedge:1,popups:1},body:'coupe',col:[222,222,226],c2:[196,40,40],desc:'Four-wheel drive, pop-up headlights, zero chill.'},
@@ -195,7 +200,7 @@ const NOTEBOOK=[
  {t:'THE TIMO MÄKINEN RECORDS',cls:3}];
 
 const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nYou were six the first time you stood in the snow by a forest road and heard them coming. First the engine, far away in the trees. Then the spray of snow, the headlights, and a car flying past sideways.\n\nYou never forgot that sound.\n\nYou grew up with rally posters on your wall and TIMO MÄKINEN\'s name in your head. His records still stand.\n\nNow it is your turn.';
-const ENDING='YOU DID IT.\n\nThe stage records at Mustalampi, Sarriojärvi and Ouninpohja now carry your name.\n\nYou pin your photo on the garage wall, next to the faded old picture of the little MINI, pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
+const ENDING='YOU DID IT.\n\nEvery stage record in the notebook now carries your name. They call you the Flying Finn.\n\nYou hang your own photo on the garage wall, where the faded old picture of the little MINI used to be, pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
 
 /* ---- sponsors: they phone the garage ---- */
 const SPONSORS=[
