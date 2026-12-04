@@ -364,7 +364,9 @@ const LIFTP=(()=>{const y=[214,170,44],gr=[96,100,108],p=[],B=(a0,a1,b0,b1,h0,h1
 function showPj(cx,cy,sc){return v=>{const d=sub(v,ME),z=dot(d,MF);return[cx+dot(d,MR)/z*sc,cy-dot(d,MU)/z*sc,z]}}
 function drawShowCar(cx,cy,sc,th,pp,dark,lift,ox,oz,split,shA){lift=lift||0;ox=ox||0;oz=oz||0;const co=Math.cos(th),si=Math.sin(th),P=(a,b,h)=>[a*co-b*si+ox,h+lift,a*si+b*co+oz];
  const pj=v=>{const d=sub(v,ME),z=dot(d,MF);return[cx+dot(d,MR)/z*sc,cy-dot(d,MU)/z*sc,z]};
- const o=pj([ox,0,oz]);if(split){g.save();split.clip()}g.fillStyle='rgba(0,0,0,'+(shA==null?.35:shA)+')';g.beginPath();g.ellipse(o[0],o[1],sc*.42,sc*.11,0,0,TAU);g.fill();if(split)g.restore();
+ /* contact shadow: an ellipse on the floor under the car, in perspective and turning with it (soft edge from two layers) */
+if(shA!==0){if(split){g.save();split.clip()}const sa=shA==null?.35:shA;for(const [k,al] of [[1.18,.45],[1,1]]){g.fillStyle='rgba(0,0,0,'+(sa*al*.6).toFixed(3)+')';g.beginPath();
+ for(let i=0;i<24;i++){const an=i/24*TAU,a=Math.cos(an)*1.02*k,b=Math.sin(an)*.6*k,q=pj([a*co-b*si+ox,0,a*si+b*co+oz]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])}g.closePath();g.fill()}if(split)g.restore()}
  const k=dark||1,fs=[];const sh=(cl,n,em)=>{if(em)return rgbs(cl[0],cl[1],cl[2]);const s=(.5+.55*Math.max(0,dot(n,LDIR)))*.9*k;return rgbs(cl[0]*s*.9,cl[1]*s*.94,cl[2]*s*1.04)};
  if(lift){const PL=(a,b,h)=>[a*co-b*si,Math.max(h,-lift)+lift,a*si+b*co];boxesTo(LIFTP,PL,[co,0,si],[-si,0,co],ME,pj,sh,fs)}
  boxesTo(pp,P,[co,0,si],[-si,0,co],ME,pj,(cl,n,em,d,fin,sp)=>{if(em)return rgbs(cl[0],cl[1],cl[2]);const s=(.5+.55*Math.max(0,dot(n,LDIR)))*.9*k;let r=cl[0]*s*.9,g_=cl[1]*s*.94,b=cl[2]*s*1.04;if(fin&&sp)[r,g_,b]=finAdj(r,g_,b,fin,sp);return rgbs(r,g_,b)},fs);
