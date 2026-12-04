@@ -304,15 +304,19 @@ function finishSession(retired){const R=RS,p=R.player,oldBest=save.best[R.ti];if
   else{if(Math.random()<(res.pos==1?.4:res.pos<=3?.2:.06))queueCall();
   if(Math.random()<.35)queueMisc();if(save.raceN>=2&&Math.random()<.3)queueVisit()}
   sponsorMood(res.pos);
-  {const cl=save.cls;if(R.cls==cl&&TRACKS.every((t,i)=>save.results[i+'_'+cl]==1)){if(cl<3){save.cls=cl+1;const b=CLASSES[cl].bonus;save.money+=b;res.promo={bonus:b,to:'CLASS '+CLASSES[cl+1].id+' - '+CLASSES[cl+1].n};queueCall()}else if(!save.legend){save.legend=true;res.legend=true}}}
+  {const cl=save.cls;if(R.cls==cl&&TRACKS.every((t,i)=>save.results[i+'_'+cl]==1)){if(cl<3){save.cls=cl+1;const b=CLASSES[cl].bonus;save.money+=b;res.promo={bonus:b,to:'CLASS '+CLASSES[cl+1].id+' - '+CLASSES[cl+1].n};queueCall()}}
+   /* the Flying Finn: a gold trophy for every stage in every class */
+   if(!save.legend&&CLASSES.every((c,ci)=>TRACKS.every((t,i)=>save.results[i+'_'+ci]==1))){save.legend=true;res.legend=true}}
   if(p.fin!=null){const tm=p.fin;res.best=tm;if(!save.best[R.ti]||tm<save.best[R.ti])save.best[R.ti]=tm}}
  if(R.mode=='record'&&p.lapT.length){const best=Math.min(...p.lapT);res.best=best;if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best}
- if(R.mode=='practice'&&p.lapT.length){const best=Math.min(...p.lapT);if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best}
+ if((R.mode=='practice'||R.mode=='attack')&&p.lapT.length){const best=Math.min(...p.lapT);res.best=best;if(!save.best[R.ti]||best<save.best[R.ti])save.best[R.ti]=best}
+ /* every finished run is measured against the world record as it stood before the run */
+ if(!retired&&R.mode!='test'&&p.fin!=null){res.time=p.fin;res.prev=oldBest;if(typeof lbJudge=='function')res.judge=lbJudge(R.ti,p.fin)}
  if(retired&&R.mode=='race')sponsorMood(4);
  {const rep=Math.min(Math.max(0,save.money),p.dmg*[90,200,450,1000][p.def.cls]);save.money-=rep;res.repair=rep;if(retired)msgBox=rep?'Knocked the dents out. Repairs cost '+mk(rep)+'.':null}
  /* a new personal best goes to the world leaderboard */
  if(R.mode!='test'&&save.best[R.ti]!=null&&save.best[R.ti]!==oldBest){res.pb=true;if(typeof lbQueue=='function')lbQueue(R.ti,save.best[R.ti],save.car)}
- if(R.mode=='test')writeSave();else autoSave();RES=res;cameFromRace=true;scr=retired||R.mode=='test'?'garage':R.mode=='practice'?'data':'results';sel=0;RS=null}
+ if(R.mode=='test')writeSave();else autoSave();RES=res;cameFromRace=true;scr=retired||R.mode=='test'?'garage':R.mode=='practice'?'data':'results';if(R.mode=='attack'&&!retired)lbRankLoad(true);if(!retired&&p.fin!=null&&typeof lbRun=='function')lbRun();sel=0;RS=null}
 
 /* windscreen: rain drops, snow, mud + wipers (cockpit view) */
 let WS={cr:[],d:[],wt:-1,wa:.12,cool:0,on:true};const WA0=.12,WA1=2.05,WP=[[92,150],[210,150]],WL=126;
