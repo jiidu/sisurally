@@ -1,8 +1,15 @@
 {
   "name": "sisurally",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-04",
   "previews": {},
   "assets": {
-    "directory": "./"
-  }
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // World leaderboard database (tables: worker/schema.sql)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sisurally-lb", "database_id": "42aa4067-aaa7-492e-8e77-404efb18cc97" }
+  ]
 }
