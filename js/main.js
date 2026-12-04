@@ -5,16 +5,18 @@ const prefGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v=='1
 let MX=-1,MY=-1,HOT=[],mDrag=false,mLastX=0,lastInput='key',radioOn=prefGet('sisurally_radio',true),musicOn=prefGet('sisurally_music',true),raceMusic=prefGet('sisurally_racemusic',true);
 function hot(x,y,w,h,o){o=o||{};o.x=x;o.y=y;o.w=w;o.h=h;HOT.push(o);return MX>=x&&MX<=x+w&&MY>=y&&MY<=y+h}
 function hotAt(x,y){for(let i=HOT.length-1;i>=0;i--){const h=HOT[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)return h}return null}
-let tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,rockG,rockDist,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
+let echoIn=null,tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,rockG,rockDist,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
 function initAudio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});return}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.7;master.connect(AC.destination);
  engF=AC.createBiquadFilter();engF.type='lowpass';engF.frequency.value=560;engF.Q.value=2.5;engG=AC.createGain();engG.gain.value=0;engF.connect(engG);engG.connect(master);
+ /* tunnel echo: a short slap-back with feedback, fed by the engine and the tyres */
+ echoIn=AC.createGain();echoIn.gain.value=0;{const ed=AC.createDelay(1),fb=AC.createGain(),lp=AC.createBiquadFilter();ed.delayTime.value=.12;fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=1600;echoIn.connect(ed);ed.connect(lp);lp.connect(fb);fb.connect(ed);lp.connect(master);engG.connect(echoIn)}
  engSh=AC.createWaveShaper();{const cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*3.2)}engSh.curve=cv}engSh.connect(engF);
  eng3=AC.createOscillator();eng3.type='sawtooth';eng3.frequency.value=60;const g3=AC.createGain();g3.gain.value=.28;eng3.connect(g3);g3.connect(engSh);eng3.start();
  eng=AC.createOscillator();eng.type='sawtooth';eng.frequency.value=40;eng.connect(engSh);eng.start();
  eng2=AC.createOscillator();eng2.type='square';eng2.frequency.value=20;const g2=AC.createGain();g2.gain.value=.4;g2.gain.value=.7;eng2.connect(g2);g2.connect(engSh);eng2.start();
  const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),dd=buf.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;
  const nz=AC.createBufferSource();nz.buffer=buf;nz.loop=true;
- const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=.6;skG=AC.createGain();skG.gain.value=0;nz.connect(bp);bp.connect(skG);skG.connect(master);
+ const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=.6;skG=AC.createGain();skG.gain.value=0;nz.connect(bp);bp.connect(skG);skG.connect(master);skG.connect(echoIn);
  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=360;windG=AC.createGain();windG.gain.value=.04;nz.connect(lp);lp.connect(windG);windG.connect(master);nz.start();
  const hum=AC.createOscillator();hum.type='sine';hum.frequency.value=100;humG=AC.createGain();humG.gain.value=0;hum.connect(humG);humG.connect(master);hum.start();
  musG=AC.createGain();musG.gain.value=0;const mf=AC.createBiquadFilter();mf.type='lowpass';mf.frequency.value=1500;musG.connect(mf);mf.connect(master);noiseBuf=buf;
@@ -59,7 +61,7 @@ let rSong=(Math.random()*SONGS.length)|0,rPos=0,radIn=null,acMain=null,acRad=nul
 function lead(ins,m,t0,dur){if(ins=='acc')return accordion(m,t0,dur,.035);const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.2;lg.gain.value=ins=='clar'?10:14;lfo.connect(lg);
  const o=nt(mF(m),t0,dur,ins=='clar'?.07:.032,ins=='clar'?'triangle':'sawtooth',radG,.03);lg.connect(o.detune);if(ins=='clar'){const o2=nt(mF(m+12),t0,dur,.012,'sine',radG,.03);lg.connect(o2.detune)}lfo.start(t0);lfo.stop(t0+dur+.05)}
 function radioStep(t0,sd){const S=SONGS[rSong],L=S.per*8*3;
- if(rPos>=L){rPos++;if(rPos>=L+S.per*2){rPos=0;rSong=(rSong+1)%SONGS.length}return}
+ if(rPos>=L){rPos++;if(rPos>=L+S.per*2){rPos=0;rSong=shufNext(rSong,SONGS.length)}return}
  const st=rPos++,bar=((st/S.per)|0)%8,e=st%S.per,root=S.bass[bar],ch=S.ch[bar],sty=S.sty;
  if(sty=='tango'){if(e==0||e==4)nt(mF(root),t0,sd*1.4,.11,'triangle',radG,.01);if(e==3||e==6)nt(mF(root+7),t0,sd*.9,.08,'triangle',radG,.01);
   if(e%2==0)for(const q of ch)nt(mF(q),t0,sd*.45,.022,'square',radG,.005);if(e==1||e==5)nzb(t0,.04,.03,'highpass',6000,radG);if(e%2)nzb(t0,.03,.018,'highpass',8500,radG);if(e==2||e==6)nt(mF(ch[2]+12),t0,sd*.3,.012,'triangle',radG,.003)}
@@ -253,10 +255,12 @@ const psIdx=n=>PS_SONGS.findIndex(s=>s.n==n);
 const RCH=[{n:'RADIO KAAMOS 94.2',k:'sch'},{n:'TEKNO FM 101.6',k:'tek',pl:['GRAVEL RUSH','TARMAC TRANCE','FROZEN FUNK','TOUGE DRIFT EUROBEAT'].map(psIdx)},
  {n:'NEON 88.8',k:'wave',pl:['NEON HIGHWAY 1991','AURORA COAST'].map(psIdx)},{n:'ROCK SAUNA 97.0',k:'rock'},{n:'RÄPPI FM 93.3',k:'rap'},{n:'RADIO JUTTU 89.3',k:'talk'}];
 function radioNow(){const C=RCH[rCh];return C.n+(C.k=='sch'?' - '+SONGS[rSong].n:C.k=='tek'||C.k=='wave'?' - '+PS_SONGS[psSong].n:C.k=='rock'?' - NORTHERN STEEL':C.k=='rap'?' - SISU FLOW':' - TALK')}
-function radioTune(){const C=RCH[rCh];if(C.pl){if(!acG)initAcid();rPi[C.k]=((rPi[C.k]==null?-1:rPi[C.k])+1)%C.pl.length;psStart(C.pl[rPi[C.k]])}
+/* stations play their songs in random order: never the same song twice in a row, and tuning in starts on a random one */
+function shufNext(i,n){return n<2?0:i==null?(Math.random()*n)|0:(i+1+((Math.random()*(n-1))|0))%n}
+function radioTune(){const C=RCH[rCh];if(C.pl){if(!acG)initAcid();rPi[C.k]=shufNext(rPi[C.k],C.pl.length);psStart(C.pl[rPi[C.k]])}
  else if(C.k=='talk'){if(!talkBus){talkBus=AC.createGain();talkBus.gain.value=0;const sh=AC.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*3)}sh.curve=cv;const o=AC.createGain();o.gain.value=.5;talkBus.connect(sh);sh.connect(o);o.connect(radIn)}talkT=0}
  else if(C.k=='rap'){if(!rapG){rapG=AC.createGain();rapG.gain.value=0;rapG.connect(radIn)}}
- else if(C.k=='sch'&&rPos>0){rPos=0;rSong=(rSong+1)%SONGS.length}}
+ else if(C.k=='sch'){rPos=0;rSong=shufNext(rSong,SONGS.length)}}
 /* talk radio: two hosts chatting in made-up syllables, now and then a station jingle */
 function talkPhrase(t,base,n){const hi=base>150?1.15:1;for(let i=0;i<n;i++){const v=VOW[(Math.random()*VOW.length)|0],d=.07+Math.random()*.08,f0=base*(1+.1*Math.sin(i*1.3)+(Math.random()-.5)*.08)*(i==n-1?.88:1);
   if(Math.random()<.5){nzb(t,.035,.12,Math.random()<.5?'highpass':'bandpass',2500+Math.random()*2500,talkBus,1.2);t+=.03}
@@ -267,7 +271,12 @@ function talkPhrase(t,base,n){const hi=base>150?1.15:1;for(let i=0;i<n;i++){cons
 function talkTick(t){if(!talkBus||talkT>t+.3)return;let s=Math.max(t+.05,talkT);
  if(Math.random()<.06){for(let i=0;i<4;i++)nt(mF([72,76,79,84][i]),s+i*.12,.16,.06,'square',talkBus,.005);s+=.75}
  if(Math.random()<.3)talkSp^=1;talkT=talkPhrase(s,talkSp?195:112,4+(Math.random()*10|0))+.18+Math.random()*.5}
+let wasInG=false;
+/* every visit to the garage starts with the radio on, on a random music station: never on the talk station and never
+   switched off - those happen only when the player tunes there by hand during the visit */
+function garageRadioIn(){radioOn=true;const mus=RCH.map((c,i)=>i).filter(i=>RCH[i].k!='talk');rCh=mus[(Math.random()*mus.length)|0];if(mGenre=='radio')rReset=true}
 function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies','sponsors'].includes(scr),genre=!musicOn?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
+ if(inG&&!wasInG&&musicOn){wasInG=true;garageRadioIn();return}wasInG=inG;
  if(genre=='radio'&&mGenre=='radio'&&rReset){mNext=t+.15;mStep=0;radioTune()}rReset=false;
  if(genre!=mGenre){if(genre=='radio')radioTune();mGenre=genre;mNext=t+.15;mStep=0;if(genre=='ps1')psStart(psSong+1+(Math.random()*3|0));if(genre=='theme'){if(!acG)initAcid();acDly.delayTime.setValueAtTime(60/TH_BPM*.75,t);psNow={n:'SISU RALLY THEME',f:fr}}nextChord=t+.15}
  musG.gain.setTargetAtTime(genre=='calm'?.75:0,t,.5);const rk=genre=='radio'?RCH[rCh].k:'';radG.gain.setTargetAtTime(rk=='sch'?.6:0,t,.4);radHiss.gain.setTargetAtTime(genre=='radio'?.0012:0,t,.4);if(genre=='twang'&&!twG)initTwang();if(twG)twG.gain.setTargetAtTime(genre=='twang'?.5:0,t,.4);
@@ -307,6 +316,19 @@ function ring(){const C=save&&save.callQ&&save.callQ[0];if(C!==ringFor){ringFor=
  for(const[m,l]of R.mel){if(m){const t0=t+u*st,o=AC.createOscillator(),gg=AC.createGain(),hp=AC.createBiquadFilter();o.type='square';o.frequency.value=mF(m);hp.type='highpass';hp.frequency.value=700;
   gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(.045,t0+.004);gg.gain.setValueAtTime(.045,t0+l*st*.78);gg.gain.linearRampToValueAtTime(0,t0+l*st*.9);o.connect(hp);hp.connect(gg);gg.connect(master);o.start(t0);o.stop(t0+l*st)}u+=l}
  return u*st}
+/* thunder: a low rolling rumble; a close strike starts with a sharp crack */
+function thunderSfx(delay,v){if(!AC||!noiseBuf)return;const t=AC.currentTime+delay,s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(200+700*v,t);f.frequency.exponentialRampToValueAtTime(70,t+3);
+ const gg=AC.createGain();gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.5*v,t+.08);gg.gain.setTargetAtTime(.25*v,t+.3,.5);gg.gain.setTargetAtTime(0,t+1.4,.9);s.connect(f);f.connect(gg);gg.connect(master);s.start(t);s.stop(t+6);
+ if(v>.75)nzb(t,.3,.3*v,'highpass',1400,master)}
+/* crash sounds: a low thump for every hit, then the material - wood knocks and twigs crack, a bush rustles,
+   a rock thuds, metal crunches and rings, car on car scrapes; a hard hit adds a tinkle of glass */
+function sfxCrash(f,mat){if(!AC)return;const t=AC.currentTime,v=clamp(f/14,.15,1);kick(t,.55*v,master);
+ if(mat=='wood'){nzb(t,.18,.28*v,'bandpass',420,master,1.2);nzb(t+.01,.05,.2*v,'highpass',2500,master);if(f>6)for(let i=0;i<3;i++)nzb(t+.08+i*.05+Math.random()*.04,.04,.13*v,'bandpass',1800+Math.random()*800,master,3)}
+ else if(mat=='bush')nzb(t,.32,.2*v,'bandpass',2600,master,.6);
+ else if(mat=='rock'){nzb(t,.12,.34*v,'lowpass',700,master);nzb(t,.04,.2*v,'highpass',3000,master)}
+ else if(mat=='car'){nzb(t,.32,.32*v,'bandpass',900,master,.7);for(const fq of[220,345,520,810])nt(fq*(1+(Math.random()-.5)*.08),t+.01,.3,.028*v,'sawtooth',master,.002)}
+ else{nzb(t,.22,.3*v,'bandpass',1100,master,.9);for(const fq of[310,467,733,1130])nt(fq*(1+(Math.random()-.5)*.06),t,.25+v*.2,.03*v,'square',master,.002)}
+ if(f>9)for(let i=0;i<6;i++)nt(3000+Math.random()*3500,t+.05+Math.random()*.35,.06,.022*v,'sine',master,.001)}
 function speak(t){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.3;u.pitch=.85;u.volume=.95;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 function buzz(){const t=AC.currentTime,o=AC.createOscillator(),gg=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain(),d=.8+Math.random()*1.4;o.type='sawtooth';o.frequency.value=200+Math.random()*60;l.frequency.value=9+Math.random()*6;lg.gain.value=25;l.connect(lg);lg.connect(o.frequency);
  gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.006,t+.2);gg.gain.setValueAtTime(.006,t+d-.2);gg.gain.linearRampToValueAtTime(0,t+d);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+d+.05);l.start(t);l.stop(t+d+.05)}
@@ -474,7 +496,7 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
  if(scr=='race'&&RS)brakeSqueal(t,RS.player);else if(sqG){sqG.gain.setTargetAtTime(0,t,.03);sqWas=false}
  {if(!scrO){scrO=AC.createOscillator();scrO.type='sawtooth';scrO.frequency.value=1000;scrF=AC.createBiquadFilter();scrF.type='bandpass';scrF.frequency.value=1150;scrF.Q.value=5;scrG=AC.createGain();scrG.gain.value=0;scrO.connect(scrF);scrF.connect(scrG);scrG.connect(master);scrO.start()}
   scrG.gain.setTargetAtTime(scrch,t,.05);if(scrch>0){scrO.frequency.setTargetAtTime(900+Math.random()*260,t,.02);scrF.frequency.setTargetAtTime(1050+Math.random()*250,t,.03)}}
- engG.gain.setTargetAtTime(eg,t,.08);eng.frequency.setTargetAtTime(ef,t,.05);eng2.frequency.setTargetAtTime(ef*.5,t,.05);eng3.frequency.setTargetAtTime(ef*1.5,t,.05);skG.gain.setTargetAtTime(sk,t,.05);humG.gain.setTargetAtTime(hum,t,.2);
+ engG.gain.setTargetAtTime(eg,t,.08);eng.frequency.setTargetAtTime(ef,t,.05);eng2.frequency.setTargetAtTime(ef*.5,t,.05);eng3.frequency.setTargetAtTime(ef*1.5,t,.05);skG.gain.setTargetAtTime(sk,t,.05);if(echoIn)echoIn.gain.setTargetAtTime(scr=='race'&&RS&&RS.player&&TUN[RS.player.idx]?.8:0,t,.12);humG.gain.setTargetAtTime(hum,t,.2);
  const gust=.045+.03*Math.sin(fr*.004)+.02*Math.sin(fr*.0173)+.012*Math.sin(fr*.041);windG.gain.setTargetAtTime(inG?.003+(ambGust>0?ambGustV*Math.sin(Math.PI*ambGust/ambGustL):0):Math.max(.01,gust)+(scr=='race'&&TI==1?.03:0),t,.3)}
 
 function step(){fr++;
@@ -490,7 +512,7 @@ function fpsTick(now){fpsN++;if(now-fpsT<500)return;FPS=fpsN*1000/(now-fpsT);fps
  if(scr!='race')return;if(FPS<34){DET=Math.max(.35,DET-(FPS<25?.15:.08));fpsGood=0}else if(FPS>52){if(++fpsGood>=4&&DET<1){DET=Math.min(1,DET+.05);fpsGood=2}}else fpsGood=0}
 function loop(now){acc+=Math.min(100,now-last);last=now;fpsTick(now);let n=0;const SD=1000/60/(scr=='race'?1.15:1);while(acc>=SD&&n<5){step();acc-=SD;n++}if(n==5)acc=0;
  try{draw()}catch(e){console.error(e);rawT()}requestAnimationFrame(loop)}
-save=loadSave();c.focus();requestAnimationFrame(loop);
+save=loadSave();sel=SLOT;c.focus();requestAnimationFrame(loop);
 /* start the music straight away: browsers that allow autoplay play it at once, the rest stay suspended
    until the very first key, click or touch anywhere on the page, not only a click on the title screen */
 initAudio();for(const ev of['pointerdown','mousedown','keydown','touchstart','touchend'])document.addEventListener(ev,()=>{initAudio()},{capture:true,passive:true});
