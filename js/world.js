@@ -31,9 +31,17 @@ function build(ti){TI=ti;T=TRACKS[ti];const R=rng(T.seed);OPEN=T.open?1:0;SIDX=O
    for(let j=0;j<=len&&ok;j+=2){const k=pi(k0+j);for(let q=0;q<PN;q+=2){let dq=Math.abs(q-k);if(!OPEN)dq=Math.min(dq,PN-dq);if(dq<40)continue;if(Math.hypot(PX[q]-PX[k],PZ[q]-PZ[k])<9){ok=false;break}}}
    if(T.lake&&ok)for(let j=0;j<=len;j+=3){const k=pi(k0+j);if(lakeD(PX[k],PZ[k])<1.15){ok=false;break}}
    if(ok){TUNS.push({s:k0,e:k0+len});for(let j=0;j<len;j++)TUN[pi(k0+j)]=1}}}
+ /* how sharp the road gets just ahead: the run-in to a corner is kept smooth so a ripple cannot throw the car off line */
+ /* jumps: a ramp up to a crest with a sharp lip, built only where the road runs straight well before and long after */
+ const JH=new Float32Array(PN);{const want=T.jumps!=null?T.jumps:1,cum=new Float32Array(PN);for(let k=1;k<PN;k++)cum[k]=cum[k-1]+Math.hypot(PX[k]-PX[k-1],PZ[k]-PZ[k-1]);
+  const RJ=rng(T.seed*5+9),used=[];for(let n=0;n<400&&used.length<want;n++){const k0=Math.max(SIDX,40)+50+((RJ()*(Math.min(FIDX,PN-60)-Math.max(SIDX,40)-200))|0);if(k0<60||k0>PN-160)continue;
+   let ka=k0,kb=k0;while(ka>1&&cum[k0]-cum[ka]<10)ka--;while(kb<PN-2&&cum[kb]-cum[k0]<44)kb++;let ok=used.every(u=>Math.abs(u-k0)>120);
+   for(let k=ka-6;k<=kb&&ok;k++){const q=pi(k);if(CURV[q]>1/80||TUN[q]||(T.lake&&lakeD(PX[q],PZ[q])<1.2))ok=false}if(!ok)continue;
+   const H=1.05;for(let k=ka;k<=k0;k++){const s=(cum[k]-cum[ka])/(cum[k0]-cum[ka]||1);JH[k]=H*Math.pow(s,1.5)}for(let k=k0+1;k<=kb;k++){const u=(cum[k]-cum[k0])/2.5;if(u>=1)break;JH[k]=H*(1-u)}used.push(k0)}JUMPS=used}
+ const CA=new Float32Array(PN);for(let k=0;k<PN;k++){let m=0;for(let j=-4;j<=30;j+=2)m=Math.max(m,CURV[pi(k+j)]);CA[k]=m}
  const td=new Float32Array(M*M);hm=new Float32Array(M*M);HOLE=new Uint8Array(M*M);const KBV=new Uint16Array(M*M),RH=rng(T.seed*17+3);
  for(let i=0;i<M;i++)for(let j=0;j<M;j++){let d=1e9,kb=0;for(let k=0;k<PN;k+=2){const dx=PX[k]-i,dz=PZ[k]-j,dd=dx*dx+dz*dz;if(dd<d){d=dd;kb=k}}d=Math.sqrt(d);td[i*M+j]=d;let h=T.h(i,j);{for(let k=kb-2;k<=kb+2;k++){const q=pi(k),dx=PX[q]-i,dz=PZ[q]-j,dd=dx*dx+dz*dz;if(dd<=d*d){d=Math.sqrt(dd);kb=q}}let rx=PX[kb],rz=PZ[kb];for(const q of[pi(kb+1),pi(kb-1)]){const ex=PX[q]-PX[kb],ez=PZ[q]-PZ[kb],l2=ex*ex+ez*ez;if(l2<1e-6)continue;const u=((i-PX[kb])*ex+(j-PZ[kb])*ez)/l2;if(u>0&&u<1){rx=PX[kb]+ex*u;rz=PZ[kb]+ez*u;break}}
-  const hr=T.h(rx,rz),w=clamp((d-2.6)/5,0,1);h=hr+(h-hr)*w*w*(3-2*w)}if(d>=1.7&&d<2.6)h+=.2;if(d<1.9&&!T.flat&&!ASPH[kb]&&!TUN[kb]){h+=.07*Math.sin(i*1.9+j*.7)*Math.cos(j*1.6-i*.4);if(RH()<.035){h-=.22;HOLE[i*M+j]=1}}KBV[i*M+j]=kb;hm[i*M+j]=h}
+  const hr=T.h(rx,rz),w=clamp((d-2.6)/5,0,1);h=hr+(h-hr)*w*w*(3-2*w)}if(d>=1.7&&d<2.6)h+=.2;if(d<1.9&&!T.flat&&!ASPH[kb]&&!TUN[kb]){const cf=CA[kb]>1/40?.15:CA[kb]>1/70?.5:1,rh=RH();h+=.07*cf*Math.sin(i*1.9+j*.7)*Math.cos(j*1.6-i*.4);if(rh<.035&&cf==1){h-=.22;HOLE[i*M+j]=1}}if(JH[kb])h+=JH[kb]*clamp((7-d)/4,0,1);KBV[i*M+j]=kb;hm[i*M+j]=h}
  qs=new Uint8Array(N*N);qBase=new Float32Array(N*N*3);qDay=new Float32Array(N*N*3);trees=[];tgrid=new Array(N*N).fill(null);const tg=k=>tgrid[k]||(tgrid[k]=[]);
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const a=i*M+j,b=a+M,cc=a+M+1,d=a+1;
   const tq=(td[a]+td[b]+td[cc]+td[d])/4,hq=(hm[a]+hm[b]+hm[cc]+hm[d])/4;
@@ -41,11 +49,11 @@ function build(ti){TI=ti;T=TRACKS[ti];const R=rng(T.seed);OPEN=T.open?1:0;SIDX=O
   const inLake=T.lake?lakeD(i+.5,j+.5)<1:false;let st=0,col;
   if(tq<1.7){st=1;col=ASPH[KBV[a]]&&T.surf!='tarmac'?ASPH_C[(i+j)&1]:((i+j)&1)?T.road:T.road2;if(T.lake&&T.surf=='ice'&&(i*3+j*7)%5==0)col=[158,184,214];if(HOLE[a]||HOLE[b]||HOLE[cc]||HOLE[d])col=col.map(v=>v*.78)}
   else if(tq<2.6){st=2;col=T.edge}
-  else{if(T.lake&&!inLake)col=T.shore;else if(T.rock&&((hq>2.4&&(i*7+j*3)%4==0)||(hq>6&&(i+j)%3==0)))col=T.rock;else col=((i*3+j)%4)?T.off:T.off2}
+  else{if(T.lake&&T.iceCol&&inLake)col=((i*5+j*3)%7)?T.iceCol[0]:T.iceCol[1];else if(T.lake&&!T.iceCol&&!inLake)col=T.shore;else if(T.rock&&((hq>2.4&&(i*7+j*3)%4==0)||(hq>6&&(i+j)%3==0)))col=T.rock;else col=((i*3+j)%4)?T.off:T.off2}
   if(tq<3.1&&TUN[KBV[a]])col=col.map(v=>v*.48);
   qs[i*N+j]=st;const q=(i*N+j)*3;for(let k=0;k<3;k++){qDay[q+k]=col[k]*s;qBase[q+k]=col[k]*s*T.amb*T.tint[k]}
   if(st==0&&tq>2.9&&!inLake&&!T.city&&R()<(T.summer?.09:.05)){const t={x:i+R(),z:j+R(),s:.7+R()*.6,k:21,v:R(),nc:1};t.y=hAt(t.x,t.z);tg(i*N+j).push(t)}
-  if(st==0&&tq>3.8){const okL=!T.lake||lakeD(i+.5,j+.5)>1.05;
+  if(st==0&&tq>3.8){const okL=!T.lake||lakeD(i+.5,j+.5)>(T.iceCol?1.2:1.05);/* an open snowy shore round a forest lake, so it shows from the road */
    if(okL&&(!T.treeMaxH||hq<T.treeMaxH)&&R()<T.trees){const r=R(),t={x:i+.2+R()*.6,z:j+.2+R()*.6,s:.7+R()*.7,k:T.summer?(r<.24?5:r<.5?20:0):(r<.1?5:r<.36?20:0),v:R(),bare:!T.summer};if(R()<.12)t.s*=.55;t.y=hAt(t.x,t.z);trees.push(t);tg(i*N+j).push(t)}
    else if(okL&&!T.city&&R()<.045){const t={x:i+.2+R()*.6,z:j+.2+R()*.6,s:.85+R()*.4,k:22,r:.3};t.y=hAt(t.x,t.z);tg(i*N+j).push(t)}
    else if(T.rocks&&R()<T.rocks){const t={x:i+.5,z:j+.5,s:.5+R()*.7,k:1};t.y=hAt(t.x,t.z);trees.push(t);tg(i*N+j).push(t)}}}
@@ -131,12 +139,37 @@ function tunnelSeg(len,lamp){const C=[116,114,108],p=[[0,len,2.6,2.95,-.4,2.4,C]
   {q:[[0,-2.95,2.4],[len,-2.95,2.4],[len,2.95,2.4],[0,2.95,2.4]],n:[0,0,-1],c:[64,64,68],L:0}];if(lamp)p.push({q:[[len*.25,-.14,2.37],[len*.75,-.14,2.37],[len*.75,.14,2.37],[len*.25,.14,2.37]],n:[0,0,-1],c:[255,224,150],e:1,L:1});return p}
 function portalParts(dir){const S=[150,144,134],D=[96,92,86],a0=dir<0?-.4:0,a1=dir<0?0:.4;
  return[[a0,a1,2.6,3.5,-.4,2.4,S],[a0,a1,-3.5,-2.6,-.4,2.4,S],[a0,a1,-3.5,3.5,2.4,3.25,S],[a0-.05*dir,a1+.05*(dir<0?0:1),-3.6,3.6,3.25,3.4,D]]}
+/* an ice fisher on an upturned box over a hole, rod in hand; sometimes an ice auger, a sled or a little shelter */
+function fisherParts(R){const coats=[[206,96,30],[44,96,62],[44,74,146],[156,34,34],[96,96,104],[214,170,40]],coat=coats[(R()*coats.length)|0],hat=R()<.5?[70,50,34]:[196,44,44],skin=[226,186,156],boot=[38,38,48];
+ const p=[[-.17,.17,-.17,.17,0,.32,[64,110,170]],[-.15,.15,-.2,.2,.32,.78,coat],[-.1,.1,-.1,.1,.78,.96,skin],[-.11,.11,-.11,.11,.94,1.06,hat],
+  [.1,.42,-.16,-.04,.1,.3,boot],[.1,.42,.04,.16,.1,.3,boot],[.08,.3,-.22,-.12,.5,.6,coat],[.08,.3,.12,.22,.5,.6,coat],
+  [.15,.66,-.02,.02,.52,.56,[24,24,24]],[.64,.66,-.01,.01,.06,.54,[210,210,210]],[.5,.8,-.13,.13,-.02,.012,[30,42,66]]];
+ if(R()<.55)p.push([-.42,-.37,.32,.37,0,1.05,[176,42,30]],[-.46,-.33,.28,.41,.96,1,[60,60,60]]);
+ if(R()<.5)p.push([-1.05,-.45,-.24,.24,0,.13,[204,60,40]],[-1,-.55,-.19,.19,.13,.32,[96,74,52]]);
+ if(R()<.25)p.push([-.6,.4,.55,1.45,0,1.15,R()<.5?[64,112,72]:[176,64,48]],[-.62,.42,.53,1.47,1.15,1.22,[60,60,64]]);
+ return p}
+/* a person standing on a footbridge, out for a walk, with the dog */
+function walkerParts(b,h){const coat=[60,90,150];return[[-.08,.08,b-.12,b+.12,h,h+.45,[44,44,60]],[-.12,.12,b-.18,b+.18,h+.45,h+.95,coat],[-.09,.09,b-.09,b+.09,h+.95,h+1.13,[226,186,156]],[-.1,.1,b-.1,b+.1,h+1.1,h+1.2,[200,60,50]],
+ [-.1,.1,b+.45,b+.95,h+.12,h+.32,[150,110,70]],[-.08,.08,b+.85,b+1.05,h+.25,h+.42,[150,110,70]],[-.08,-.04,b+.5,b+.54,h,h+.14,[150,110,70]],[.04,.08,b+.5,b+.54,h,h+.14,[150,110,70]],[-.08,-.04,b+.86,b+.9,h,h+.14,[150,110,70]],[.04,.08,b+.86,b+.9,h,h+.14,[150,110,70]]]}
+/* something crosses over every tunnel just behind the portal: a country road or a footpath, on a deck with ramps down to the ground either side */
+function overpassParts(foot){const H=2.6,T_=3.62,w=foot?.85:1.5,top=foot?[130,98,64]:[76,78,84],S=[150,144,134],E=12.5,rail=foot?[92,66,42]:[184,188,194],p=[];
+ p.push([-w,w,-3.6,3.6,H,T_,top]);
+ for(const s of[-1,1]){const b0=3.6*s,b1=E*s;p.push({q:[[-w,b0,T_],[w,b0,T_],[w,b1,0],[-w,b1,0]],n:[0,.28*s,.96],c:top,L:0});
+  for(const a of[-w,w])p.push({q:[[a,b0,T_],[a,b1,0],[a,b1,-1],[a,b0,-1]],n:[Math.sign(a),0,0],c:S,L:0});
+  p.push([-w,w,Math.min(3.15*s,3.6*s),Math.max(3.15*s,3.6*s),-.4,H,S])}
+ for(const a of[-w,w]){p.push([a-.04,a+.04,-3.6,3.6,T_+.42,T_+.48,rail]);for(let b=-3.4;b<=3.4;b+=1.7)p.push([a-.04,a+.04,b-.04,b+.04,T_,T_+.48,rail])}
+ if(foot)p.push(...walkerParts(-1.4,T_));else for(let b=-3.3;b<3.3;b+=1.3)p.push([-.04,.04,b,b+.65,T_,T_+.015,[232,216,110]]);
+ return p}
 function placeExtras(addP,clearT,far){const RA=rng(T.seed*13+5),face=(k,side)=>Math.atan2(-side*TX[k],side*TZ[k]),wet=(x,z)=>T.lake&&lakeD(x,z)<1.12,nearTun=k=>TUNS.some(t=>k>t.s-14&&k<t.e+14);
  for(const tu of TUNS){for(let k0=tu.s;k0<tu.e;k0++){const k=pi(k0),n_=pi(k0+1),len=Math.hypot(PX[n_]-PX[k],PZ[n_]-PZ[k])+.06;
    addP({x:PX[k],z:PZ[k],k:28,rot:Math.atan2(TZ[k],TX[k]),s:1,nc:1,parts:tunnelSeg(len,(k0-tu.s)%4==2)});
    for(const sd of[-1,1]){const x=PX[k]-TZ[k]*sd*3,z=PZ[k]+TX[k]*sd*3;clearT(x,z,1);addP({x,z,k:9,s:1,r:.38})}}
   for(const[k0,dir]of[[tu.s,-1],[tu.e,1]]){const k=pi(k0);addP({x:PX[k],z:PZ[k],k:28,rot:Math.atan2(TZ[k],TX[k]),s:1,nc:1,parts:portalParts(dir),fadeNear:1});
-   for(const sd of[-1,1]){const x=PX[k]-TZ[k]*sd*3.1,z=PZ[k]+TX[k]*sd*3.1;clearT(x,z,1);addP({x,z,k:9,s:1,r:.45})}}}
+   for(const sd of[-1,1]){const x=PX[k]-TZ[k]*sd*3.1,z=PZ[k]+TX[k]*sd*3.1;clearT(x,z,1);addP({x,z,k:9,s:1,r:.45})}}
+  {const k=pi(tu.s+2),foot=RA()<.5;for(const sd of[-1,1])for(let L=3;L<=14;L+=1.5)clearT(PX[k]-TZ[k]*sd*L,PZ[k]+TX[k]*sd*L,1);addP({x:PX[k],z:PZ[k],k:28,rot:Math.atan2(TZ[k],TX[k]),s:1,nc:1,parts:overpassParts(foot)})}}
+ /* ice fishers out on the frozen lake, some in pairs */
+ if(T.fishers&&T.lake){for(let n=0,c=0;n<800&&c<T.fishers;n++){const a=RA()*TAU,r=T.fishR[0]+RA()*(T.fishR[1]-T.fishR[0]),x=C0+Math.cos(a)*T.lake[0]*r,z=C0+Math.sin(a)*T.lake[1]*r;if(!far(x,z,6))continue;
+  const rot=RA()*TAU;clearT(x,z,1);addP({x,z,k:28,rot,s:1,r:.45,parts:fisherParts(RA)});if(RA()<.5){const x2=x+Math.cos(rot+1.6)*1.9,z2=z+Math.sin(rot+1.6)*1.9;if(far(x2,z2,6))addP({x:x2,z:z2,k:28,rot:rot+(RA()-.5),s:1,r:.45,parts:fisherParts(RA)})}c++}}
  /* black-and-yellow chevrons round the outside of every sharp corner and hairpin */
  for(const n of NOTES){if(n.type!='turn'||(n.sev!='HAIRPIN'&&n.sev!='SHARP'))continue;const side=-n.dir,L=T.city?3.7:3.3,m=(n.s+n.e)>>1,ks=n.e-n.s>10?[n.s+3,m,n.e-3]:[m-3,m+3];
   for(const k0 of ks){const k=pi(k0),x=PX[k]-TZ[k]*side*L,z=PZ[k]+TX[k]*side*L;if(wet(x,z)||!far(x,z,L-.3))continue;clearT(x,z,0);addP({x,z,k:7,s:1.4,r:.25,dir:n.dir})}}
@@ -496,10 +529,21 @@ function applyWeather(){const b=T._b||(T._b={fogD:T.fogD.slice(),fog:T.fog.slice
  if(WX.k=='snow'){T.fogD=[b.fogD[0]*.45,b.fogD[1]*.55];T.fog=mix(b.fog,[214,220,230],.6);T.sky=['#8c96aa','#b4bccc',hx(T.fog)];T.snow=220;T.noSun=true;T.amb=b.amb*.95;if(WX.hv){T.fogD=[b.fogD[0]*.26,b.fogD[1]*.34];T.fog=mix(b.fog,[188,194,206],.8);T.sky=['#8a92a2','#a8b0be',hx(T.fog)];T.snow=520;T.amb=b.amb*.86}}
  else if(WX.k=='rain'){T.fogD=[b.fogD[0]*.55,b.fogD[1]*.62];T.fog=mix(b.fog,[140,148,160],.65);T.sky=['#4c5462','#6e7684',hx(T.fog)];T.snow=0;T.noSun=true;T.amb=b.amb*.82;if(WX.hv){T.fogD=[b.fogD[0]*.36,b.fogD[1]*.44];T.fog=mix(b.fog,[110,118,128],.8);T.sky=['#353b46','#535a66',hx(T.fog)];T.amb=b.amb*.66}}
  else if(WX.k=='fog'){T.fogD=[b.fogD[0]*.25,b.fogD[1]*.4];T.fog=mix(b.fog,[226,228,232],.5);const f=hx(T.fog);T.sky=[f,f,f];T.noSun=true;T.amb=b.amb*.92}
+ /* a clear morning at sunrise: pink and gold sky, low warm sun */
+ if(DAWN&&WX.k=='clear'&&!NIGHT&&b.amb>.5){const L=DAWN=='sunset'?L_SUNSET:L_SUNRISE;T.sky=L.sky.slice();T.sun=L.sun.slice();T.fog=mix(T.fog,L.fog,.6);T.tint=T.tint.map((v,i)=>v+(L.tint[i]-v)*.6);T.amb=b.amb*(DAWN=='sunset'?.92:1)}
  /* night version of a day stage: dark, headlights do the work */
  if(NIGHT&&b.amb>.5){T.amb=.2;T.tint=[.8,.88,1.15];T.head=1;T.fog=mix(T.fog,[8,10,22],.88);T.fogD=[Math.min(T.fogD[0],8),Math.min(T.fogD[1],30)];T.sky=['#010208','#060a1c',hx(mix(T.fog,[18,26,54],.5))];T.sun=[190,200,230];T.snowCol=[150,160,190];if(WX.k!='clear')T.noSun=true}
  if(qDay&&qBase)for(let i=0;i<qDay.length;i+=3)for(let k=0;k<3;k++)qBase[i+k]=qDay[i+k]*T.amb*T.tint[k]}
-let NIGHT=false;
+let NIGHT=false,DAWN=false,JUMPS=[];
+/* lightning: a flash with a flicker, the thunder follows after a delay that depends on how far away it struck */
+let LTN={f:0,next:900,x:.5,seed:1,d:.5};
+function ltnTick(){if(--LTN.next<=0){LTN.f=1;LTN.next=900+Math.random()*1800;LTN.x=.15+Math.random()*.7;LTN.seed=(Math.random()*1e6)|0;LTN.d=Math.random();if(typeof thunderSfx=='function')thunderSfx(.3+LTN.d*2.4,1-LTN.d*.6)}
+ else{LTN.f*=.84;if(LTN.f>.25&&LTN.f<.4&&Math.random()<.3)LTN.f=.85}return LTN.f}
+function drawBolt(x,y0,y1,w,a){const R=rng(LTN.seed),L=y1-y0;g.strokeStyle='rgba(240,244,255,'+a.toFixed(2)+')';g.lineWidth=w;g.lineJoin='round';g.beginPath();let px=x,py=y0;g.moveTo(px,py);
+ while(py<y1){py+=L*(.06+R()*.08);px+=(R()-.5)*L*.2;g.lineTo(px,py);if(R()<.2){g.lineTo(px+(R()-.5)*L*.35,py+L*.16);g.moveTo(px,py)}}g.stroke()}
+/* after the world is drawn in thundery weather: the bolt in the sky and the whole view lighting up */
+function wxFlash(run){const f=run?ltnTick():LTN.f;if(f<.02)return;const W=c.width,H=c.height;if(f>.55)drawBolt(LTN.x*W,0,H*(.18+LTN.d*.1),W/320*(1.4-LTN.d*.8),Math.min(1,f));
+ g.fillStyle='rgba(225,232,255,'+(f*(.45-LTN.d*.3)).toFixed(3)+')';g.fillRect(0,0,W,H)}
 function renderWorld(camP,camT,cars,focus,shake,flakes){
  rawT();LIGHTCARS=cars;
  const sx=shake*.03*(Math.random()-.5),sy=shake*.03*(Math.random()-.5);setCam([camP[0]+sx,camP[1]+sy,camP[2]],camT);
