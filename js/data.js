@@ -1,8 +1,11 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.3.2';
+const VERSION='0.3.3';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.3.3',d:['Quicker start: click a stage in the list and you go straight to the start. Pick START RACE or START SOLO there.',
+  'The car drives out of the garage only when you press start. The cross takes you back to the garage.',
+  'The recommended tires go on by themselves when you have them. Buy more at the parts shop.']},
  {v:'0.3.2',d:['Time attack: drive any stage alone, in clear weather, and go for the world record.',
   'Every run is measured against the world record. Beat it and the whole screen celebrates.',
   'World ranking: every stage and the test area give points, 1000 x world record / your time. See it from the leaderboard.',
