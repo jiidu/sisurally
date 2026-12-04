@@ -172,10 +172,16 @@ function exFx(cr,R){if(cr.dnf||cr.wreck)return;const dx=cr.x-cam[0],dz=cr.z-cam[
  if(Math.random()<rate)addFx({x:ex,y:ey,z:ez,vx:vx*.35-ch*.012+(Math.random()-.5)*.006,vy:.001+Math.random()*.003,vz:vz*.35-sh*.012+(Math.random()-.5)*.006,l:(cold?40:26)+Math.random()*18,s:.035+Math.random()*.03,grow:cold?.004:.003,c:cold?[228,232,240]:[150,152,158],smoke:2});
  if(cr.thr0&&!cr.thrOn&&cr.spd>15&&Math.random()<.3)for(let i=0;i<4;i++)addFx({x:ex-ch*.05,y:ey,z:ez-sh*.05,vx:vx*.8-ch*.02*Math.random(),vy:.003,vz:vz*.8-sh*.02*Math.random(),l:5+Math.random()*5,s:.05+Math.random()*.05,c:[[255,170,40],[255,110,30],[255,230,120]][i%3],smoke:1,hot:1});
  cr.thr0=cr.thrOn}
-function spawnSnow(cr){const sp=cr.spd/S/60;if(sp<.02||cr.air)return;const ice=T.surf=='ice'&&!cr.off,dust=T.summer;
- const tar=(T.surf=='tarmac'||ASPH[cr.idx])&&!cr.off;let n=tar?cr.slipAmt*.15+(cr.spin?1.5:0):cr.slipAmt*.25+(cr.off?sp*28:sp*6)+(cr.spin?2:0);n=Math.floor(n+Math.random());const ch=Math.cos(cr.h),sh=Math.sin(cr.h);
- for(let i=0;i<n;i++){const sd=Math.random()<.5?-1:1,x=cr.x-ch*.65-sh*sd*.42,z=cr.z-sh*.65+ch*sd*.42;
-  addFx({x,y:cr.y+.08,z,vx:-ch*sp*.25+(Math.random()-.5)*.05-sh*sd*Math.random()*.04,vy:.025+Math.random()*.06*(cr.off?1.6:1),vz:-sh*sp*.25+(Math.random()-.5)*.05+ch*sd*Math.random()*.04,l:30+Math.random()*30,s:.06+Math.random()*.09,c:tar?[196,198,204]:dust?(cr.off?[70,96,50]:(Math.random()<.5?[176,150,112]:[150,126,96])):ice?[180,206,232]:(Math.random()<.5?[236,240,248]:[206,216,232])})}
+/* what the wheels throw up depends on the ground: tyre smoke on tarmac, sand and dust on summer gravel,
+   stones on winter gravel, grass and soil on a summer verge, snow on snow, ice crystals on ice */
+function groundKind(cr){if(cr.off)return T.summer?'grass':'snow';if(T.surf=='tarmac'||ASPH[cr.idx])return 'tarmac';if(T.surf=='gravel')return T.summer?'sand':'gravel';return T.surf=='ice'?'ice':'snow'}
+function spawnSnow(cr){const sp=cr.spd/S/60;if(sp<.02||cr.air)return;const kind=groundKind(cr),R=Math.random;
+ let n=kind=='tarmac'?Math.max(0,cr.slipAmt-.25)*.5+(cr.spin?1.2:0):cr.slipAmt*.25+(cr.off?sp*28:sp*6)+(cr.spin?2:0);n=Math.floor(n+R());const ch=Math.cos(cr.h),sh=Math.sin(cr.h);
+ for(let i=0;i<n;i++){const sd=R()<.5?-1:1,x=cr.x-ch*.65-sh*sd*.42,z=cr.z-sh*.65+ch*sd*.42,bx=-ch*sp*.25,bz=-sh*sp*.25,jx=(R()-.5)*.05-sh*sd*R()*.04,jz=(R()-.5)*.05+ch*sd*R()*.04;
+  if(kind=='tarmac'){const v=196+R()*30;addFx({x,y:cr.y+.12,z,vx:bx*.25+jx*.4,vy:.004+R()*.006,vz:bz*.25+jz*.4,l:55+R()*40,s:.14+R()*.1,c:[v,v,v+6],smoke:2,grow:.006});continue}
+  if(kind=='sand'||kind=='grass'||kind=='gravel'){/* a puff of dust behind the solid bits */if(R()<(kind=='sand'?.5:.25)){const d=kind=='grass'?[120,104,80]:kind=='sand'?[196,172,130]:[150,140,128];addFx({x,y:cr.y+.1,z,vx:bx*.3,vy:.006,vz:bz*.3,l:50+R()*40,s:.16+R()*.1,c:d,smoke:2,grow:.007})}}
+  const c=kind=='sand'?(R()<.5?[184,158,116]:[160,134,98]):kind=='grass'?(R()<.55?[R()<.5?72:96,R()<.5?112:132,R()<.5?46:60]:[98,72,46]):kind=='gravel'?(R()<.35?[226,232,242]:R()<.5?[120,112,104]:[150,138,120]):kind=='ice'?[180,206,232]:(R()<.5?[236,240,248]:[206,216,232]);
+  const heavy=kind=='gravel'||kind=='sand';addFx({x,y:cr.y+.08,z,vx:bx+jx,vy:(heavy?.035:.025)+R()*.06*(cr.off?1.6:1),vz:bz+jz,l:30+R()*30,s:heavy?.04+R()*.05:kind=='grass'?.05+R()*.08:.06+R()*.09,c})}
  }
 function addTracks(cr){if(cr.spd<3||(fr&1)||(ASPH[cr.idx]&&T.surf!='tarmac'&&!cr.off))return;const ch=Math.cos(cr.h),sh=Math.sin(cr.h);
  for(let s=0;s<2;s++){const sd=s?1:-1,x=cr.x-ch*.62-sh*sd*.42,z=cr.z-sh*.62+ch*sd*.42,y=hAt(x,z)+.03,pv=cr.tl[s];
