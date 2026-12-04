@@ -220,7 +220,7 @@ function drawGarage(lookOv){garLk=lookOv||null;const look=Object.assign({},lookO
   const nF=dw=='clear'?12:dw=='fog'?0:40;for(let i=0;i<nF;i++){const f=FLAKES[i];g.fillStyle='rgba(220,230,245,.85)';
    if(dw=='blizzard'){/* driven sideways by the wind */const x=(f.x*ww/LW+fr*(1.2+(i%3)*.4)+i*7)%ww,y=(f.y*wh/LH+fr*.25+i*3)%wh;g.fillRect(wx+ww-x,wy+y,1.8,.7)}
    else g.fillRect(wx+f.x*ww/LW,wy+f.y*wh/LH,.8,.8)}}
- drawPeek(wx,wy,ww,wh);
+ drawBirds(wx,wy,ww,wh);drawPeek(wx,wy,ww,wh);
  g.restore();
  g.fillStyle='#46372a';g.fillRect(wx+ww/2-1,wy,2,wh);g.fillRect(wx,wy+wh/2-1,ww,2);g.fillStyle='#5a4632';g.fillRect(wx-5,wy+wh+3,ww+10,3);
  g.fillStyle='rgba(230,238,250,.55)';for(let i=0;i<10;i++){g.fillRect(wx+(i*3)%9,wy+wh-2-(i*5)%8,1,1);g.fillRect(wx+ww-1-(i*3)%9,wy+(i*5)%8,1,1)}
@@ -237,7 +237,7 @@ function drawGarage(lookOv){garLk=lookOv||null;const look=Object.assign({},lookO
  g.fillStyle='rgba(255,236,200,.7)';for(let i=0;i<3;i++){const t=((fr*.03+i*.33)%1);g.fillRect(156+((i*3+fr*.01)%6),97-t*5,.8,.8)}
  g.fillStyle='#1e1e22';g.fillRect(154,86.5,10,1.5);g.fillRect(162.5,89,1.5,6);g.fillStyle=(fr>>5)&1?'#ff3a2a':'#c02818';g.fillRect(166.5,95,2,1.6);
  for(let i=0;i<7;i++){const t=(fr*.012+i/7)%1,x=158+Math.sin(t*7+i*1.7)*3*t+t*2,y=79-t*24,r=.8+t*2.4;g.fillStyle='rgba(235,238,242,'+(.42*(1-t)).toFixed(3)+')';g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
- g.restore();drawRadio();g.restore();drawPhone();
+ g.restore();drawRadio();g.restore();drawPhone();drawMagTop();drawRadioBoom();
  {const X=198,Y=83,Wd=31,Hd=44,sh=[Y+14,Y+28,Y+Hd-2],RB=rng(77),BC=['#a03028','#2f5a8a','#c8a040','#3a6a3a','#7a3a6a','#d8d0b8','#2a2a30','#b86a30','#4a8a8a'];
   g.fillStyle='rgba(10,8,6,.55)';g.fillRect(X+1,Y+Hd-1,Wd+2,3);g.fillStyle='#4a3424';g.fillRect(X,Y,Wd,Hd);g.fillStyle='#22170f';g.fillRect(X+2,Y+2,Wd-4,Hd-4);g.fillStyle='#634832';g.fillRect(X-1,Y-1,Wd+2,2.5);for(const y of sh)g.fillRect(X+1,y,Wd-2,2);
   for(let r=0;r<3;r++){const yb=sh[r],top=r?sh[r-1]+2:Y+2,lim=r==0?X+17:r==2?X+15:X+Wd-3;let x=X+2.5;
@@ -282,6 +282,26 @@ function drawPhone(){const rg=save&&save.callQ&&save.callQ.length&&!callOpen,sh=
  g.fillStyle=rg&&(fr>>3)&1?'#c8f8a8':'#7a9a6a';g.fillRect(x+1.3,y+1.6,4.4,3.4);g.fillStyle='#4a5a40';g.fillRect(x+1.8,y+2.4,2.6,.5);
  g.fillStyle='#8a8e98';for(let r=0;r<3;r++)for(let c=0;c<3;c++)g.fillRect(x+1.4+c*1.5,y+6.4+r*1.9,.9,1);
  if(rg){g.strokeStyle='rgba(255,224,128,.8)';g.lineWidth=.5;for(const s of[1,2]){g.beginPath();g.arc(x+3.5,y+5,4+s*2.2,-.5,.5);g.stroke();g.beginPath();g.arc(x+3.5,y+5,4+s*2.2,Math.PI-.5,Math.PI+.5);g.stroke()}txt('RING!',x+3.5,y-7,'#ffe080',5.5,'center',0)}}
+/* birds: now and then a flock flies past the window, and a small bird lands on the snowy ledge outside, hops and pecks, then flies off.
+   A great tit, a bullfinch or a sparrow, in turn */
+function drawBirds(wx,wy,ww,wh){if(driveIn<1)return;const T=fr%4200;
+ if(T<420){const k=(fr/4200|0),R=rng(k*17+3),n=3+(R()*4|0),dir=R()<.5?1:-1,y0=wy+6+R()*12;g.strokeStyle='#2a2a34';g.lineWidth=.6;
+  for(let i=0;i<n;i++){const x=dir>0?wx-10+T*.22-i*6:wx+ww+10-T*.22+i*6,y=y0+(i%2?2.4:-1.6)*Math.ceil(i/2)*.6+Math.sin(T*.05+i)*.8,f=Math.sin(T*.45+i*1.7)*1.3;
+   g.beginPath();g.moveTo(x-2,y-f);g.lineTo(x,y);g.lineTo(x+2,y-f);g.stroke()}}
+ const Q=(fr+2000)%5400;if(Q>960)return;const k=((fr+2000)/5400|0),R=rng(k*29+11),kind=['tit','bullfinch','sparrow'][k%3],sx=wx+10+R()*(ww-20),ly=wy+wh-4,dir=R()<.5?1:-1;
+ let x=sx,y=ly,fly=0,face=dir,peck=0;
+ if(Q<90){const u=Q/90;x=sx-dir*(1-u)*50;y=ly-(1-u)*(1-u)*28;fly=1}
+ else if(Q>870){const u=(Q-870)/90;x=sx+dir*u*50;y=ly-u*u*28;fly=1}
+ else{const q=Q-90,h=(q/160|0);x=sx+[0,3,3,-1,-1,2][h%6]*dir;const hp=q%160;if(hp<10)y=ly-Math.sin(hp/10*Math.PI)*2;face=[1,1,-1,-1,1,-1][h%6]*dir;peck=hp>60&&hp<90&&((hp>>3)&1)}
+ const C={tit:['#3a5a7a','#f0d040','#141418','#f4f4f0'],bullfinch:['#6a6e7a','#e05a44','#141418','#6a6e7a'],sparrow:['#8a6a48','#d8c8b0','#5a4430','#c8b8a0']}[kind];
+ g.save();g.translate(x,y);g.scale(face,1);
+ /* tail, body, belly, head, cap, cheek, eye, beak, legs */
+ g.fillStyle=C[0];g.fillRect(-4.5,-3,2,1.2);g.beginPath();g.ellipse(0,-2.4,2.9,2,0,0,TAU);g.fill();g.fillStyle=C[1];g.beginPath();g.ellipse(.6,-1.8,2,1.4,0,0,TAU);g.fill();
+ const hx=2.3,hy=peck?-2.4:-4.4;g.fillStyle=C[0];g.beginPath();g.arc(hx,hy,1.5,0,TAU);g.fill();g.fillStyle=C[2];g.fillRect(hx-1.3,hy-1.5,2.6,1.1);g.fillStyle=C[3];g.fillRect(hx-.6,hy-.2,1.2,1);
+ g.fillStyle='#08080a';g.fillRect(hx+.4,hy-.6,.7,.7);g.fillStyle=kind=='bullfinch'?'#202024':'#3a3020';g.fillRect(hx+1.4,hy-.2,1.1,.6);
+ if(fly){const f=Math.sin(fr*.9)*2.2;g.fillStyle=C[0];g.beginPath();g.moveTo(-1.5,-2.6);g.lineTo(1.2,-2.6);g.lineTo(-.6,-2.6-f);g.closePath();g.fill()}
+ else{g.fillStyle='#3a3028';g.fillRect(-.6,-.5,.4,.8);g.fillRect(.6,-.5,.4,.8);g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.moveTo(-1.6,-2.4);g.lineTo(1.4,-2.8);g.lineTo(-1.2,-1.4);g.closePath();g.fill()}
+ g.restore()}
 /* now and then someone peeks in through the window: forest animals and the neighbours */
 const PEEK=['elk','neighbour','fox','auntie','hare','kid','owl'];
 let peekT=0;
@@ -355,6 +375,8 @@ const GSPOTS=[
  {id:'race',x:164,y:43,w:28,h:38,tip:'GO RACING - THE RACE CALENDAR',act:()=>go('events',evSel)},
  {id:'tune',x:56,y:82,w:54,h:46,tip:'TUNE THE CAR - TOOL CHEST',act:()=>{tuneTrack=0;go('tune')}},
  {id:'records',x:117,y:38,w:44,h:38,tip:'WORLD LEADERBOARD',act:()=>go('records',evSel||0)},
+ /* a secret: a magazine lying on top of the trophy cabinet. Not in the keyboard order, it has to be found */
+ {id:'mag',x:200,y:36,w:24,h:9,tip:'SOMETHING ON TOP OF THE CABINET...',act:()=>{magPage=0;magLoad();sfxPage();go('mag')}},
  {id:'trophies',x:196,y:43,w:35,h:39,tip:'TROPHY CABINET',act:()=>go('trophies')},
  {id:'shelf',x:196,y:82,w:35,h:46,tip:'BOOKSHELF - PARTS, CARS, STATS, TIPS & STORY',act:()=>{shelfRet=false;go('shelf')}},
  {id:'paint',x:68,y:46,w:48,h:24,tip:'PAINT & BODY SHOP',act:()=>{draft=paintBase();go('paint')}},
@@ -363,8 +385,10 @@ const GSPOTS=[
  {id:'coffee',x:266,y:76,w:20,h:25,tip:'DRINK COFFEE',act:()=>{if(save.coffee){writeSave();saveNote('GAME SAVED');msgBox='Game saved. Already had my cup though, any more and my hands start shaking.';return}save.coffee=true;writeSave();saveNote('GAME SAVED');msgBox='Ahh. Wide awake now, and the game is saved. At these coffee prices that cup cost more than a set of tires.';for(let i=0;i<8;i++)setTimeout(()=>AC&&bubble(.035),i*60)}},
  {id:'phone',x:244,y:80,w:22,h:21,tip:'TELEPHONE',act:()=>{if(save.callQ&&save.callQ.length)callOpen=save.callQ[0];else msgBox='Nobody is calling right now.'}},
  {id:'sponsors',x:232,y:0,w:88,h:10,tip:'YOUR SPONSORS - SEE OR END DEALS',act:()=>{dropAsk=-1;go('sponsors')}},
- {id:'radio',x:289,y:90,w:18,h:12,get tip(){return radioOn?radioNow():'RADIO OFF - CLICK TO TUNE IN'},act:()=>{/* each click tunes to the next station; OFF is just one more stop on the dial */
-  if(!radioOn){radioOn=true;rCh=0}else if(rCh>=RCH.length-1)radioOn=false;else rCh++;rReset=true;prefSet('sisurally_radio',radioOn);sfxSel()}},
+ {id:'radio',x:289,y:90,w:18,h:12,get tip(){return fr-radBoom<600?'THE RADIO IS SMOKING...':radioOn?radioNow():'RADIO OFF - CLICK TO TUNE IN'},act:()=>{/* the radio only gets PASIRADIO: a click gives a burst of static and the next song */
+  if(fr-radBoom<600)return;radClk=radClk.filter(f=>fr-f<150);radClk.push(fr);
+  /* eight clicks in under three seconds is too much for it */if(radClk.length>=8){radClk=[];radBoom=fr;radioOn=false;prefSet('sisurally_radio',false);radioBoomSnd();return}
+  /* Pasi usually has something to say about it */rTalk=radioOn&&Math.random()<.75;radioOn=true;rCh=0;rReset=true;prefSet('sisurally_radio',true);radioStatic()}},
  {id:'quit',x:0,y:8,w:28,h:128,tip:'GARAGE DOOR - DRIVE TO THE TEST AREA',act:()=>goTestArea()}];
 const GORDER=['race','tune','shelf','paint','data','records','trophies','phone','sponsors','coffee','radio','quit'];
 let shelfRet=false,picked=false;const MC=document.createElement('canvas');MC.width=W;MC.height=H;const MIR={ok:0};
@@ -433,7 +457,7 @@ function shelfIcon(o,x,y){const c=o.c;g.fillStyle='rgba(0,0,0,.4)';g.fillRect(x+
  else{/* settings: a cog */g.fillStyle='#3a3c44';g.fillRect(x,y,12,12);g.fillStyle='#c8ccd4';g.save();g.translate(x+6,y+6);for(let i=0;i<8;i++){g.rotate(TAU/8);g.fillRect(-.9,-5,1.8,2.2)}g.beginPath();g.arc(0,0,3.4,0,TAU);g.fill();g.fillStyle='#3a3c44';g.beginPath();g.arc(0,0,1.4,0,TAU);g.fill();g.restore()}}
 const CAMN=['HELICOPTER','CHASE','COCKPIT'];
 function setOpts(){return['SOUND: '+(muted?'OFF':'ON'),'MUSIC: '+(musicOn?'ON':'OFF'),'RACE MUSIC: '+(raceMusic?'ON':'OFF'),'GARAGE RADIO: '+(radioOn?'ON':'OFF'),'CAMERA: '+CAMN[camMode],'SHOW FPS: '+(showFps?'ON':'OFF'),'BACK']}
-function setAct(i){const o=setOpts()[i]||'';if(o.startsWith('SOUND')){muted=!muted;applyMute()}else if(o.startsWith('MUSIC')){musicOn=!musicOn;prefSet('sisurally_music',musicOn)}else if(o.startsWith('RACE MUSIC')){raceMusic=!raceMusic;prefSet('sisurally_racemusic',raceMusic)}else if(o.startsWith('GARAGE RADIO')){radioOn=!radioOn;prefSet('sisurally_radio',radioOn)}else if(o.startsWith('CAMERA')){camMode=(camMode+1)%3;try{localStorage.setItem('sunrise_cam2',camMode)}catch(e){}}else if(o.startsWith('SHOW FPS')){showFps=!showFps;try{localStorage.setItem('sisurally_fps2',showFps?'1':'0')}catch(e){}}sfxSel()}
+function setAct(i){const o=setOpts()[i]||'';if(o.startsWith('SOUND')){muted=!muted;applyMute()}else if(o.startsWith('MUSIC')){musicOn=!musicOn;prefSet('sisurally_music',musicOn)}else if(o.startsWith('RACE MUSIC')){raceMusic=!raceMusic;prefSet('sisurally_racemusic2',raceMusic)}else if(o.startsWith('GARAGE RADIO')){radioOn=!radioOn;prefSet('sisurally_radio',radioOn)}else if(o.startsWith('CAMERA')){camMode=(camMode+1)%3;try{localStorage.setItem('sunrise_cam2',camMode)}catch(e){}}else if(o.startsWith('SHOW FPS')){showFps=!showFps;try{localStorage.setItem('sisurally_fps2',showFps?'1':'0')}catch(e){}}sfxSel()}
 function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls];let y=33;const kv=(k,v,x,col)=>{txt(k,x,y,PAL.lab,6);txt(v,x+138,y,col||PAL.txt,6.5,'right')};
  kv('CLASS',C.id+' - '+C.n,16,PAL.warm);kv('CASH',mk(save.money),164,PAL.warm);y+=10;
  kv('STAGES DRIVEN',''+(save.raceN||0),16);kv('CARS OWNED',''+Object.keys(save.owned).length,164);y+=10;
@@ -447,8 +471,9 @@ function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls
 function garageSpots(){hot(85,80,180,90,{drag:1,tip:'DRAG TO TURN THE CAR'});for(const sp of GSPOTS)hot(sp.x,sp.y,sp.w,sp.h,{click:()=>{if(driveIn<1)return;sfxOk();msgBox=sp.id=='coffee'?msgBox:null;sp.act()},tip:sp.tip,gid:sp.id});
  let h=hotAt(MX,MY);if(lastInput=='key'){const id=GORDER[gsel%GORDER.length];h=HOT.find(q=>q.gid==id)}
  if(!h||!h.tip)return;const pc=pulseCol();g.lineWidth=1;g.strokeStyle=pc;if(!h.drag)g.strokeRect(h.x+.5,h.y+.5,h.w-1,h.h-1);
- const tw=h.tip.length*4.3+10,tx=clamp((lastInput=='key'?h.x+h.w/2:MX)-tw/2,2,LW-tw-2),ty=clamp((lastInput=='key'?h.y:MY)-16,12,LH-14);
- g.fillStyle='rgba(6,8,14,.92)';g.fillRect(tx,ty,tw,11);g.strokeRect(tx+.5,ty+.5,tw-1,10);txt(h.tip,tx+tw/2,ty+8,'#fff0d0',7,'center',0)}
+ /* a tip can have two lines: the first, a heading, in another colour */
+ const L=h.tip.split('\n'),H=L.length*9+2,tw=Math.max(...L.map(l=>l.length))*4.3+10,tx=clamp((lastInput=='key'?h.x+h.w/2:MX)-tw/2,2,LW-tw-2),ty=clamp((lastInput=='key'?h.y:MY)-7-H,12,LH-H-3);
+ g.fillStyle='rgba(6,8,14,.92)';g.fillRect(tx,ty,tw,H);g.strokeRect(tx+.5,ty+.5,tw-1,H-1);L.forEach((l,i)=>txt(l,tx+tw/2,ty+8+i*9,L.length>1&&!i?'#80d0ff':'#fff0d0',7,'center',0))}
 /* close: a cross in the top right corner of the screen's panel (Esc does the same) */
 function backBtn(){const P=BIGP&&BIGP.f===fr?BIGP:{x:8,y:14,w:304},s=11,x=P.x+P.w-s-3,y=P.y+3,on=hot(x-2,y-2,s+4,s+4,{click:()=>SCREENS[scr].key('esc'),tip:'CLOSE'});
  g.fillStyle=on?'#8a2a24':'#3a1c22';g.fillRect(x,y,s,s);g.strokeStyle=on?pulseCol():'#7a4a50';g.lineWidth=.8;g.strokeRect(x+.5,y+.5,s-1,s-1);
@@ -624,9 +649,9 @@ const SCREENS={
     if(inf){const tx=X+Wd-15,ty=y+1.8,to=(profDel<0&&hot(tx-1,ty-1,11,11,{click:()=>{sel=n;profDel=n;delSel=1;sfxNo()}}))||(on&&profFoc==1)||profDel==n;if(to){g.fillStyle='rgba(255,90,70,.18)';g.fillRect(tx-1,ty-1,11,11)}drawTrash(tx,ty,to)}}
    {const bo=profDel<0&&hot(LW/2-14,Y+63,28,7,{click:()=>SCREENS.title.key('esc')});txt('BACK',LW/2,Y+68,bo?PAL.txt:'#8a8ab6',4.6,'center',0)}
    /* are you sure? */
-   if(profDel>=0){hot(0,0,LW,LH,{click:()=>{}});g.fillStyle='rgba(4,6,16,.55)';g.fillRect(0,0,LW,LH);const bx=66,by=84,bw=188,bh=48;g.fillStyle='#1a1020';g.fillRect(bx,by,bw,bh);g.strokeStyle='#c04030';g.lineWidth=.8;g.strokeRect(bx+.4,by+.4,bw-.8,bh-.8);
-    txt('DELETE '+slotName(profDel)+'?',LW/2,by+11,'#ff8070',7,'center',0);txt('THE WHOLE CAREER IS LOST FOR GOOD.',LW/2,by+20,'#c8cce0',5,'center',0);
-    [['DELETE',0],['CANCEL',1]].forEach(([l,i])=>{const x=LW/2-44+i*48,y=by+28,ov=hot(x,y,40,12,{click:()=>{delSel=i;SCREENS.title.key('enter')}}),on=delSel==i||ov;g.fillStyle=on?(i?'rgba(60,70,110,.95)':'rgba(170,40,30,.95)'):'rgba(10,12,26,.9)';g.fillRect(x,y,40,12);g.strokeStyle=i?'#6a70a0':'#d05040';g.lineWidth=.6;g.strokeRect(x+.3,y+.3,39.4,11.4);txt(l,x+20,y+8.5,on?'#fff':'#c8cce0',6,'center',0)})}}
+   if(profDel>=0){hot(0,0,LW,LH,{click:()=>{}});g.fillStyle='rgba(4,6,16,.55)';g.fillRect(0,0,LW,LH);const bx=66,by=82,bw=188,bh=56;g.fillStyle='#1a1020';g.fillRect(bx,by,bw,bh);g.strokeStyle='#c04030';g.lineWidth=.8;g.strokeRect(bx+.4,by+.4,bw-.8,bh-.8);
+    txt('DELETE '+slotName(profDel)+'?',LW/2,by+11,'#ff8070',7,'center',0);txt('THE WHOLE CAREER IS LOST FOR GOOD.',LW/2,by+20,'#c8cce0',5,'center',0);txt('WORLD RECORDS STAY: YOUR RECOVERY CODE BRINGS THEM BACK.',LW/2,by+28,'#8a90b0',4.4,'center',0);
+    [['DELETE',0],['CANCEL',1]].forEach(([l,i])=>{const x=LW/2-44+i*48,y=by+36,ov=hot(x,y,40,12,{click:()=>{delSel=i;SCREENS.title.key('enter')}}),on=delSel==i||ov;g.fillStyle=on?(i?'rgba(60,70,110,.95)':'rgba(170,40,30,.95)'):'rgba(10,12,26,.9)';g.fillRect(x,y,40,12);g.strokeStyle=i?'#6a70a0':'#d05040';g.lineWidth=.6;g.strokeRect(x+.3,y+.3,39.4,11.4);txt(l,x+20,y+8.5,on?'#fff':'#c8cce0',6,'center',0)})}}
   /* after the engine note, off to the garage (or the story, for a new profile); a click skips the wait */
   if(tGo)hot(0,0,LW,LH,{click:()=>{tGo=Math.max(tGo,55)}});
   if(tGo&&++tGo>55&&!fade){tGo=0;const k=SLOT;if(hasSave(k)){setSlot(k);fadeTo(()=>{save=loadSave()||newSave();go('garage')})}else fadeTo(()=>startCareer(k))}
@@ -752,6 +777,8 @@ const SCREENS={
   key(k){if(k=='up'){sel=(sel+CARS.length-1)%CARS.length;picked=true;sfxSel()}else if(k=='down'){sel=(sel+1)%CARS.length;picked=true;sfxSel()}else if(k=='esc')back(1,2);
    else if(k=='enter'){const d=CARS[sel];if(save.owned[d.id]){save.car=d.id;writeSave();sfxOk();return}
     if(d.cls>save.cls||save.money<d.price){sfxNo();return}save.money-=d.price;save.owned[d.id]=newOwn();save.car=d.id;if(save.raceN)queueCall();autoSave();sfxCash()}}},
+ mag:{draw(){drawGarage();dim();magLoad();drawMag();hot(14,26,146,164,{click:()=>SCREENS.mag.key('left')});hot(160,26,146,164,{click:()=>SCREENS.mag.key('right')});backBtn()},
+  key(k){if(k=='left')magTurn(-1);else if(k=='right')magTurn(1);else if(k=='esc'||k=='enter')go('garage',2)}},
  notebook:{draw(){drawGarage();dim();drawNotebook();hot(14,12,146,170,{click:()=>SCREENS.notebook.key('left')});hot(160,12,146,170,{click:()=>SCREENS.notebook.key('right')});backBtn()},
   key(k){if(k=='left'){nbPage=(nbPage+NOTEBOOK.length-1)%NOTEBOOK.length;sfxPage()}else if(k=='right'){nbPage=(nbPage+1)%NOTEBOOK.length;sfxPage()}else if(k=='esc'||k=='enter')back(4,2)}},
  depart:{draw(){drawGarage();hot(0,0,LW,LH,{click:()=>SCREENS.depart.key('enter')});txt('CLICK OR ENTER: SKIP',LW-4,LH-4,PAL.lab,5,'right')},key(k){if((k=='enter'||k=='esc')&&leaveFn){driveIn=.03}}},
@@ -889,9 +916,9 @@ let crownT=0,crownPrev=false,crownRet='garage',CONF=[],finnKey='',finnP=null;
 function finnParts(){if(!garageParts)return null;if(finnKey!==garageKey){finnKey=garageKey;const gy=c=>{if(!Array.isArray(c))return c;const l=c[0]*.3+c[1]*.59+c[2]*.11;return[l,l,l]},
   fc=o=>{if(!o||typeof o!='object'||Array.isArray(o))return o;const r={};for(const k in o)r[k]=gy(o[k]);return r};
   finnP=garageParts.map(p=>{if(Array.isArray(p)){const q=p.slice();q[6]=gy(q[6]);q[7]=fc(q[7]);return q}return Object.assign({},p,{c:gy(p.c)})})}return finnP}
-let fanBus=null;
+let fanBus=null,fanUntil=0;/* the music pauses while a fanfare plays */
 function sfxFanfare(){if(!AC)return;if(!fanBus){fanBus=AC.createBiquadFilter();fanBus.type='lowpass';fanBus.frequency.value=2800;const o=AC.createGain();o.gain.value=.9;fanBus.connect(o);o.connect(master)}
- const t0=AC.currentTime+.05,br=(m,s,d,v)=>{for(const dt of[-8,8])nt(mF(m),t0+s,d,v||.034,'sawtooth',fanBus,.025,dt)},bs=(m,s,d)=>nt(mF(m),t0+s,d,.11,'triangle',master,.01),tim=(s,v)=>{kick(t0+s,v,master);nzb(t0+s,.18,v*.12,'lowpass',300,master)};
+ const t0=AC.currentTime+.05;fanUntil=t0+4.7;const br=(m,s,d,v)=>{for(const dt of[-8,8])nt(mF(m),t0+s,d,v||.034,'sawtooth',fanBus,.025,dt)},bs=(m,s,d)=>nt(mF(m),t0+s,d,.11,'triangle',master,.01),tim=(s,v)=>{kick(t0+s,v,master);nzb(t0+s,.18,v*.12,'lowpass',300,master)};
  /* ta-ta-ta TAAA, a rising call, a held dominant, a timpani roll and the big C major landing with a crash */
  br(67,0,.11);br(67,.13,.11);br(67,.26,.11);br(72,.4,.5);bs(48,.4,.5);tim(.4,.6);
  br(76,.95,.21);bs(45,.95,.42);br(74,1.18,.21);br(72,1.41,.19);bs(41,1.41,.42);br(76,1.62,.2);
@@ -967,6 +994,117 @@ function drawCrown(){if(++crownT<=RECAP_L){drawRecap(crownT);return}const t=crow
  hot(0,0,LW,LH,{click:()=>SCREENS.crown.key('enter')})}
 
 /* ---------- notebook ---------- */
+/* ---------- HOT STUFF: a computer magazine on top of the trophy cabinet that takes the game apart ---------- */
+let magPage=0;const MAG={files:null},MAG_N=5;
+/* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
+const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',356,52579],['world.js',680,93514],['physics.js',361,43313],['screens.js',1364,199590],['online.js',143,17601],['main.js',643,85629],['favicon.svg',24,1171]];
+function magLoad(){if(!MAG.files)MAG.files=MAG_FILES.map(([n,l,b])=>({n,l,b}));if(typeof lbStats=='function')lbStats()}
+const kb=b=>(b/1024).toFixed(0)+' KB',INKM='#24242c',GREYM='#6a6458',REDM='#c01810';
+/* an open magazine: two printed pages side by side, the fold down the middle, the other pages' edges at the sides */
+function magSpread(){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(16,190,292,3);g.fillRect(306,15,3,176);g.fillStyle='#e4ddca';g.fillRect(12,13,2,177);g.fillRect(306,13,2,177);
+ g.fillStyle='#f5f1e6';g.fillRect(14,12,292,178);g.fillStyle='rgba(60,40,10,.05)';for(let i=0;i<260;i++)g.fillRect(14+(i*97)%292,12+(i*61)%178,1,1);
+ /* the fold: the paper curves down into the binding */const gr=g.createLinearGradient(142,0,178,0);gr.addColorStop(0,'rgba(60,40,10,0)');gr.addColorStop(.42,'rgba(60,40,10,.1)');gr.addColorStop(.5,'rgba(30,20,5,.34)');gr.addColorStop(.58,'rgba(60,40,10,.1)');gr.addColorStop(1,'rgba(60,40,10,0)');
+ g.fillStyle=gr;g.fillRect(142,12,36,178);g.fillStyle='rgba(30,20,5,.4)';g.fillRect(159.7,12,.6,178)}
+/* a spread's running heads and page numbers, and the headline on the left-hand page */
+function magTop(sec,head,by,n){txt('HOT STUFF  12/96',24,20,REDM,5,'left',0);const w=sec.length*3+8;g.fillStyle=REDM;g.fillRect(286-w,14,w,8);txt(sec,282,20.5,'#fff',5,'right',0);
+ g.fillStyle=INKM;g.fillRect(24,24,126,.6);g.fillRect(172,24,126,.6);txt(head,24,36,INKM,9,'left',0);txt(by,24,43,GREYM,4.6,'left',0);g.fillStyle=REDM;g.fillRect(24,46,36,1.2);
+ g.fillStyle=INKM;g.fillRect(24,180,126,.4);g.fillRect(172,180,126,.4);txt(''+n,24,186.5,INKM,5,'left',0);txt(''+(n+1),298,186.5,INKM,5,'right',0);txt('HOT STUFF',150,186.5,GREYM,4.2,'right',0);txt('THE COMPUTER MAGAZINE',172,186.5,GREYM,4.2,'left',0)}
+/* body text with a big red first letter */
+function magDrop(s,x,y,w){txt(s[0],x,y+8,REDM,13,'left',0);return para(s.slice(1),x+10,y,w-10,INKM,5.4,4.6)}
+function magSub(t,x,y){txt(t,x,y,REDM,6.2,'left',0)}
+function magCap(t,x,y,w){return para(t,x,y,w,GREYM,5,4.2)}
+/* a small advert in a box */
+function magAd(x,y,w,h,L,col){g.fillStyle=col||'#fff6d0';g.fillRect(x,y,w,h);g.strokeStyle=INKM;g.lineWidth=.6;g.setLineDash([2,1.5]);g.strokeRect(x+.3,y+.3,w-.6,h-.6);g.setLineDash([]);
+ L.forEach(([t,sz,c],i)=>txt(t,x+w/2,y+8+L.slice(0,i).reduce((a,q)=>a+q[1]+2.5,0),c||INKM,sz,'center',0));txt('ADVERTISEMENT',x+w-2,y+h-2,GREYM,3.6,'right',0)}
+function box(x,y,w,h,t,col){g.fillStyle=col||'#ffe9a0';g.fillRect(x,y,w,h);g.strokeStyle=INKM;g.lineWidth=.8;g.strokeRect(x+.4,y+.4,w-.8,h-.8);const L=t.split('|');L.forEach((s,i)=>txt(s,x+w/2,y+h/2+2.2+(i-(L.length-1)/2)*6.4,INKM,5.2,'center',0))}
+function arrow(x0,y0,x1,y1,col){g.strokeStyle=col||REDM;g.fillStyle=col||REDM;g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();const a=Math.atan2(y1-y0,x1-x0);g.beginPath();g.moveTo(x1,y1);g.lineTo(x1-4*Math.cos(a-.45),y1-4*Math.sin(a-.45));g.lineTo(x1-4*Math.cos(a+.45),y1-4*Math.sin(a+.45));g.closePath();g.fill()}
+function axesM(x,y,w,h){g.strokeStyle='#5a5a64';g.lineWidth=.6;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+h);g.lineTo(x+w,y+h);g.stroke()}
+/* a 3.5" and a 5.25" floppy disk */
+function floppy35(x,y,s){g.fillStyle='#2a2a34';g.fillRect(x,y,s,s);g.fillStyle='#b8bcc8';g.fillRect(x+s*.25,y,s*.5,s*.32);g.fillStyle='#2a2a34';g.fillRect(x+s*.52,y+s*.05,s*.12,s*.22);g.fillStyle='#f4f0e0';g.fillRect(x+s*.15,y+s*.45,s*.7,s*.5);g.fillStyle=REDM;g.fillRect(x+s*.15,y+s*.45,s*.7,s*.1)}
+function floppy525(x,y,s){g.fillStyle='#18181e';g.fillRect(x,y,s,s);g.fillStyle='#f4f0e0';g.beginPath();g.arc(x+s/2,y+s/2,s*.16,0,TAU);g.fill();g.fillStyle='#18181e';g.beginPath();g.arc(x+s/2,y+s/2,s*.08,0,TAU);g.fill();g.fillStyle='#6a6a70';g.fillRect(x+s*.44,y+s*.66,s*.12,s*.3);g.fillStyle='#f4f0e0';g.fillRect(x+s*.1,y+s*.06,s*.5,s*.16)}
+/* the front cover, a single page */
+function magCover(){const X=86,W=148;g.fillStyle='rgba(0,0,0,.3)';g.fillRect(X+2,190,W,3);g.fillRect(X+W,14,3,177);
+ const gr=g.createLinearGradient(0,12,0,190);gr.addColorStop(0,'#d83020');gr.addColorStop(1,'#701008');g.fillStyle=gr;g.fillRect(X,12,W,178);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(X,12,2,178);
+ txt('ISSUE 12 / DEC 1996 - 29 MK',X+6,20,'#ffe0a0',4.6,'left',0);
+ txt('HOT STUFF',161,44,'#400800',22,'center',0);txt('HOT STUFF',160,43,'#ffd020',22,'center',0);txt('THE COMPUTER MAGAZINE FOR THE REST OF US',160,51,'#ffe0a0',3.9,'center',0);
+ /* the cover car: the one in the garage */try{const d=curDef(),P=carParts(d,curOwn().look,{});g.save();g.translate(164,112);drawShowCar(0,0,104,.55,P,1,0,0,0,null,0);g.restore()}catch(e){}
+ g.save();g.translate(X+6,60);g.rotate(-.08);g.fillStyle='#ffd020';g.fillRect(0,0,66,26);txt('EXCLUSIVE!',33,9,REDM,6,'center',0);txt('SISU RALLY',33,17,INKM,6,'center',0);txt('TAKEN APART',33,24,INKM,5,'center',0);g.restore();
+ /* a starburst */g.fillStyle='#ffe040';g.beginPath();for(let i=0;i<24;i++){const r=i%2?13:18,a=i/24*TAU+.1;g.lineTo(212+Math.cos(a)*r,74+Math.sin(a)*r)}g.closePath();g.fill();txt('FITS ON',212,73,REDM,4.6,'center',0);txt('A FLOPPY?',212,79,REDM,4.6,'center',0);
+ for(const[i,t]of['HOW BIG IS IT? WE COUNTED!','HOW 3D WORKS ON 320 X 200','EVERY NOTE MADE AS YOU PLAY','3 TRICKS FOR MORE FPS'].entries())txt('> '+t,X+6,146+i*7.5,'#fff',4.6,'left',0);
+ /* the barcode */g.fillStyle='#fff';g.fillRect(X+W-30,168,24,17);g.fillStyle='#000';for(let i=0;i<20;i++)if((i*7)%5<3)g.fillRect(X+W-28+i,170,(i%3?.6:1.2),10);txt('6 418 1996',X+W-18,183.5,'#000',3,'center',0)}
+/* pages 2-3: how big the game is, and who plays it */
+function magNumbers(){magSpread();magTop('BY THE NUMBERS','HOW BIG IS SISU RALLY?','WE TOOK A RULER TO IT. BY TIMO TEKNO',2);const F=MAG.files||[],st=typeof lbStats=='function'?lbStats():null,L=F.reduce((a,f)=>a+f.l,0),Bt=F.reduce((a,f)=>a+f.b,0),fl=1474560,le=368640;
+ magDrop('THE WHOLE GAME LOADS IN ONE GO: ROADS, CARS, WEATHER AND ALL THE MUSIC. SO HOW MUCH IS THERE?',24,54,126);
+ /* two big numbers */for(const[i,[v,l]]of[[bigN(L),'LINES OF CODE'],[kb(Bt),'THE WHOLE GAME']].entries()){const x=24+i*66;g.fillStyle='#fff';g.fillRect(x,76,60,28);g.strokeStyle=INKM;g.lineWidth=.6;g.strokeRect(x+.3,76.3,59.4,27.4);txt(v,x+30,92,REDM,11,'center',0);txt(l,x+30,100,GREYM,4.4,'center',0)}
+ /* the disks */floppy35(24,112,20);txt('3.5" FLOPPY, 1.44 MB',50,119,INKM,5.2,'left',0);txt(Bt<=fl?'FITS ON ONE! '+Math.round(Bt/fl*100)+'% FULL':Math.ceil(Bt/fl)+' DISKS',50,126,Bt<=fl?'#2a8a3a':REDM,5.2,'left',0);
+ const n5=Math.ceil(Bt/le);for(let i=0;i<Math.min(n5,4);i++)floppy525(24+i*6,138+i*2,18);txt('5.25" FLOPPY, 360 KB',58,145,INKM,5.2,'left',0);txt(n5+(n5==1?' DISK':' DISKS'),58,152,REDM,5.2,'left',0);
+ txt('28.8K MODEM: '+Math.ceil(Bt*10/28800/60)+' MIN TO DOWNLOAD',24,168,INKM,4.8,'left',0);txt('C-CASSETTE: '+Math.ceil(Bt*10/1200/60)+' MIN TO LOAD',24,175,INKM,4.8,'left',0);
+ /* the right-hand page: the drivers */g.fillStyle='#e8e0cc';g.fillRect(172,32,126,64);magSub('THE DRIVERS',176,40);let y=50;
+ const row=(k,v,c)=>{txt(k,176,y,GREYM,5,'left',0);txt(v,294,y,c||INKM,6,'right',0);y+=10};
+ if(st){row('PLAYERS EVER',bigN(st.players));row('MOST ONLINE AT ONCE',bigN(Math.max(st.peak||0,st.online)));row('ONLINE RIGHT NOW',bigN(Math.max(1,st.online)),'#2a8a3a');row('RUNS DRIVEN',bigN(st.runs))}
+ else row(LB.off?'THE LEADERBOARD IS OFFLINE':'ASKING THE SERVER...','');
+ /* a pull quote */txt('"',174,118,REDM,16,'left',0);para('FASTER THAN A 486 HAS ANY RIGHT TO BE.',186,110,108,REDM,6.6,6.2);
+ magAd(172,140,126,36,[["KAAPPINEN'S AUTOPARTS",6,REDM],['WINTER TYRES FROM 199 MK!',5],['CALL 9-876 543 - OPEN SATURDAYS',4.4,GREYM]])}
+/* pages 4-5: how a picture gets onto the screen */
+function magFrame(){magSpread();magTop('HOW IT WORKS','HOW A FRAME IS DRAWN','60 TIMES A SECOND. BY PIRKKO PIKSELI',4);
+ const S=[['WORLD','#cfe6c0'],['CAMERA','#ffe9a0'],['SORT','#ffd0b0'],['PAINT','#c8d8ff'],['HUD','#e8c8f0']];
+ S.forEach(([t,c],i)=>{const x=24+(i%3)*45,y=54+(i/3|0)*20;box(x,y,36,14,t,c);if(i%3<2&&i<4)arrow(x+36,y+7,x+44,y+7)});arrow(114,68,72,74);
+ /* perspective: an eye, a screen and a tree; far things come out small */
+ magSub('PERSPECTIVE',24,104);const ex=30,ey=140;g.fillStyle=INKM;g.beginPath();g.ellipse(ex,ey,5,3,0,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(ex+1.5,ey,1.3,0,TAU);g.fill();
+ g.strokeStyle='#2a6ab0';g.lineWidth=1.4;g.beginPath();g.moveTo(60,110);g.lineTo(60,146);g.stroke();txt('SCREEN',60,108,'#2a6ab0',4.4,'center',0);
+ const tree=(x,h)=>{g.fillStyle='#6a4a2a';g.fillRect(x-1,ey-2,2,6);g.fillStyle='#2a7a3a';g.beginPath();g.moveTo(x,ey-h);g.lineTo(x-h*.35,ey);g.lineTo(x+h*.35,ey);g.closePath();g.fill()};
+ tree(92,24);tree(136,24);g.strokeStyle='rgba(192,24,16,.6)';g.lineWidth=.6;g.setLineDash([2,2]);for(const x of[92,136]){g.beginPath();g.moveTo(ex+4,ey);g.lineTo(x,ey-24);g.stroke()}g.setLineDash([]);
+ const s1=(60-ex)/(92-ex)*24,s2=(60-ex)/(136-ex)*24;g.fillStyle=REDM;g.fillRect(58,ey-s1,4,s1);g.fillStyle='#e08020';g.fillRect(62,ey-s2,4,s2);
+ magCap('PICTURE 1. TWO TREES OF THE SAME SIZE. THE FAR ONE COMES OUT SMALLER: SIZE X FOCUS / DISTANCE.',24,156,126);
+ /* the right-hand page: the painter's algorithm */
+ magSub("THE PAINTER'S TRICK",172,36);
+ const P=[['#9ab0d0','1. SKY AND HILLS',174,42,122,28],['#6a9a5a','2. FAR FIELD',184,60,102,22],['#c8a060','3. ROAD',200,74,70,22],['#d83020','4. YOUR CAR',216,88,38,12]];
+ P.forEach(([c,t,x,y,w,h])=>{g.fillStyle=c;g.fillRect(x,y,w,h);g.strokeStyle=INKM;g.lineWidth=.5;g.strokeRect(x+.25,y+.25,w-.5,h-.5);txt(t,x+2,y+6,'#1a1a20',4.4,'left',0)});
+ magCap('PICTURE 2. FAR THINGS ARE PAINTED FIRST AND NEAR ONES ON TOP OF THEM, SO NO Z-BUFFER IS NEEDED.',172,110,126);
+ magAd(172,140,126,36,[['PIKSELI COMPUTERS',6,'#2a4ab0'],['486 DX2 66 MHZ - 8 MB RAM',5],['NOW WITH A CD-ROM DRIVE!',4.4,GREYM]],'#e8f0ff')}
+/* pages 6-7: the physics and the radio */
+function magGuts(){magSpread();magTop('UNDER THE BONNET','WHY YOUR CAR SLIDES','AND A RADIO WITH NO RECORDS. BY VEIKKO VOIMA',6);
+ /* the grip circle: a tyre can brake, accelerate or corner, but the total stays inside the circle */
+ magSub('THE GRIP CIRCLE',24,56);const cx=60,cy=96;g.strokeStyle=INKM;g.lineWidth=1;g.beginPath();g.arc(cx,cy,24,0,TAU);g.stroke();g.strokeStyle='#c8c0b0';g.lineWidth=.5;g.beginPath();g.moveTo(cx-28,cy);g.lineTo(cx+28,cy);g.moveTo(cx,cy-28);g.lineTo(cx,cy+28);g.stroke();
+ arrow(cx,cy,cx+Math.cos(-.9)*22,cy+Math.sin(-.9)*22);txt('GAS',cx,cy-30,GREYM,4.4,'center',0);txt('BRAKE',cx,cy+34,GREYM,4.4,'center',0);txt('TURN',cx+30,cy+1.5,GREYM,4.4,'left',0);
+ magCap('BRAKE HARD AND THERE IS NO GRIP LEFT FOR TURNING. THAT IS WHY YOU SLIDE STRAIGHT ON.',24,142,126);
+ /* the right-hand page: a car from above with the forces on it */
+ magSub('FORCES ON THE CAR',172,36);g.save();g.translate(206,70);g.rotate(-.35);g.fillStyle='#2a6ab0';g.fillRect(-10,-20,20,40);g.fillStyle='#9ac0ff';g.fillRect(-7,-12,14,7);g.fillStyle='#101018';for(const[x,y]of[[-12,-14],[10,-14],[-12,9],[10,9]])g.fillRect(x,y,3,7);
+ arrow(-11,-10,-26,-10,REDM);arrow(-11,13,-24,13,REDM);arrow(0,-22,0,-36,'#2a8a3a');g.restore();txt('TYRES PUSH',172,98,REDM,4.4,'left',0);txt('ENGINE',214,44,'#2a8a3a',4.4,'left',0);
+ magCap('THE TYRES HOLD THE CAR IN THE CORNER. ASK TOO MUCH AND THEY LET GO.',236,60,62);
+ /* the radio: made by the computer as you play */
+ g.fillStyle='#e8e0cc';g.fillRect(172,106,126,70);magSub('NO MP3S!',176,114);
+ /* a little keyboard */for(let i=0;i<8;i++){g.fillStyle='#fff';g.fillRect(238+i*7,108,6.4,14)}g.fillStyle=INKM;for(const i of[0,1,3,4,5])g.fillRect(242.5+i*7,108,3.8,8);
+ para('ALL '+PD.length+' SONGS ON PASIRADIO ARE PLAYED NOTE BY NOTE AS YOU LISTEN: OSCILLATORS, FILTERS AND NOISE. NOT ONE SOUND FILE - EVEN PASI THE HOST IS A SYNTH. THE TUNES ARE OLD ENOUGH TO BE FREE: BACH, MOZART, GRIEG AND FRIENDS.',176,128,118,INKM,5.2,4.4);
+ /* little waveform */g.strokeStyle='#2a6ab0';g.lineWidth=.8;g.beginPath();for(let i=0;i<60;i++){const x=236+i,y=168+Math.sin(i*.5)*4*Math.sin(i*.06);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+/* pages 8-9: how the game keeps its frame rate */
+function magFast(){magSpread();magTop('TIPS','HOW IT STAYS FAST','3 TRICKS FOR MORE FPS. BY TIMO TEKNO',8);
+ /* level of detail: small squares near the car, 2x2 blocks far away */
+ magSub('1. BIG BLOCKS FAR AWAY',24,56);
+ for(let r=0;r<6;r++){const near=r>=3,y=60+r*8,sz=near?4:8;for(let c=0;c<(near?28:14);c++){g.fillStyle=(r+c)%2?'#7aa86a':'#5a8a4a';g.fillRect(24+c*sz,y,sz,near?4:8);if(near){g.fillStyle=(r+c+1)%2?'#7aa86a':'#5a8a4a';g.fillRect(24+c*sz,y+4,sz,4)}}}
+ g.fillStyle='#d83020';g.fillRect(76,102,8,6);magCap('FAR GROUND IS DRAWN IN BLOCKS FOUR TIMES BIGGER: A QUARTER OF THE WORK WHERE IT IS SMALL ON THE SCREEN ANYWAY.',24,116,126);
+ /* the automatic detail: frame rate and detail on one chart */
+ txt('PICTURE 2. FRAME RATE AND DETAIL',24,140,GREYM,4.4,'left',0);axesM(24,144,100,30);
+ g.lineWidth=1;g.strokeStyle='#2a6ab0';g.beginPath();for(let i=0;i<=50;i++){const x=24+i*2,f=i<16?60:i<22?60-(i-16)*5:i<34?30+(i-22)*2.5:60,y=174-f*.45;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ g.strokeStyle=REDM;g.beginPath();for(let i=0;i<=50;i++){const x=24+i*2,d=i<18?1:i<26?1-(i-18)*.06:i<40?.52+(i-26)*.034:1,y=174-d*27;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ txt('FPS',128,152,'#2a6ab0',4.4,'left',0);txt('DETAIL',128,160,REDM,4.4,'left',0);
+ /* the right-hand page */
+ magSub('2. AUTOMATIC DETAIL',172,36);para('WHEN THE FRAME RATE DROPS, THE GAME QUIETLY PULLS THE DETAIL IN, AND LETS IT OUT AGAIN WHEN THERE IS TIME TO SPARE. YOU KEEP DRIVING SMOOTHLY.',172,43,126,INKM,5.4,4.6);
+ magSub('3. FEW PIXELS',172,80);g.strokeStyle=INKM;g.lineWidth=.6;g.strokeRect(172.3,84.3,64,36);g.fillStyle=REDM;g.fillRect(172,109,11,11);txt('320X200',177.5,116,'#fff',2.6,'center',0);txt('FULL HD',204,100,GREYM,4.4,'center',0);
+ para('320 X 200 IS 64 000 PIXELS. FULL HD HAS 32 TIMES MORE TO PAINT, EVERY FRAME.',242,88,56,INKM,5.2,4.4);
+ magAd(172,140,126,36,[['ROUTA WINTER TYRES',6,'#2a4ab0'],['GRIP WHEN IT MATTERS.',5],['AT ALL GOOD GARAGES',4.4,GREYM]],'#e8f0ff')}
+/* the magazine on top of the trophy cabinet: only its red edge and a dog-eared corner show */
+/* the radio blowing up: a flash, sparks, soot and smoke that rises for ten seconds */
+let radBoom=-9999,radClk=[];
+function drawRadioBoom(){const a=fr-radBoom;if(a>600)return;const x=298,y=96;
+ g.fillStyle='rgba(16,12,10,'+(.6*(1-a/600)).toFixed(3)+')';g.fillRect(289,90,18,12);
+ if(a<14){const k=1-a/14;g.fillStyle='rgba(255,200,90,'+k.toFixed(3)+')';g.beginPath();g.arc(x,y,4+a*1.6,0,TAU);g.fill();g.fillStyle='rgba(255,255,220,'+k.toFixed(3)+')';g.beginPath();g.arc(x,y,2+a*.6,0,TAU);g.fill()}
+ if(a<50){const R=rng(radBoom|0);for(let i=0;i<16;i++){const an=-Math.PI*R(),sp=.8+R()*1.6,px=x+Math.cos(an)*sp*a,py=y+Math.sin(an)*sp*a+.02*a*a;g.fillStyle=i%3?'#ffd060':'#ff7030';g.fillRect(px,py,.9,.9)}}
+ for(let i=0;i<7;i++){const ph=(a*.5+i*13)%90,al=(1-ph/90)*Math.min(1,(600-a)/120)*.5;if(al<=0)continue;g.fillStyle='rgba(70,70,76,'+al.toFixed(3)+')';g.beginPath();g.arc(x-3+i%3*3+Math.sin(ph*.1+i)*2,y-4-ph*.6,2+ph*.07,0,TAU);g.fill()}}
+function drawMagTop(){g.fillStyle='#8a1208';g.fillRect(203,42.2,17,1.9);g.fillStyle='#d83020';g.fillRect(203,41.6,17,1);g.fillStyle='#ffd020';g.fillRect(205,41.6,5,.7);g.fillStyle='#f4f0e0';g.fillRect(203.5,43.4,15.5,.5);g.fillStyle='#d83020';g.beginPath();g.moveTo(219,41.6);g.lineTo(221.5,43.6);g.lineTo(219,44.1);g.closePath();g.fill()}
+function drawMag(){[magCover,magNumbers,magFrame,magGuts,magFast][magPage]();BIGP=magPage?{f:fr,x:14,y:12,w:292,h:178}:{f:fr,x:86,y:12,w:148,h:178}}
+/* turning pages: the magazine does not wrap round from the back cover to the front */
+function magTurn(d){const p=Math.max(0,Math.min(MAG_N-1,magPage+d));if(p!=magPage){magPage=p;sfxPage()}}
 function paperBg(){g.fillStyle='#d9d1b9';g.fillRect(14,12,292,178);g.fillStyle='#c6bda3';for(let y=32;y<188;y+=9)g.fillRect(14,y,292,.6);g.fillStyle='#c07060';g.fillRect(34,12,.8,178);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(306,14,3,178);g.fillRect(16,190,292,3)}
 const INK='#2a2a34',INK2='#5a5a64',RED='#a04030';
 function ntxt(s,x,y,col,sz,al){txt(s,x,y,col||INK,sz||7,al,0)}
@@ -1208,7 +1346,6 @@ function hud(){const R=RS,p=R.player,cp=camMode==2&&R.phase!='done';if(cp)cockpi
   if(S_.dm!=null){txt('REF',x0+4,yy,PAL.lab,5.5);txt(sg(S_.dm),x0+88,yy,S_.dm<0?PAL.grn:PAL.red,6.5,'right')}}
  if(R.msgT>0&&R.phase!='done'){txt(R.msg,LW/2,36,'#eef2f8',9,'center');if(R.msg2)txt(R.msg2,LW/2,48,PAL.warm,8,'center')}
  /* a world record lap on the test area */if(R.wrT>0){R.wrT--;drawWRBanner(LW/2,64,300-R.wrT)}
- if(R.test&&R.time<8&&R.msgT<=0)txt('DRIVE INTO THE GARAGE TO LEAVE',LW/2,62,'#c8cce8',6,'center')
  if(R.phase!='done'&&p.fin==null&&p.wrong>60&&(fr>>4)&1)txt('WRONG WAY',LW/2,70,PAL.red,10,'center');
  if(R.phase=='done'){finishPanel(R,p);hot(0,0,LW,LH,{click:skipFinish})}}
 /* the finish line show can be cut short */

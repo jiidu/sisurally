@@ -2,7 +2,7 @@
 /* World: terrain build, car models, software polygon renderer. */
 const FOC=248,LDIR=nrm([-.62,.52,-.46]),SHV=[-LDIR[0]/LDIR[1],-LDIR[2]/LDIR[1]],SHADOW='rgba(40,52,96,.3)';
 /* where the garage stands on the test area: drive into it to leave */
-let GARAGE_XZ=null;
+let GARAGE_XZ=null,GAR_K=48;
 let HOLE=new Uint8Array(1),ASPH=new Uint8Array(PN),TUN=new Uint8Array(PN),TUNS=[],HIDECAR=null,FOGOV=null,LAMPI=0;
 function startLights(){if(typeof RS=='undefined'||!RS||RS.test)return[0,0];if(RS.phase=='count')return[Math.min(3,Math.floor(RS.t/60)+1),0];return RS.time<2.5?[0,1]:[0,0]}
 let T,TI=0,hm,qs,qBase,qDay,trees,tgrid,poles,PX,PZ,TX,TZ,KV,pathLen,archParts,SEGL,CURV;const KV2=new Float32Array(PN);
@@ -88,7 +88,7 @@ function build(ti){TI=ti;T=TRACKS[ti];GARAGE_XZ=null;const R=rng(T.seed);OPEN=T.
    {let np=T.city?2:0;for(let n=0;n<60&&np<2;n++){const k0=SIDX+20+((RP()*(FIDX-SIDX-200))|0),side=RP()<.5?-1:1;let px=null,pz=0;
      for(let j=0;j<=150;j+=10){const k=pi(k0+j),x=PX[k]-TZ[k]*side*7.5,z=PZ[k]+TX[k]*side*7.5;if((T.lake&&lakeD(x,z)<1.12)||!far(x,z,6.5)){px=null;continue}clearT(x,z,1);addP({x,z,k:25,x2:px,z2:pz,y2:px==null?0:hAt(px,pz),s:1,r:.3});px=x;pz=z}np++}}
    /* street stage: armco both sides, a row of houses behind, street lamps */
-   if(T.garageAt){/* just past the finish line, ahead of the car at the start */const k0=12,dx=PX[k0]-C0,dz=PZ[k0]-C0,l=Math.hypot(dx,dz)||1,x=PX[k0]+dx/l*6.5,z=PZ[k0]+dz/l*6.5;GARAGE_XZ={x,z};clearT(x,z,2.4);
+   if(T.garageAt){/* well past the finish line, ahead of the car at the start, so a fast lap has room to stop */const k0=GAR_K,dx=PX[k0]-C0,dz=PZ[k0]-C0,l=Math.hypot(dx,dz)||1,x=PX[k0]+dx/l*6.5,z=PZ[k0]+dz/l*6.5;GARAGE_XZ={x,z};clearT(x,z,2.4);
     /* a low wooden garage with its door to the road, and a driveway from the road up to the door */
     const rot=Math.atan2(TZ[k0],TX[k0]),co=Math.cos(rot),si=Math.sin(rot),fs=(dx/l*si-dz/l*co)>0?1:-1,GD=1.3,fx=x-si*fs*GD,fz=z+co*fs*GD;
     addP({x,z,k:29,rot,fs,s:1,r:1.9,seed:7});
@@ -109,7 +109,7 @@ function build(ti){TI=ti;T=TRACKS[ti];GARAGE_XZ=null;const R=rng(T.seed);OPEN=T.
     else{const L=2.2,x=PX[k]+nx*L,z=PZ[k]+nz*L,rot=Math.atan2(TZ[k],TX[k])-side*(1.15+HR()*.25),co=Math.cos(rot),si=Math.sin(rot);
      addP({x,z,k:8,rot,s:.95,r:.4,snow:!T.summer});for(const e of[-1.2,-.6,0,.6,1.2])addP({x:x+co*e,z:z+si*e,k:9,s:1,r:.38});HAZ.push({k,side,t:'log'})}}}}
  MMAP={pts:[],x0:1e9,x1:-1e9,z0:1e9,z1:-1e9};for(let k=0;k<PN;k+=6){MMAP.pts.push([PX[k],PZ[k]]);MMAP.x0=Math.min(MMAP.x0,PX[k]);MMAP.x1=Math.max(MMAP.x1,PX[k]);MMAP.z0=Math.min(MMAP.z0,PZ[k]);MMAP.z1=Math.max(MMAP.z1,PZ[k])}
- poles=[];if(!T.city)for(let k=4;k<PN;k+=9)if(!TUN[k])for(const sd of[-1,1]){const x=PX[k]-TZ[k]*sd*2.9,z=PZ[k]+TX[k]*sd*2.9;poles.push({x,z,y:hAt(x,z)})}
+ poles=[];if(!T.city)for(let k=4;k<PN;k+=24)if(!TUN[k])for(const sd of[-1,1]){const x=PX[k]-TZ[k]*sd*2.9,z=PZ[k]+TX[k]*sd*2.9;poles.push({x,z,y:hAt(x,z)})}
  const dark=[40,44,52];archParts=[[-.08,.08,3.05,3.2,-.5,2.6,dark],[-.08,.08,-3.2,-3.05,-.5,2.6,dark],[-.1,.1,3.04,3.21,2.6,2.75,[255,214,150],0,1],[-.1,.1,-3.21,-3.04,2.6,2.75,[255,214,150],0,1]];
  for(let s=0;s<10;s++){const b0=-3.05+s*.61;archParts.push([-.04,.04,b0,b0+.61,2.05,2.5,s%2?[214,220,230]:[28,32,40]])}
  archParts.push([-.1,.1,-.48,.48,2.5,2.9,[20,20,24]]);LAMPI=archParts.length;for(const cb of[-.3,0,.3])archParts.push([-.13,.13,cb-.09,cb+.09,2.6,2.8,[50,50,54],0,0]);

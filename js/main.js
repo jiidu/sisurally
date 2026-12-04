@@ -2,10 +2,10 @@
 /* Main loop, input, audio, fades. */
 const K={};
 const prefGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v=='1'}catch(e){return d}},prefSet=(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch(e){}};
-let MX=-1,MY=-1,HOT=[],mDrag=false,mLastX=0,lastInput='key',radioOn=prefGet('sisurally_radio',true),musicOn=prefGet('sisurally_music',true),raceMusic=prefGet('sisurally_racemusic',true);
+let MX=-1,MY=-1,HOT=[],mDrag=false,mLastX=0,lastInput='key',radioOn=prefGet('sisurally_radio',true),musicOn=prefGet('sisurally_music',true),raceMusic=prefGet('sisurally_racemusic2',false);
 function hot(x,y,w,h,o){o=o||{};o.x=x;o.y=y;o.w=w;o.h=h;HOT.push(o);return MX>=x&&MX<=x+w&&MY>=y&&MY<=y+h}
 function hotAt(x,y){for(let i=HOT.length-1;i>=0;i--){const h=HOT[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)return h}return null}
-let echoIn=null,tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,rockG,rockDist,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
+let echoIn=null,tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
 function initAudio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});return}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.7;master.connect(AC.destination);
  engF=AC.createBiquadFilter();engF.type='lowpass';engF.frequency.value=560;engF.Q.value=2.5;engG=AC.createGain();engG.gain.value=0;engF.connect(engG);engG.connect(master);
  /* tunnel echo: a short slap-back with feedback, fed by the engine and the tyres */
@@ -22,8 +22,7 @@ function initAudio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});r
  musG=AC.createGain();musG.gain.value=0;const mf=AC.createBiquadFilter();mf.type='lowpass';mf.frequency.value=1500;musG.connect(mf);mf.connect(master);noiseBuf=buf;
  radG=AC.createGain();radG.gain.value=0;const rh=AC.createBiquadFilter();rh.type='highpass';rh.frequency.value=320;const rl=AC.createBiquadFilter();rl.type='lowpass';rl.frequency.value=2700;radG.connect(rh);rh.connect(rl);rl.connect(master);radIn=rh;
  const hs=AC.createBufferSource();hs.buffer=buf;hs.loop=true;const hb=AC.createBiquadFilter();hb.type='highpass';hb.frequency.value=3200;radHiss=AC.createGain();radHiss.gain.value=0;hs.connect(hb);hb.connect(radHiss);radHiss.connect(master);hs.start();
- rockG=AC.createGain();rockG.gain.value=0;rockG.connect(rh);/* rock only plays on the garage radio now */
- rockDist=AC.createWaveShaper();const cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*6)}rockDist.curve=cv;const gl=AC.createBiquadFilter();gl.type='lowpass';gl.frequency.value=2100;const gg=AC.createGain();gg.gain.value=.35;rockDist.connect(gl);gl.connect(gg);gg.connect(rockG)}catch(e){AC=null}}
+ }catch(e){AC=null}}
 /* calm generative music: slow Am7 - Fmaj7 - Cmaj7 - G pads with a sparse pentatonic melody */
 const CHORDS=[[220,261.6,329.6,392],[174.6,220,261.6,329.6],[130.8,196,261.6,329.6],[196,246.9,293.7,392]],PENT=[440,523.3,587.3,659.3,784,880];
 function tone(f,t0,dur,vol,type,dest){const o=AC.createOscillator(),gg=AC.createGain();o.type=type;o.frequency.value=f;gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(vol,t0+Math.min(1.2,dur*.3));gg.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(gg);gg.connect(dest);o.start(t0);o.stop(t0+dur+.05)}
@@ -34,141 +33,22 @@ function nt(f,t0,dur,vol,type,dest,att,det){const o=AC.createOscillator(),gg=AC.
 function nzb(t0,dur,vol,type,freq,dest,q){const sN=AC.createBufferSource();sN.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;const gg=AC.createGain();
  gg.gain.setValueAtTime(vol,t0);gg.gain.exponentialRampToValueAtTime(.0001,t0+dur);sN.connect(f);f.connect(gg);gg.connect(dest);sN.start(t0,Math.random()*1.5);sN.stop(t0+dur+.02)}
 function kick(t0,v,dest){const o=AC.createOscillator(),gg=AC.createGain();o.frequency.setValueAtTime(130,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.13);gg.gain.setValueAtTime(v,t0);gg.gain.exponentialRampToValueAtTime(.0001,t0+.22);o.connect(gg);gg.connect(dest);o.start(t0);o.stop(t0+.24)}
-function accordion(m,t0,dur,vol){const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.6;lg.gain.value=9;lfo.connect(lg);
- for(const d of[-7,7]){const o=nt(mF(m),t0,dur,vol,'sawtooth',radG,.04,d);lg.connect(o.detune)}nt(mF(m-12),t0,dur,vol*.35,'square',radG,.04);lfo.start(t0);lfo.stop(t0+dur+.05)}
-/* original tango-schlager in A minor, 8 bars of eighth notes */
-const SCH_CH=[[57,60,64],[62,65,69],[56,59,62],[57,60,64],[57,60,65],[62,65,69],[56,59,62],[57,60,64]],SCH_BASS=[45,38,40,45,41,38,40,45];
-const SCH_MEL=[[76,0,81,0,84,83,81,0],[77,0,81,0,86,0,84,83],[83,0,80,0,76,0,77,80],[81,0,0,0,76,0,69,0],[84,0,81,0,77,0,81,84],[86,0,84,83,81,0,77,0],[76,77,80,83,86,0,83,0],[81,0,0,0,0,0,0,0]];
-/* radio station: original schlager songs (tango, humppa, waltz, quickstep) played one after another */
-const SONGS=[
- {n:'TANGO OF THE FROZEN LAKE',bpm:124,per:8,sty:'tango',ins:'acc',ch:SCH_CH,bass:SCH_BASS,mel:SCH_MEL},
- {n:'SAUNA HUMPPA',bpm:176,per:8,sty:'humppa',ins:'acc',/* D major, I-IV-V-I: bouncy and bright */
-  ch:[[62,66,69],[62,67,71],[61,64,67],[62,66,69],[62,66,69],[62,67,71],[61,64,69],[62,66,69]],bass:[38,43,45,38,38,43,45,38],
-  mel:[[74,0,78,0,81,0,78,0],[79,0,83,0,86,0,83,79],[81,0,79,78,76,0,73,0],[74,0,78,81,86,0,0,0],[86,0,86,85,86,0,81,0],[83,0,86,0,83,79,83,0],[81,0,85,0,88,0,85,81],[86,0,81,0,74,0,0,0]]},
- {n:'KAAMOS WALTZ',bpm:184,per:6,sty:'waltz',ins:'clar',
-  ch:[[64,67,71],[60,64,69],[63,66,69],[64,67,71],[64,67,71],[60,64,69],[63,66,69],[64,67,71]],bass:[40,45,47,40,40,45,47,40],
-  mel:[[76,0,0,0,79,0],[81,0,0,0,76,0],[78,0,0,75,78,0],[76,0,0,0,0,0],[71,0,76,0,79,0],[84,0,0,0,81,0],[83,0,81,0,78,75],[76,0,0,0,0,0]]},
- {n:'MIDSUMMER QUICKSTEP',bpm:142,per:8,sty:'quick',ins:'trp',
-  ch:[[62,67,71],[60,64,67],[60,62,66],[62,67,71],[59,64,67],[60,64,67],[62,66,69],[62,67,71]],bass:[43,36,38,43,40,36,38,43],
-  mel:[[79,0,74,0,71,74,79,0],[76,0,72,0,76,79,84,0],[81,0,78,0,74,78,81,84],[83,0,79,0,74,0,0,0],[76,79,83,0,79,0,76,0],[72,76,79,0,84,0,79,0],[78,81,78,74,81,0,78,0],[79,0,74,0,79,0,0,0]]},
- {n:'THE COTTAGE BY THE LAKE',bpm:154,per:6,sty:'waltz',ins:'acc',
-  ch:[[57,60,64],[57,62,65],[56,59,62],[57,60,64],[57,60,65],[57,62,65],[56,59,62],[57,60,64]],bass:[45,38,40,45,41,38,40,45],
-  mel:[[76,0,0,0,72,0],[74,0,0,0,77,0],[76,0,0,74,71,0],[72,0,0,0,69,0],[72,0,0,0,77,0],[81,0,0,0,77,0],[76,0,74,0,71,0],[69,0,0,0,0,0]]},
- {n:'GRAVEL ROAD POLKA',bpm:170,per:8,sty:'humppa',ins:'clar',
-  ch:[[64,67,71],[64,67,71],[63,66,69],[63,66,69],[60,64,69],[64,67,71],[63,66,69],[64,67,71]],bass:[40,40,47,47,45,40,47,40],
-  mel:[[71,0,76,0,79,0,76,0],[83,0,79,0,76,0,0,0],[78,0,75,0,71,0,75,0],[78,0,81,0,78,0,0,0],[81,0,84,0,81,0,76,0],[79,0,76,0,71,0,76,0],[78,0,75,78,81,0,78,0],[76,0,0,0,0,0,0,0]]}];
-let rSong=(Math.random()*SONGS.length)|0,rPos=0,radIn=null,acMain=null,acRad=null,talkBus=null,talkT=0,talkSp=0,rCh=0,rReset=false;const rPi={};
-function lead(ins,m,t0,dur){if(ins=='acc')return accordion(m,t0,dur,.035);const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.2;lg.gain.value=ins=='clar'?10:14;lfo.connect(lg);
- const o=nt(mF(m),t0,dur,ins=='clar'?.07:.032,ins=='clar'?'triangle':'sawtooth',radG,.03);lg.connect(o.detune);if(ins=='clar'){const o2=nt(mF(m+12),t0,dur,.012,'sine',radG,.03);lg.connect(o2.detune)}lfo.start(t0);lfo.stop(t0+dur+.05)}
-function radioStep(t0,sd){const S=SONGS[rSong],L=S.per*8*3;
- if(rPos>=L){rPos++;if(rPos>=L+S.per*2){rPos=0;rSong=shufNext(rSong,SONGS.length)}return}
- const st=rPos++,bar=((st/S.per)|0)%8,e=st%S.per,root=S.bass[bar],ch=S.ch[bar],sty=S.sty;
- if(sty=='tango'){if(e==0||e==4)nt(mF(root),t0,sd*1.4,.11,'triangle',radG,.01);if(e==3||e==6)nt(mF(root+7),t0,sd*.9,.08,'triangle',radG,.01);
-  if(e%2==0)for(const q of ch)nt(mF(q),t0,sd*.45,.022,'square',radG,.005);if(e==1||e==5)nzb(t0,.04,.03,'highpass',6000,radG);if(e%2)nzb(t0,.03,.018,'highpass',8500,radG);if(e==2||e==6)nt(mF(ch[2]+12),t0,sd*.3,.012,'triangle',radG,.003)}
- else if(sty=='humppa'){if(e==0)nt(mF(root),t0,sd*1.2,.12,'triangle',radG,.01);if(e==4)nt(mF(root-5),t0,sd*1.2,.1,'triangle',radG,.01);
-  if(e==2||e==6){for(const q of ch)nt(mF(q),t0,sd*.5,.028,'square',radG,.005);nzb(t0,.05,.05,'bandpass',2500,radG,.8)}if(e%2)nzb(t0,.02,.02,'highpass',7000,radG)}
- else if(sty=='waltz'){if(e==0)nt(mF(root),t0,sd*1.8,.12,'triangle',radG,.01);if(e==2||e==4){for(const q of ch)nt(mF(q),t0,sd*.6,.024,'square',radG,.005);nzb(t0,.03,.02,'highpass',6500,radG)}if(e%2)nzb(t0,.025,.014,'highpass',8500,radG)}
- else{/* quickstep: bouncing bass on every beat, chord chops on the off-beats, brushed snare */
-  if(e%2==0)nt(mF(root+[0,7,12,7][e>>1]),t0,sd*.9,.11,'triangle',radG,.01);
-  if(e%2)for(const q of ch)nt(mF(q),t0,sd*.4,.02,'square',radG,.004);
-  if(e==2||e==6)nzb(t0,.09,.045,'bandpass',3000,radG,.7);nzb(t0,.02,.018,'highpass',7500,radG)}
- const mel=S.mel[bar],q=mel[e];if(q){let n=1;while(e+n<S.per&&!mel[e+n])n++;if(bar==3||bar==7)n=Math.min(n,4);lead(S.ins,q,t0,sd*n*.95)}}
-/* garage radio rock: "NORTHERN STEEL", 144 BPM in E minor, eighth-note grid, 32 bars:
-   intro riff (4) - verse riff (8) - chorus C-D-E-E with a lead hook (8) - half-time bridge (4) - chorus (8) */
-/* the three rock songs are built to sound different from each other:
-   NORTHERN STEEL - mid-tempo hard rock, riff verses and a lead hook (rockStep)
-   SAUNA THUNDER  - fast, bright punk rock in D major: downstroked eighths, a sung-style melody, a stop-time break (punkStep)
-   RÖÖPERI        - galloping heavy metal in E minor: da-da-dum rhythm on guitars, bass and kick, twin leads a third apart (gallopStep)
-   JÄRVILAPSET    - fast melodic death metal in E harmonic minor: double kick, tremolo guitars, keyboard arpeggios and a
-                    guitar-against-keyboard solo duel (deathStep) */
-const RKS=[{n:'NORTHERN STEEL',bpm:144,tr:0,solo:[[76,79,81,79,76,74,76,79],[81,83,86,83,81,79,81,83],[86,0,83,81,79,81,83,86],[88,0,0,86,83,81,79,76]],lift:1,riff:[[0,0,0,3,0,0,5,3],[0,0,0,3,0,0,-2,-2]],ch:[36,38,40,40],br:[36,38,36,35],
-  lead:[[67,0,67,69,71,0,69,67],[69,0,69,71,74,0,71,69],[71,0,74,0,76,0,74,71],[71,0,0,0,67,0,64,0]]},
- {n:'SAUNA THUNDER',bpm:186,tr:0,feel:'punk',
-  vch:[38,38,43,45],cch:[35,43,38,45],
-  vmel:[[62,0,62,0,64,0,66,0],[66,0,64,0,62,0,0,0],[67,0,67,0,66,0,64,0],[64,0,0,0,61,0,0,0]],
-  cmel:[[71,0,71,0,74,0,71,69],[67,0,0,0,66,67,69,0],[66,0,66,0,69,0,66,64],[64,0,0,0,0,0,0,0]]},
- {n:'RÖÖPERI',bpm:172,tr:0,feel:'gallop',
-  vch:[40,40,36,38],cch:[36,38,40,40],br:[36,38,40,40],
-  il:[[76,78,79,78,76,74,76,71],[72,74,76,74,72,71,72,67],[74,76,78,76,74,72,74,71],[76,0,0,0,79,78,76,74]],
-  cl:[[79,0,79,78,76,0,74,0],[78,0,78,76,74,0,71,0],[76,78,79,81,83,0,81,79],[78,0,0,0,76,0,0,0]],
-  solo:[[83,81,79,78,79,81,83,86],[88,86,83,81,83,0,79,0],[81,79,78,76,78,79,81,83],[84,0,83,0,81,0,79,78]]},
- {n:'JÄRVILAPSET',bpm:184,tr:0,feel:'death',
-  vch:[40,40,36,35],cch:[45,40,36,35],
-  /* chord tones for the keyboard arpeggios, by root */arp:{40:[64,67,71,76],36:[60,64,67,72],35:[63,66,71,75],45:[57,60,64,69]},
-  cl:[[81,0,79,0,76,0,72,0],[76,0,79,0,83,0,79,76],[79,0,76,0,72,0,76,79],[78,0,75,0,71,0,0,0]]}];
-/* a third above a note of E harmonic minor (with D sharp), for JÄRVILAPSET */
-const HM_THIRD=m=>{const sc=[0,2,3,5,7,8,11],pc=((m-64)%12+12)%12;let i=sc.indexOf(pc);if(i<0)return m+3;const j=i+2;return m+(sc[j%7]+(j>=7?12:0))-sc[i]};
-/* E harmonic minor from E2 up, for the solo runs */const HM_SC=[];for(let o=0;o<5;o++)for(const v of[0,2,3,5,7,8,11])HM_SC.push(52+o*12+v);
-/* a diatonic third above a note of E minor, for the twin leads */
-const EM_THIRD=m=>{const sc=[0,2,3,5,7,8,10],pc=((m-64)%12+12)%12;let i=sc.indexOf(pc);if(i<0)return m+3;const j=i+2;return m+(sc[j%7]+(j>=7?12:0))-sc[i]};
-let rkSong=(Math.random()*RKS.length)|0;
-function pchord(root,t0,dur,v){for(const iv of[0,7,12])nt(mF(root+iv),t0,dur,v,'sawtooth',rockDist,.004,(Math.random()-.5)*10)}
-function rkLead(m,t0,dur){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=6;lg.gain.value=dur>.3?18:4;l.connect(lg);
- for(const[ty,d,v]of[['square',-6,.03],['sawtooth',6,.025]]){const o=nt(mF(m),t0,dur,v,ty,rockG,.01,d);lg.connect(o.detune)}l.start(t0);l.stop(t0+dur+.05)}
-function rockStep(st,t0,sd){const S=RKS[rkSong];if(S.feel=='punk')return punkStep(S,st,t0,sd);if(S.feel=='gallop')return gallopStep(S,st,t0,sd);if(S.feel=='death')return deathStep(S,st,t0,sd);const T=S.tr,bar=(st>>3)%32,e=st&7,sec=bar<4?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',fill=bar%8==7&&e>=4;
- /* drums */
- if(sec!='in'||bar>=2){const half=sec=='b'&&!S.solo;
-  if(!fill){if(half?e==0:(e==0||e==3||e==4&&bar%2))kick(t0,.6,rockG);if(half?e==4:(e==2||e==6)){nzb(t0,.16,.26,'bandpass',1900,rockG,.8);nt(200,t0,.08,.1,'triangle',rockG)}}
-  else if(S.solo){/* tom fill rolling down */const f=[220,220,180,180][e-4];nt(f,t0,.14,.16,'sine',rockG);nt(f*.98,t0+sd*.5,.12,.12,'sine',rockG);nzb(t0,.05,.08,'bandpass',900,rockG,.8)}
-  else{nzb(t0,.1,.12+e*.03,'bandpass',1500+e*120,rockG,.8);nt(160+e*15,t0,.07,.07,'triangle',rockG)}
-  nzb(t0,.03,sec=='c'?.07:.05,'highpass',sec=='c'?6000:8000,rockG)}
- else if(e%2==0)nzb(t0,.03,.04,'highpass',8000,rockG);
- if(e==0&&(bar==4||bar==12||bar==24||bar==20))nzb(t0,1.4,.22,'highpass',4500,rockG);
- /* guitars + bass */
- if(sec=='c'){const r=S.ch[bar%4]+T;if(e==0||e==3||e==6)pchord(r+12,t0,sd*(e==6?2:3),.05);nt(mF(r),t0,sd*.85,.15,'sawtooth',rockG,.005);
-  const m=S.lead[bar%4][e];if(m){let n=1;while(e+n<8&&!S.lead[bar%4][e+n])n++;rkLead(m+12+T,t0,sd*n*.95);/* the last chorus: a second guitar a third above, in key */if(S.lift&&bar>=28)rkLead(EM_THIRD(m)+12+T,t0,sd*n*.95)}}
- else if(sec=='b'&&S.solo){/* the solo over the bridge chords */const r=S.br[bar%4]+T;if(e==0||e==3||e==6)pchord(r+12,t0,sd*(e==6?2:3),.04);nt(mF(r),t0,sd*.85,.15,'sawtooth',rockG,.005);
-  const L=S.solo[bar%4],m=L[e];if(m){let n=1;while(e+n<8&&!L[e+n])n++;rkLead(m+T,t0,sd*n*.95)}}
- else if(sec=='b'){const r=S.br[bar%4]+T;if(e==0)pchord(r+12,t0,sd*7,.045);if(e%2==0)nt(mF(r),t0,sd*1.7,.14,'sawtooth',rockG,.005)}
- else{const R=S.riff[(bar>>1)&1],s=R[e]+T,acc=R[e]!=0||e==0;pchord(40+12+s,t0,acc?sd*.9:sd*.35,acc?.055:.035);if(sec=='v')nt(mF(40+s),t0,sd*.8,.15,'sawtooth',rockG,.005);
-  /* second half of the verse: a palm-muted gallop and a lick at the end of every other bar */if(S.solo&&sec=='v'&&bar>=8){if(!acc)pchord(40+12+T,t0+sd*.5,sd*.2,.03);if(bar%2&&e>=5){rkLead([76,74,71][e-5]+T,t0,sd*.9)}}}}
-function rkHold(L,e){let n=1;while(e+n<8&&!L[e+n])n++;return n}
-/* SAUNA THUNDER: punk rock. Every eighth a downstroke, kick on 1 and 3, snare on 2 and 4, open hats all the way */
-function punkStep(S,st,t0,sd){const bar=(st>>3)%32,e=st&7,sec=bar<2?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',ch=sec=='c'?S.cch:S.vch,r=ch[bar%4],fill=bar%4==3&&e>=6;
- if(sec=='b'){/* stop-time: everyone hits together on the one and the "and" of two */if(e==0||e==3){kick(t0,.7,rockG);pchord(r+12,t0,sd*.5,.06);nt(mF(r),t0,sd*.6,.17,'sawtooth',rockG,.005);nzb(t0,.12,.2,'bandpass',1900,rockG,.8)}if(bar==23&&e>=4)nzb(t0,.09,.12+e*.02,'bandpass',1700,rockG,.8);return}
- if(sec!='in'||bar==1){if(!fill){if(e%4==0)kick(t0,.62,rockG);if(e%4==2){nzb(t0,.14,.25,'bandpass',2100,rockG,.8);nt(220,t0,.06,.09,'triangle',rockG)}}else nzb(t0,.08,.15,'bandpass',2000,rockG,.8);
-  nzb(t0,.06,sec=='c'?.09:.06,'highpass',sec=='c'?5000:7000,rockG)}
- if(e==0&&(bar==2||bar==12||bar==24))nzb(t0,1.2,.24,'highpass',4200,rockG);
- /* guitars: palm-muted first half of each verse, wide open in the chorus */const mute=sec=='v'&&bar<8;pchord(r+12,t0,sd*(mute?.3:.85),mute?.04:.05);if(sec!='in')nt(mF(r),t0,sd*.8,.15,'sawtooth',rockG,.005);
- const M=sec=='c'?S.cmel:sec=='v'?S.vmel:null;if(M){const L=M[bar%4],m=L[e];if(m)rkLead(m+(sec=='c'?12:0),t0,sd*rkHold(L,e)*.9)}}
-/* RÖÖPERI: the gallop. Each beat is an eighth and two sixteenths on guitars, bass and (in the chorus) the kick */
-function gallop(t0,sd,e,f){if(e%2==0)f(t0,sd*.85);else{f(t0,sd*.42);f(t0+sd*.5,sd*.42)}}
-function gallopStep(S,st,t0,sd){const bar=(st>>3)%32,e=st&7,sec=bar<4?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',fill=bar%8==7&&e>=4;
- const r=(sec=='c'?S.cch:sec=='b'?S.br:S.vch)[bar%4];
- if(sec!='in'||bar>=2){if(!fill){if(sec=='c')gallop(t0,sd,e,t=>kick(t,.5,rockG));else if(e%2==0)kick(t0,.55,rockG);if(e==2||e==6){nzb(t0,.15,.26,'bandpass',1800,rockG,.8);nt(190,t0,.08,.1,'triangle',rockG)}}
-   else{const f=[240,200,170,140][e-4];nt(f,t0,.14,.17,'sine',rockG);nt(f*.97,t0+sd*.5,.12,.13,'sine',rockG)}
-  nzb(t0,.03,.06,'highpass',sec=='c'?5500:8000,rockG)}
- if(e==0&&(bar==4||bar==12||bar==20||bar==24))nzb(t0,1.5,.24,'highpass',4200,rockG);
- /* guitars and bass gallop on the chord root */gallop(t0,sd,e,(t,d)=>{pchord(r+12,t,d,.045);if(sec!='in'||bar>=2)nt(mF(r),t,d*.95,.15,'sawtooth',rockG,.004)});
- /* twin leads: the intro tune over the intro and the second half of each verse, the hook in the chorus, a solo over the bridge */
- const L=sec=='c'?S.cl[bar%4]:sec=='b'?S.solo[bar%4]:(sec=='in'||bar>=8)?S.il[bar%4]:null;if(L){const m=L[e];if(m){const d=sd*rkHold(L,e)*.95;rkLead(m,t0,d);if(sec!='b'||bar>=22)rkLead(EM_THIRD(m),t0,d)}}}
-/* JÄRVILAPSET: a bright, glassy keyboard (two detuned squares) against the guitars */
-function rkKeys(m,t0,dur,v){for(const d of[-7,7])nt(mF(m),t0,dur,v||.022,'square',rockG,.004,d)}
-function deathStep(S,st,t0,sd){const bar=(st>>3)%32,e=st&7,sec=bar<4?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',h=sd*.5,fill=bar%8==7&&e>=6;
- const r=(sec=='c'?S.cch:S.vch)[bar%4],A=S.arp[r],full=sec!='in'||bar>=2;
- /* drums: double kick on every sixteenth, snare on 2 and 4 (every eighth in the chorus: a blast) */
- if(full){if(!fill){kick(t0,.4,rockG);kick(t0+h,.36,rockG);if(sec=='c'||e==2||e==6){nzb(t0,.11,sec=='c'?.2:.26,'bandpass',2000,rockG,.8);nt(210,t0,.06,.08,'triangle',rockG)}}
-  else{nzb(t0,.07,.18,'bandpass',1600+e*200,rockG,.8);nzb(t0+h,.07,.18,'bandpass',1800+e*200,rockG,.8)}
-  nzb(t0,.03,.05,'highpass',sec=='c'?5200:8500,rockG)}
- if(e==0&&(bar==2||bar==4||bar==12||bar==20||bar==24))nzb(t0,1.4,.24,'highpass',4200,rockG);
- /* guitars tremolo-pick the chord in sixteenths, the bass follows */if(full){for(const tt of[t0,t0+h]){pchord(r+12,tt,h*.8,.04);nt(mF(r),tt,h*.9,.13,'sawtooth',rockG,.003)}}
- /* keyboard: sixteenth arpeggios up and down the chord in the intro and verses */
- if(sec=='in'||sec=='v'){const P=[0,1,2,3,2,1];for(let k=0;k<2;k++){const i=e*2+k;rkKeys(A[P[i%6]]+12,t0+k*h,h*.9,.02)}}
- /* chorus: guitars in thirds on the hook, the keyboard holds the chord */
- if(sec=='c'){const L=S.cl[bar%4],m=L[e];if(m){const d=sd*rkHold(L,e)*.95;rkLead(m,t0,d);rkLead(HM_THIRD(m),t0,d)}if(e==0)for(const n of A)rkKeys(n+12,t0,sd*7.5,.01)}
- /* the duel over the bridge: two bars of guitar, two bars of keyboard, both running down and up the scale in sixteenths */
- if(sec=='b'){const g=bar<22,top=HM_SC.indexOf(83)+(bar%2?2:0);for(let k=0;k<2;k++){const i=e*2+k,step=i<8?top-i:top-8+(i-8),m=HM_SC[Math.max(0,step)];if(g)rkLead(m,t0+k*h,h*.9);else rkKeys(m+12,t0+k*h,h*.9,.024)}}}
-/* rap channel: "SISU FLOW", 92 BPM boom-bap. Dusty electric-piano loop Am7-Am7-Fmaj7-E7, swung 16ths,
+let rTalk=false,radIn=null,acMain=null,acRad=null,talkBus=null,talkT=0,talkSp=0,rCh=0,rReset=false;
+/* the second instrument plays the nearest chord tone under the melody */
+function under(q,ch){let b=0;for(const c of ch)for(let k=-12;k<=24;k+=12){const x=c+k;if(x<=q-3&&x>b)b=x}return b||q-5}
+/* rap channel: "HOPPIPÄÄ", 92 BPM boom-bap. Dusty electric-piano loop Am7-Am7-Fmaj7-E7, swung 16ths,
    vinyl crackle and a rapper in made-up syllables: lines end on a rhyme vowel, hook shouts SI-SU RAL-LY.
    32 bars: intro 4 - verse 12 - hook 4 - verse 8 - hook 4 */
-/* second song "TALVI FLOW": 86 BPM, Dm7-Gm7-Bbmaj7-A7, the same flow over a darker loop */
-const RAPS=[{n:'SISU FLOW',bpm:92,ch:[[57,60,64,67],[57,60,64,67],[53,57,60,64],[52,56,59,62]],b:[33,33,29,28]},
- {n:'TALVI FLOW',bpm:86,ch:[[57,60,62,65],[55,58,62,65],[53,57,58,62],[52,55,57,61]],b:[26,31,34,33]}];
-let rapSong=(Math.random()*RAPS.length)|0;
+/* second song "MIINUSGOS": a cold trap beat at 140 BPM in half time: 808 bass that slides, rolling hi-hats, a sparse bell, a slower flow on the eighths */
+/* HOPPIPÄÄ: West Coast G-funk like Warren G's "Regulate": laid back, a high whining synth.  MIINUSGOS: trap like Migos */
+const RAPS=[{n:'HOPPIPÄÄ',bpm:94,whine:[[[0,76,6],[6,74,2],[8,72,4],[12,69,4]],[[0,72,6],[6,71,2],[8,69,8]],[[0,69,6],[6,72,2],[8,76,4],[12,74,4]],[[0,71,6],[6,68,2],[8,64,8]]],ch:[[57,60,64,67],[57,60,64,67],[53,57,60,64],[52,56,59,62]],b:[33,33,29,28]},
+];
+let rapSong=0;
 const 
  RAP_FLOW=[[1,0,1,1,1,0,1,0,1,1,1,0,1,0,0,0],[0,0,1,0,1,1,1,0,1,0,1,1,1,0,0,0],[1,1,0,1,1,0,1,1,0,1,1,0,1,0,0,0],[0,1,1,1,0,1,1,1,0,1,1,1,1,0,1,0]],
  RAP_HOOK=[[1,0,0,1,0,0,1,0,1,0,0,0,0,0,0,0],[1,0,0,1,0,0,1,0,1,0,0,0,1,0,1,0]];
 let rapG=null,rapRhyme=0;
+function rapInit(){if(!rapG){rapG=AC.createGain();rapG.gain.value=0;rapG.connect(radIn)}}
 function rapSyl(t,f0,d,v,vol){const o=AC.createOscillator(),gg=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*.9,t+d);
  gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(vol,t+.01);gg.gain.setValueAtTime(vol*.85,t+d*.7);gg.gain.linearRampToValueAtTime(0,t+d);
  for(const[fq,q,a]of[[v[0],7,1],[v[1],10,.6]]){const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=q;const ga=AC.createGain();ga.gain.value=a*1.6;o.connect(bp);bp.connect(ga);ga.connect(gg)}
@@ -179,6 +59,8 @@ function rapStep(st,t0,sd){const bar=(st>>4)%32,e=st&15,sec=bar<4?'in':bar<16?'v
   if(e==4||e==12){nzb(t,.14,.3,'bandpass',1800,rapG,.7);nt(190,t,.07,.12,'triangle',rapG);if(e==12&&bi==3)nzb(t+sd*2,.1,.15,'bandpass',2000,rapG,.7)}
   if(e%2==0)nzb(t,.025,e%4==2?.06:.04,'highpass',7500,rapG);if(e==14&&bi%2)nzb(t,.18,.05,'highpass',6000,rapG)}
  if(Math.random()<.35)nzb(t0+Math.random()*sd,.004,.05,'highpass',3000,rapG);
+ /* the G-funk whine: a high sine that glides between notes of the bar's chord, in the hook and every other verse bar */
+ const SW=RAPS[rapSong].whine;if(SW&&(sec=='h'||sec=='v'&&bar%2)){const w=SW[bi].find(q=>q[0]==e);if(w){const o=nt(mF(w[1]),t,sd*w[2]*.95,.03,'sine',rapG,.03),l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.5;lg.gain.value=22;l.connect(lg);lg.connect(o.detune);o.frequency.setValueAtTime(mF(w[1]+2),t);o.frequency.exponentialRampToValueAtTime(mF(w[1]),t+.08);l.start(t);l.stop(t+sd*w[2])}}
  /* keys and sub bass */
  const ch=RAPS[rapSong].ch[bi];if(e==0||e==6&&bi<2||e==11){const L=e==0?sd*5.5:sd*2.5;for(const m of ch){nt(mF(m),t,L,.03,'sine',rapG,.01);nt(mF(m+12),t,L*.6,.008,'triangle',rapG,.01)}}
  if(!brk&&(e==0||e==10&&bi%2==0||e==7&&bi%2==1))nt(mF(RAPS[rapSong].b[bi]+12),t,sd*(e==0?5:3),.2,'sine',rapG,.01);
@@ -187,134 +69,16 @@ function rapStep(st,t0,sd){const bar=(st>>4)%32,e=st&15,sec=bar<4?'in':bar<16?'v
  /* vocals */
  if(sec=='v'){const F=RAP_FLOW[(bar*3+(bar>>2))%4];if(e==0&&bi%2==0)rapRhyme=(Math.random()*VOW.length)|0;
   if(F[e]){let n=1;while(e+n<16&&!F[e+n]&&n<2)n++;const end=!F.slice(e+1).some(x=>x),acc=e%4==0||end,v=end?VOW[rapRhyme]:VOW[(Math.random()*VOW.length)|0];
-   if(Math.random()<.4)nzb(t,.03,.1,'highpass',3500,rapG,1.2);rapSyl(t,(acc?124:108)*(1+(Math.random()-.5)*.05),sd*n*(end?1.1:.85),v,acc?.5:.4)}}
+   if(Math.random()<.4)nzb(t,.03,.1,'highpass',3500,rapG,1.2);rapSyl(t,(acc?131:110)*(1+(Math.random()-.5)*.02),sd*n*(end?1.1:.85),v,acc?.5:.4)}}
  else if(sec=='h'){const H=RAP_HOOK[bar%2],k=H.slice(0,e+1).filter(x=>x).length-1;
-  if(H[e]){const v=VOW[[2,4,0,2,0,2][k%6]];for(const[f,vo]of[[150,.5],[118,.35],[300,.15]])rapSyl(t,f,sd*1.6,v,vo);nzb(t,.04,.12,'highpass',3500,rapG,1.2)}}}
-/* reggae channel: 16th grid, 32 bars: intro 4 (skank, drums from bar 2) - verse 12 - chorus 8 - dub 4 - chorus 4.
-   One-drop or steppers drums, a deep round bass line, off-beat skank chops, organ bubble, melodica or horns on the hook,
-   and in the dub section the band drops out to bass and drums with everything else thrown into the echo. */
-const REGS=[
- {n:'SISU SUNSHINE',bpm:76,dr:'onedrop',ld:'melodica',ch:[[45,0],[50,0],[52,0],[50,0]],bs:[[0,0,4],[6,7,2],[8,12,2],[10,7,2],[14,4,2]],
-  mel:[[[0,76,4],[4,73,2],[6,76,2],[8,78,4],[12,76,4]],[[0,74,6],[6,73,2],[8,71,4],[12,69,4]],[[0,71,4],[4,73,2],[6,76,2],[8,80,6],[14,78,2]],[[0,76,8],[8,74,4],[12,73,4]],
-       [[0,76,4],[4,73,2],[6,76,2],[8,81,4],[12,80,4]],[[0,78,6],[6,76,2],[8,74,4],[12,73,4]],[[0,71,4],[4,74,4],[8,76,4],[12,80,4]],[[0,81,12]]]},
- {n:'KAAMOS DUB',bpm:68,dr:'onedrop',ld:'melodica',dub:1,ch:[[45,1],[50,1],[45,1],[52,1]],bs:[[0,0,6],[6,3,2],[8,7,4],[12,5,2],[14,3,2]],
-  mel:[[[0,76,6],[6,74,2],[8,72,4],[12,69,4]],[[0,74,4],[4,77,4],[8,76,4],[12,74,4]],[[0,72,6],[6,74,2],[8,76,4],[12,72,4]],[[0,71,8],[12,74,4]],
-       [[0,76,4],[4,79,4],[8,81,6],[14,79,2]],[[0,77,6],[6,76,2],[8,74,8]],[[0,72,4],[4,74,4],[8,76,4],[12,79,4]],[[0,76,12]]]},
- {n:'LAPLAND ROOTS',bpm:80,dr:'steppers',ld:'horns',ch:[[48,0],[53,0],[55,0],[53,0]],bs:[[0,0,3],[4,7,2],[6,12,2],[8,0,3],[12,4,2],[14,7,2]],
-  mel:[[[0,72,2],[2,76,2],[4,79,4],[8,76,2],[10,77,2],[12,76,4]],[[0,77,4],[4,76,2],[6,74,2],[8,72,8]],[[0,74,2],[2,76,2],[4,79,4],[8,81,4],[12,79,4]],[[0,77,6],[6,76,2],[8,74,8]],
-       [[0,72,2],[2,76,2],[4,79,4],[8,84,4],[12,83,4]],[[0,81,4],[4,79,4],[8,77,4],[12,76,4]],[[0,74,4],[4,76,4],[8,77,4],[12,79,4]],[[0,84,12]]]}];
-let regSong=(Math.random()*REGS.length)|0,regG=null,regDly=null,regLp=null;
-function regInit(){if(regG)return;regG=AC.createGain();regG.gain.value=0;regG.connect(radIn);
- regDly=AC.createDelay(1.5);const fb=AC.createGain(),wet=AC.createGain(),hp=AC.createBiquadFilter();fb.gain.value=.48;wet.gain.value=.55;hp.type='highpass';hp.frequency.value=300;
- regDly.connect(hp);hp.connect(fb);fb.connect(regDly);regDly.connect(wet);wet.connect(regG);
- regLp=AC.createBiquadFilter();regLp.type='lowpass';regLp.frequency.value=2200;regLp.Q.value=.8;regLp.connect(regG)}
-function regSet(){if(regDly)regDly.delayTime.setValueAtTime(60/REGS[regSong].bpm*.75,AC.currentTime)}
-function regLead(m,t0,dur,v,horns){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.2;lg.gain.value=dur>.4?14:3;l.connect(lg);
- const V=horns?[['sawtooth',-7,v],['sawtooth',7,v],['sawtooth',-1200,v*.6]]:[['square',-4,v],['sawtooth',5,v*.7]];
- for(const[ty,d,vv]of V){const o=nt(mF(m),t0,dur,vv,ty,regLp,horns?.02:.035,d);lg.connect(o.detune);const o2=nt(mF(m),t0,dur,vv*.5,ty,regDly,.03,d);lg.connect(o2.detune)}l.start(t0);l.stop(t0+dur+.05)}
-function regStep(st,t0,sd){const S=REGS[regSong],bar=(st>>4)%32,e=st&15,sec=bar<4?'in':bar<16?'v':bar<24?'c':bar<28?'dub':'c',t=t0+(e&1?sd*.14:0),
-  C=S.ch[bar%4],R=C[0],tri=C[1]?[0,3,7]:[0,4,7],fill=bar%8==7&&e>=12,dub=sec=='dub';
- /* drums */
- if(sec!='in'||bar>=2){const kicks=S.dr=='steppers'?e%4==0:e==8;if(kicks&&!fill)kick(t,.7,regG);
-  if(e==8&&!fill){nzb(t,.05,.22,'bandpass',2800,regG,3);nt(820,t,.03,.06,'square',regG,.001);if(dub||S.dub&&bar%4==3)nzb(t,.05,.2,'bandpass',2800,regDly,3)}
-  if(fill&&e%2==0){nzb(t,.05,.12+(e-12)*.03,'bandpass',2600,regG,3);nt(300-(e-12)*20,t,.1,.1,'sine',regG)}
-  if(!(dub&&bar<26)){if(e%2==0)nzb(t,.025,e%4==2?.06:.03,'highpass',9000,regG);if(e==14&&bar%2)nzb(t,.12,.04,'highpass',7000,regG)}}
- /* bass: deep sine with a little edge on top so it carries on small speakers */
- if(sec!='in'||bar>=2){const b=S.bs.find(n=>n[0]==e);if(b){const m=R-12+b[1];nt(mF(m),t,sd*b[2]*.9,dub?.3:.24,'sine',regG,.01);nt(mF(m+12),t,sd*b[2]*.8,.035,'triangle',regG,.01)}}
- /* skank on the off-beats */
- if(e==4||e==12){if(!dub){for(const q of tri){nt(mF(R+12+q),t,sd*.55,.022,'square',regLp,.002);nt(mF(R+12+q),t,sd*.55,.03,'triangle',regG,.002)}nzb(t,.03,.05,'bandpass',2200,regG,2)}
-  else if(e==4&&bar%2==0)for(const q of tri)nt(mF(R+12+q),t,sd*.5,.03,'square',regDly,.002)}
- /* organ bubble */
- if(!dub&&sec!='in'&&(e==6||e==7||e==14||e==15)){const q=tri[e%2?1:2]+(e%2?12:0);nt(mF(R+12+q),t,sd*.5,.016,'sine',regG,.004)}
- /* the hook: full in the chorus, answering phrases in the second half of the verse */
- const ML=S.mel[bar%8],m=ML.find(n=>n[0]==e);
- if(m&&(sec=='c'||(sec=='v'&&bar>=8&&bar%2)))regLead(m[1],t,sd*m[2]*.95,sec=='c'?.03:.02,S.ld=='horns');
- /* dub siren at the top of the dub section */
- if(dub&&bar==24&&e==0){const o=AC.createOscillator(),gg=AC.createGain(),lf=AC.createOscillator(),lg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(500,t);o.frequency.exponentialRampToValueAtTime(1300,t+sd*12);
-  lf.frequency.value=7;lg.gain.value=60;lf.connect(lg);lg.connect(o.frequency);gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.05,t+.1);gg.gain.linearRampToValueAtTime(0,t+sd*14);o.connect(gg);gg.connect(regDly);gg.connect(regG);o.start(t);o.stop(t+sd*15);lf.start(t);lf.stop(t+sd*15)}}
-/* ---- title + race music: 90s console-racer acid / breakbeat / jungle ----
-   one small synth engine, several songs. Each song loops a 32-bar arrangement:
-   bars 0-7 drums + bass, 8-15 + stabs, 16-23 + lead hook, 24-31 breakdown, then the next song. */
-let acG=null,acBass=null,acDly=null,acLast=null,psSong=0,psNow=null;
-const AMEN={K:[[0,2,10,11],[0,2,10]],S:[[4,7,9,12,15],[4,7,9,12,14]],GH:[7,9,14,15]},
- FUNK={K:[[0,6,8,11],[0,3,8,10]],S:[[4,12],[4,12,15]],GH:[15]},
- TWOSTEP={K:[[0,10],[0,7,10]],S:[[4,12],[4,12]],GH:[]},
- BIGBEAT={K:[[0,3,8],[0,3,8,14]],S:[[4,12],[4,12]],GH:[]},
- FOUR={K:[[0,4,8,12],[0,4,8,12]],S:[[4,12],[4,12]],GH:[]},
- WAVE={K:[[0,8],[0,8,10]],S:[[4,12],[4,12]],GH:[]},
- /* disco: four on the floor, a clap on 2 and 4 and an open hi-hat between every kick */
- DISCO={K:[[0,4,8,12],[0,4,8,12]],S:[[4,12],[4,12]],GH:[],OH:1};
-/* bass: [semitone, accent, slide] per 16th (acid) or [semitone, length in steps] (reese); null = rest.
-   'pulse' (16th saw pulses) and 'oct' (bouncing octaves) need no pattern. q: 1 = major chord for that bar.
-   mel: [step, midi, length] per bar, played as the lead in the sections listed in melSec.
-   theme: plays a song built like the title theme (see themeStep). */
-const PS_SONGS=[
- {n:'NEON HIGHWAY 1991',bpm:112,root:45,dr:WAVE,hat:16,bass:'pulse',cut:[380,1500],gate:1,
-  tr:[0,-4,3,-2],q:[0,1,1,1],stab:'pad',padTy:'sawtooth',melSec:[1,2],
-  mel:[[[0,76,6],[6,74,2],[8,72,4],[12,69,4]],[[0,72,6],[6,74,2],[8,76,8]],[[0,79,6],[6,76,2],[8,72,4],[12,76,4]],[[0,74,12],[12,71,4]],
-       [[0,76,6],[6,74,2],[8,72,4],[12,76,4]],[[0,81,6],[6,79,2],[8,77,4],[12,76,4]],[[0,79,4],[4,76,4],[8,72,4],[12,76,4]],[[0,74,8],[8,79,8]]]},
- {n:'AURORA COAST',bpm:104,root:41,dr:WAVE,hat:16,bass:'pulse',cut:[300,1300],gate:1,
-  tr:[0,-4,-2,-7],q:[0,1,1,0],stab:'pad',padTy:'sawtooth',melSec:[1,2],
-  mel:[[[0,72,4],[4,75,4],[8,77,6],[14,75,2]],[[0,73,6],[6,72,2],[8,68,8]],[[0,70,4],[4,72,4],[8,75,4],[12,79,4]],[[0,77,8],[8,73,4],[12,72,4]],
-       [[0,80,6],[6,79,2],[8,77,4],[12,75,4]],[[0,77,6],[6,73,2],[8,72,4],[12,73,4]],[[0,75,4],[4,79,4],[8,82,8]],[[0,77,12],[12,72,4]]]},
- {n:'SISU SPIRIT',bpm:146,theme:{root:[40,48,43,38],ch:[[55,59,64],[55,60,64],[55,59,62],[54,57,62]],
-  A:[[[0,71,4],[4,76,4],[8,79,6],[14,78,2]],[[0,76,6],[6,72,2],[8,76,4],[12,79,4]],[[0,74,4],[4,79,4],[8,83,6],[14,81,2]],[[0,78,8],[8,74,4],[12,78,4]],
-     [[0,71,4],[4,76,4],[8,79,6],[14,78,2]],[[0,76,6],[6,79,2],[8,84,4],[12,83,4]],[[0,83,4],[4,81,4],[8,79,4],[12,78,4]],[[0,79,6],[6,78,2],[8,76,8]]],
-  B:[[[0,83,4],[4,81,2],[6,79,2],[8,83,8]],[[0,84,4],[4,83,2],[6,79,2],[8,76,8]],[[0,79,4],[4,83,4],[8,86,8]],[[0,86,6],[6,81,2],[8,78,4],[12,74,4]]]}},
- {n:'GRAVEL RUSH',bpm:128,root:40,dr:BIGBEAT,hat:8,bass:'acid',cut:[420,3200],dist:1,hoover:1,
-  pat:[[[0,1,0],[0,0,0],null,[12,1,0],[0,0,0],null,[10,0,1],[12,0,0],[0,1,0],null,[0,0,0],[7,0,1],[5,1,0],null,[3,0,1],[0,0,0]],
-       [[0,1,0],null,[0,0,0],[12,1,1],[10,0,0],[7,0,0],null,[0,0,0],[0,1,0],[3,0,1],[5,0,0],null,[7,1,0],[10,0,1],[12,1,0],null]],
-  tr:[0,0,3,-2],stab:'saw',arp:[19,22,24,27,24,22,19,17],lead:'square'},
- {n:'TARMAC TRANCE',bpm:140,root:42,dr:TWOSTEP,hat:16,bass:'acid',cut:[300,1800],
-  pat:[[null,null,[0,0,0],null,null,null,[0,1,0],null,null,null,[0,0,0],[12,0,1],null,null,[0,1,0],null],
-       [null,null,[0,0,0],null,null,[12,1,0],[0,0,0],null,null,null,[3,0,0],[5,0,1],null,null,[7,1,0],null]],
-  tr:[0,-4,-2,-5],q:[0,1,1,0],stab:'supersaw',arp:[24,31,27,36,24,31,27,34],lead:'sawarp',arpToo:1,oct:1,melSec:[1,2],
-  /* F#m - D - E - C#m: a syncopated 3-3-2 anthem hook, answered an octave up the second time */
-  mel:[[[0,73,3],[3,73,3],[6,76,2],[8,78,4],[12,76,2],[14,73,2]],[[0,74,3],[3,74,3],[6,73,2],[8,69,6],[14,71,2]],[[0,71,3],[3,71,3],[6,73,2],[8,76,4],[12,80,4]],[[0,80,6],[6,78,2],[8,76,4],[12,73,4]],
-       [[0,73,3],[3,73,3],[6,76,2],[8,78,4],[12,76,2],[14,73,2]],[[0,74,3],[3,74,3],[6,78,2],[8,81,6],[14,78,2]],[[0,83,3],[3,81,3],[6,80,2],[8,76,4],[12,78,4]],[[0,80,8],[8,73,8]]]},
- {n:'TOUGE DRIFT EUROBEAT',bpm:156,root:38,dr:FOUR,hat:16,bass:'oct',cut:[500,2600],
-  tr:[0,-4,-2,0],q:[0,1,1,0],stab:'supersaw',melSec:[1,2],
-  mel:[[[0,74,2],[2,72,2],[4,74,2],[6,77,2],[8,74,2],[10,72,2],[12,69,4]],[[0,70,2],[2,72,2],[4,74,2],[6,77,2],[8,82,4],[12,81,2],[14,77,2]],
-       [[0,79,2],[2,77,2],[4,76,2],[6,72,2],[8,76,2],[10,79,2],[12,84,4]],[[0,81,6],[6,77,2],[8,74,8]],
-       [[0,74,2],[2,72,2],[4,74,2],[6,77,2],[8,74,2],[10,72,2],[12,69,4]],[[0,70,2],[2,74,2],[4,77,2],[6,82,2],[8,81,4],[12,79,2],[14,77,2]],
-       [[0,76,2],[2,79,2],[4,84,4],[8,84,2],[10,82,2],[12,81,4]],[[0,81,4],[4,77,4],[8,74,8]]]},
- {n:'FROZEN FUNK',bpm:118,root:43,dr:FUNK,hat:16,bass:'acid',cut:[200,1500],
-  pat:[[[0,1,0],null,null,[0,0,0],null,null,[12,0,1],[10,0,0],null,[7,1,0],null,[5,0,1],[3,0,0],null,[0,1,0],null],
-       [[0,1,0],null,[0,0,0],null,[-2,0,1],[0,1,0],null,null,[3,0,0],null,[5,1,1],[7,0,0],null,[10,0,0],[12,1,0],null]],
-  tr:[0,0,5,7],stab:'square',arp:[24,27,29,31,34,31,29,27],lead:'triangle'},
- /* ---- 80s synth: gated snares, pulsing bass, wide saw pads and a lead you can whistle ---- */
- {n:'POLAR NIGHT DRIVE',bpm:116,root:45,dr:WAVE,hat:16,bass:'pulse',cut:[340,1600],gate:1,
-  tr:[0,-4,-7,-5],q:[0,1,0,1],stab:'pad',padTy:'sawtooth',melSec:[1,2],
-  mel:[[[0,76,4],[4,72,2],[6,74,2],[8,76,6],[14,77,2]],[[0,77,4],[4,76,2],[6,72,2],[8,69,8]],[[0,74,4],[4,77,4],[8,81,6],[14,79,2]],[[0,80,8],[8,76,4],[12,71,4]],
-       [[0,76,4],[4,72,2],[6,74,2],[8,76,4],[12,81,4]],[[0,81,6],[6,79,2],[8,77,4],[12,76,4]],[[0,77,4],[4,76,2],[6,74,2],[8,77,4],[12,74,4]],[[0,71,4],[4,76,4],[8,80,8]]]},
- {n:'KAAMOS LASER',bpm:124,root:40,dr:WAVE,hat:16,bass:'pulse',cut:[420,2000],gate:1,
-  tr:[0,-4,-2,5],q:[0,1,1,0],stab:'square',melSec:[1,2],
-  mel:[[[0,71,2],[2,74,2],[4,76,4],[8,79,4],[12,76,4]],[[0,76,2],[2,74,2],[4,72,4],[8,67,4],[12,72,4]],[[0,74,4],[4,78,4],[8,81,4],[12,78,4]],[[0,76,8],[8,72,4],[12,71,4]],
-       [[0,71,2],[2,74,2],[4,76,4],[8,79,4],[12,83,4]],[[0,84,4],[4,83,2],[6,79,2],[8,76,8]],[[0,78,4],[4,81,4],[8,86,4],[12,83,4]],[[0,81,6],[6,79,2],[8,76,8]]]},
- {n:'VHS SUNSET',bpm:98,root:41,dr:WAVE,hat:16,bass:'pulse',cut:[280,1200],gate:1,
-  tr:[0,-3,5,7],q:[1,0,1,1],stab:'pad',padTy:'sawtooth',melSec:[1,2],
-  mel:[[[0,77,6],[6,76,2],[8,72,4],[12,69,4]],[[0,74,6],[6,72,2],[8,69,8]],[[0,70,4],[4,74,4],[8,77,4],[12,82,4]],[[0,79,12],[12,76,4]],
-       [[0,77,6],[6,79,2],[8,81,4],[12,84,4]],[[0,81,6],[6,77,2],[8,74,8]],[[0,82,4],[4,81,4],[8,77,4],[12,74,4]],[[0,76,8],[8,79,4],[12,72,4]]]},
- /* ---- disco: octave bass, string-like saw stabs, claps and open hats ---- */
- {n:'SAUNA DISCO 1979',bpm:120,root:45,dr:DISCO,hat:16,bass:'oct',cut:[520,2400],funk:1,runs:1,cow:1,walk:1,build:1,lift:2,
-  tr:[0,5,-2,3],q:[0,0,1,1],stab:'saw',melSec:[1,2],
-  mel:[[[0,76,2],[2,76,2],[4,79,2],[6,76,2],[8,74,4],[12,72,4]],[[0,74,2],[2,74,2],[4,77,2],[6,74,2],[8,72,4],[12,69,4]],[[0,71,2],[2,74,2],[4,79,4],[8,74,4],[12,71,4]],[[0,72,8],[8,76,4],[12,79,4]],
-       [[0,76,2],[2,76,2],[4,79,2],[6,76,2],[8,74,4],[12,81,4]],[[0,81,2],[2,81,2],[4,77,2],[6,74,2],[8,77,4],[12,74,4]],[[0,79,4],[4,83,4],[8,86,4],[12,83,4]],[[0,84,8],[8,79,8]]]},
- {n:'MIRRORBALL MIDNIGHT',bpm:124,root:38,dr:DISCO,hat:16,bass:'oct',cut:[480,2200],
-  tr:[0,-4,-2,7],q:[0,1,1,1],stab:'supersaw',melSec:[1,2],
-  mel:[[[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],[[0,74,3],[3,77,3],[6,82,2],[8,81,4],[12,77,4]],[[0,79,3],[3,76,3],[6,72,2],[8,76,4],[12,79,4]],[[0,81,8],[8,76,4],[12,73,4]],
-       [[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],[[0,82,4],[4,81,4],[8,77,4],[12,74,4]],[[0,84,4],[4,79,4],[8,76,4],[12,79,4]],[[0,81,6],[6,79,2],[8,76,4],[12,73,4]]]},
- {n:'ITALO NIGHTS',bpm:122,root:40,dr:DISCO,hat:16,bass:'oct',cut:[460,2600],
-  tr:[0,-4,3,-2],q:[0,1,1,1],stab:'pad',padTy:'sawtooth',melSec:[1,2],
-  mel:[[[0,79,2],[2,78,2],[4,76,4],[8,71,4],[12,76,4]],[[0,79,2],[2,78,2],[4,76,4],[8,72,4],[12,76,4]],[[0,74,2],[2,76,2],[4,79,4],[8,83,4],[12,81,4]],[[0,78,8],[8,74,4],[12,81,4]],
-       [[0,83,2],[2,81,2],[4,79,4],[8,76,4],[12,79,4]],[[0,84,4],[4,83,4],[8,79,4],[12,76,4]],[[0,79,2],[2,81,2],[4,83,4],[8,86,4],[12,83,4]],[[0,81,8],[8,78,8]]]},
- {n:'SISU RALLY THEME',bpm:140,theme:'title'}];
+  if(H[e]){const v=VOW[[2,4,0,2,0,2][k%6]];for(const[f,vo]of[[165,.5],[131,.35],[330,.15]])rapSyl(t,f,sd*1.6,v,vo);nzb(t,.04,.12,'highpass',3500,rapG,1.2)}}}
+/* ---- music buses: everything plays through acG, straight to the speakers or through the garage radio band ---- */
+let acG=null,acBass=null,acDly=null,acLast=null,psNow=null;
 function initAcid(){acG=AC.createGain();acG.gain.value=0;/* split: straight to the speakers (race, title) or through the garage radio band */
  acMain=AC.createGain();acRad=AC.createGain();acRad.gain.value=0;acG.connect(acMain);acMain.connect(master);acG.connect(acRad);acRad.connect(radIn);
  const ws=AC.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*2.6)}ws.curve=cv;const bg=AC.createGain();bg.gain.value=.55;ws.connect(bg);bg.connect(acG);acBass=ws;
  acDly=AC.createDelay(1);acDly.delayTime.value=60/136*.75;const fb=AC.createGain();fb.gain.value=.38;const dl=AC.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2400;const wet=AC.createGain();wet.gain.value=.45;
  acDly.connect(dl);dl.connect(fb);fb.connect(acDly);dl.connect(wet);wet.connect(acG)}
-function psStart(i){psSong=((i%PS_SONGS.length)+PS_SONGS.length)%PS_SONGS.length;const S=PS_SONGS[psSong];if(acDly)acDly.delayTime.setValueAtTime(60/S.bpm*.75,AC.currentTime);psNow={n:S.n,f:fr}}
 function acNote(m,t0,dur,acc,slide,cut,hard){const o=AC.createOscillator(),f=AC.createBiquadFilter(),gg=AC.createGain(),fq=mF(m);o.type=hard?'square':'sawtooth';
  if(slide&&acLast){o.frequency.setValueAtTime(acLast,t0);o.frequency.exponentialRampToValueAtTime(fq,t0+.06)}else o.frequency.setValueAtTime(fq,t0);acLast=fq;
  f.type='lowpass';f.Q.value=acc?17:12;const pk=Math.min(9000,cut*(acc?4.2:2.6));f.frequency.setValueAtTime(pk,t0);f.frequency.exponentialRampToValueAtTime(Math.max(120,cut*.7),t0+(acc?.22:.14));
@@ -329,44 +93,7 @@ function reese(m,t0,dur,cut){const f=AC.createBiquadFilter(),gg=AC.createGain();
 /* hoover: detuned saws dropping in pitch */
 function hoover(m,t0){for(const d of[-20,0,20]){const o=AC.createOscillator(),gg=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(mF(m+7),t0);o.frequency.exponentialRampToValueAtTime(mF(m),t0+.35);o.detune.value=d;
  gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(.035,t0+.03);gg.gain.exponentialRampToValueAtTime(.0001,t0+1.4);o.connect(gg);gg.connect(acG);gg.connect(acDly);o.start(t0);o.stop(t0+1.5)}}
-function sBass(m,t0,dur,cut,v){const o=AC.createOscillator(),f=AC.createBiquadFilter(),gg=AC.createGain();o.type='sawtooth';o.frequency.value=mF(m);f.type='lowpass';f.Q.value=5;
- f.frequency.setValueAtTime(cut*2.2,t0);f.frequency.exponentialRampToValueAtTime(cut,t0+dur);gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(v,t0+.004);gg.gain.setValueAtTime(v,t0+dur*.7);gg.gain.exponentialRampToValueAtTime(.0001,t0+dur+.02);
- o.connect(f);f.connect(gg);gg.connect(acG);o.start(t0);o.stop(t0+dur+.05)}
 function acSnare(t0,v){nzb(t0,.16,.3*v,'bandpass',1800,acG,.7);nzb(t0,.06,.18*v,'highpass',5000,acG);nt(200,t0,.07,.12*v,'triangle',acG)}
-const MINOR=[0,3,7],MINOR7=[0,3,7,10];
-function psStep(st,t0,sd){const S=PS_SONGS[psSong];if(S.theme)return themeStep(st,t0,sd,S.theme=='title'?TH:S.theme);const e=st&15,bar=(st>>4)%32,b2=(st>>4)&1,sec=bar>>3,tr=S.tr[(st>>4)%4],fill=(bar&7)==7&&e>=8,brk=sec==3,R0=S.root+tr+(S.lift&&sec==2?S.lift:0);
- /* drums */
- if(!brk){const K=S.dr.K[b2],SN=S.dr.S[b2];
-  if(K.includes(e)&&!fill)kick(t0,.6,acG);
-  if(fill){if(e%2==0||e>=12)acSnare(t0,.45+(e-8)*.07)}else if(SN.includes(e)){acSnare(t0,S.dr.GH.includes(e)?.35:1);if(S.gate)nzb(t0,.3,.1,'bandpass',1400,acDly,.6)}
-  if(S.hat==16)nzb(t0,.025,e%4==2?.07:.035,'highpass',8500,acG);else if(e%2==0)nzb(t0,.03,.06,'highpass',8000,acG);
-  if(e==14||(S.hat==8&&e==6))nzb(t0,.16,.05,'highpass',7000,acG);
-  if(S.dr.OH&&e%4==2&&!fill)nzb(t0,.14,.075,'highpass',6500,acG);if(S.dr.OH&&SN.includes(e))nzb(t0,.09,.12,'bandpass',1200,acG,1.2)}
- else if(e%4==0)nzb(t0,.05,.04,'highpass',8500,acG);
- if(brk&&S.build){if(bar>=29&&(e==4||e==12))nzb(t0,.09,.14,'bandpass',1200,acG,1.2);if(bar>=30&&e%4==0)kick(t0,.45,acG);if(bar==31&&e>=8)acSnare(t0,.3+(e-8)*.08);if(bar==31&&e==0)nzb(t0,1.9,.06,'bandpass',900,acDly,3)}
- /* disco extras */
- if(S.cow&&sec==2&&!fill&&(e==6||e==14)){nt(540,t0,.07,.04,'square',acG,.002);nt(800,t0,.07,.03,'square',acG,.002)}
- /* bass */
- const sw=.5-.5*Math.cos((st%256)/256*TAU),cut=brk?S.cut[0]*3+S.cut[1]*.6*Math.sin((st%128)/128*Math.PI):S.cut[0]+(S.cut[1]-S.cut[0])*sw*sw,P=S.pat?S.pat[(bar>>2)&1]:null,pt=P&&P[e];
- if(S.bass=='pulse'){if(!(brk&&e%4))sBass(R0+(e%8==6?12:0),t0,sd*.8,cut,.15)}
- else if(S.bass=='oct'){if(e%2==0&&!(fill&&e>=12)&&!(brk&&e%4))sBass(R0+(e%4==2?12:0),t0,sd*1.6,cut,.19);if(S.walk&&!brk&&!fill&&(e==7||e==15)&&bar>=4)sBass(R0+(e==7?10:7),t0,sd*.8,cut,.15)}
- else if(S.bass=='reese'){if(pt&&!(brk&&bar%2))reese(R0+pt[0],t0,sd*pt[1]*.98,cut)}
- else if(pt&&!(fill&&e>=12)){const nx=P[(e+1)&15],sl=nx&&nx[2];acNote(R0+pt[0],t0,sd*(sl?1.05:.55),pt[1],pt[2],cut,S.dist&&pt[1])}
- const maj=S.q&&S.q[(st>>4)%4],chd=maj?[0,4,7]:MINOR,PADC=maj?[0,4,7,11]:MINOR7;
- /* breakdown pad */
- if(brk&&e==0)for(const q of PADC)nt(mF(R0+24+q),t0,sd*15,.022,'sawtooth',acG,.4,(Math.random()-.5)*14);
- if(S.hoover&&e==0&&(bar==8||bar==16))hoover(R0+12,t0);
- /* stabs on the off-beats in sections 1 and 2 */
- if(sec==1||sec==2){if(S.stab=='pad'){const ty=S.padTy||'triangle',v=ty=='triangle'?1:.6,len=S.q?15:30;if(e==0&&(S.q||bar%2==0))for(const q of PADC){nt(mF(R0+24+q),t0,sd*len,.016*v,ty,acG,.6,ty=='triangle'?0:-8);nt(mF(R0+24+q),t0,sd*len,.012*v,ty,acDly,.6,7)}}
-  else if(e==3||e==11||(e==14&&b2)){const ty=S.stab=='supersaw'||S.stab=='saw'?'sawtooth':'square',v=S.stab=='supersaw'?.018:.032;
-   for(const q of chd){const n_=mF(R0+24+q);nt(n_,t0,sd*1.1,v,ty,acG,.003,(Math.random()-.5)*10);nt(n_,t0,sd*1.1,v*.7,ty,acDly,.003,8);if(S.stab=='supersaw'){nt(n_,t0,sd*1.1,v,ty,acG,.003,-18);nt(n_,t0,sd*1.1,v,ty,acG,.003,18)}}}}
- /* disco: chicken-scratch funk guitar on the 16ths, and a string run up into every new section */
- if(S.funk&&(sec==1||sec==2)){const F=[0,0,1,0,1,0,1,1,0,1,1,0,1,0,1,0];if(F[e]){const ch=maj?[4,7,12]:[3,7,12];for(const q of ch)nt(mF(R0+36+q),t0,sd*.22,.012,'square',acG,.001);nzb(t0,.02,.03,'bandpass',2600,acG,2)}}
- if(S.runs&&(bar&7)==7&&e>=8&&bar<31){const SC=[0,2,3,5,7,8,10,12],m=R0+24+SC[e-8];nt(mF(m),t0,sd*.9,.02,'sawtooth',acG,.004,-6);nt(mF(m+12),t0,sd*.9,.012,'sawtooth',acDly,.004,6)}
- /* lead hook: a written melody where the song has one, otherwise an arp in section 2 (16ths for the trance one, 8ths elsewhere) */
- if(S.mel){if(S.melSec.includes(sec)){const m=S.mel[bar%S.mel.length].find(n=>n[0]==e);if(m){thLead(m[1]+(S.lift&&sec==2?S.lift:0),t0,sd*m[2]*.95,sec==2?.03:.024);if(S.oct&&sec==2||S.lift&&sec==2)thLead(m[1]+12+(S.lift&&sec==2?S.lift:0),t0,sd*m[2]*.95,.011)}}}
- if(S.arpToo&&sec==2){/* chord-tone 16th arp under the hook, follows major/minor bars */const tn=[...chd,12],m=R0+24+tn[[0,2,1,3,0,2,1,2][(st+bar)&7]];nt(mF(m),t0,sd*.8,.009,'sawtooth',acG,.003);nt(mF(m),t0,sd*.8,.008,'sawtooth',acDly,.003)}
- else if(!S.mel&&sec==2){const every=S.lead=='sawarp'?1:2;if(e%every==every-1||every==1){const m=R0+S.arp[((st/every|0)+bar)%8]+12,ty=S.lead=='sawarp'?'sawtooth':S.lead,v=S.lead=='sawarp'?.014:.02;nt(mF(m),t0,sd*.8,v,ty,acG,.003);nt(mF(m),t0,sd*.8,v*.9,ty,acDly,.003)}}}
 /* ---- title theme: "SISU RALLY", 140 BPM in A minor, Am-F-C-G.
    4-bar intro (pads + snare roll), A: the hook, B: the hook an octave up with stabs and arp, then a 4-bar breakdown and back to A ---- */
 const TH_BPM=140,TH_ROOT=[45,41,48,43],TH_CH=[[57,60,64],[53,57,60],[55,60,64],[55,59,62]],
@@ -375,6 +102,234 @@ const TH_BPM=140,TH_ROOT=[45,41,48,43],TH_CH=[[57,60,64],[53,57,60],[55,60,64],[
   [[0,69,2],[2,72,2],[4,76,6],[10,74,2],[12,72,2],[14,74,2]],[[0,72,6],[6,69,2],[8,72,4],[12,77,4]],[[0,76,6],[6,79,2],[8,84,4],[12,83,4]],[[0,79,6],[6,77,2],[8,76,8]]],
  TH_B=[[[0,81,4],[4,79,2],[6,76,2],[8,79,8]],[[0,77,4],[4,76,2],[6,72,2],[8,77,8]],[[0,76,4],[4,79,4],[8,84,8]],[[0,83,6],[6,79,2],[8,74,4],[12,71,4]]],
  TH={root:TH_ROOT,ch:TH_CH,A:TH_A,B:TH_B};
+/* ---- PASIRADIO: real tunes that are free to use (public domain: classical pieces, marches, folk songs, shanties,
+   fiddle tunes, ragtime and early jazz whose writers died long ago), written out from the old scores and played in
+   their own style, not remixed. One engine plays them all: a style gives the accompaniment, an instrument the tune.
+   A song: n name (s a shorter one for small displays), by who wrote it, sty style, bpm, per steps (16ths) per bar,
+   bt steps per beat, ld lead and ld2 second instrument, ch chords (cpb per bar), mel [midi, length in 16ths] (0 = rest),
+   oct lifts the tune, accel speeds the song up towards its end, race plays it in races, win on the results screen.
+   Form: two bars of intro, the tune played several times (lead, second instrument, both in harmony), a two-bar
+   break in the middle, one bar of ending. HOPPIPÄÄ and JUNPUTUS are the station's own tracks; HOPPIPÄÄ is, played by rapStep. */
+const PD=[
+ {n:'THE BLUE DANUBE',by:'J. STRAUSS II 1866',sty:'waltz',bpm:170,per:12,ld:'str',ld2:'flute',comp:'pluck',
+  ch:['D','D','D','D','D','D','D','D','D','A7','A7','A7','A7','A7','A7','A7','A7','A7','A7','D','D','D','D','D'],
+  mel:[[0,8],[62,4],[62,4],[66,4],[69,4],[69,12],[0,4],[81,4],[81,4],[0,4],[78,4],[78,4],[0,8],[62,4],[62,4],[66,4],[69,4],[69,12],[0,4],[81,4],[81,4],[0,4],[79,4],[79,4],
+   [0,8],[61,4],[61,4],[64,4],[71,4],[71,12],[0,4],[83,4],[83,4],[0,4],[79,4],[79,4],[0,8],[61,4],[61,4],[64,4],[71,4],[71,12],[0,4],[83,4],[83,4],[0,4],[78,4],[78,4],
+   [0,8],[62,4],[62,4],[66,4],[69,4],[74,12],[74,12]]},
+ {n:'OH! SUSANNA',by:'S. FOSTER 1848',sty:'polka',bpm:132,per:16,ld:'banjo',ld2:'fiddle',comp:'banjo',race:1,
+  ch:['C','C','G','C','C','F','C','C','C'],
+  mel:[[0,12],[72,2],[74,2],[76,2],[79,2],[79,3],[81,1],[79,2],[76,2],[72,3],[74,1],[76,2],[76,2],[74,2],[72,2],[74,6],[72,1],[74,1],
+   [76,2],[79,2],[79,3],[81,1],[79,2],[76,2],[72,3],[74,1],[76,2],[76,2],[74,2],[74,2],[72,8],
+   [77,4],[77,2],[81,4],[81,6],[79,4],[79,2],[76,2],[72,4],[74,4],[76,2],[79,2],[79,3],[81,1],[79,2],[76,2],[72,3],[74,1],[76,2],[76,2],[74,2],[74,2],[72,8]]},
+ {n:'CAN-CAN',by:'J. OFFENBACH 1858',sty:'humppa',bpm:168,per:16,ld:'trp',ld2:'acc',comp:'acc',race:1,win:1,
+  ch:['C','C','G7','C','C','C','G7','C'],
+  mel:[[72,8],[74,2],[77,2],[76,2],[74,2],[79,4],[79,4],[79,2],[81,2],[76,2],[77,2],[74,4],[74,4],[74,2],[77,2],[76,2],[74,2],[72,2],[84,2],[83,2],[81,2],[79,2],[77,2],[76,2],[74,2],
+   [72,8],[74,2],[77,2],[76,2],[74,2],[79,4],[79,4],[79,2],[81,2],[76,2],[77,2],[74,4],[74,4],[74,2],[77,2],[76,2],[74,2],[72,2],[79,2],[74,2],[76,2],[72,8]]},
+ {n:'CLEMENTINE',by:'TRADITIONAL 1884',sty:'waltz',bpm:150,per:12,ld:'acc',ld2:'whist',comp:'acc',
+  ch:['C','C','C','C','G','G','G7','C','G7','C'],
+  mel:[[0,8],[72,3],[72,1],[72,6],[67,2],[76,3],[76,1],[76,6],[72,2],[72,3],[76,1],[79,6],[79,2],[77,2],[76,2],[74,12],
+   [0,8],[74,3],[76,1],[77,6],[77,2],[76,3],[74,1],[76,6],[72,2],[72,3],[76,1],[74,6],[67,2],[71,3],[74,1],[72,12]]},
+ {n:'ODE TO JOY',by:'L. VAN BEETHOVEN 1824',sty:'orch',bpm:112,per:16,ld:'str',ld2:'brass',win:1,
+  ch:['C','G','C','G','C','G','C','C','G','C','G','G','C','G','C','C'],
+  mel:[[76,4],[76,4],[77,4],[79,4],[79,4],[77,4],[76,4],[74,4],[72,4],[72,4],[74,4],[76,4],[76,6],[74,2],[74,8],
+   [76,4],[76,4],[77,4],[79,4],[79,4],[77,4],[76,4],[74,4],[72,4],[72,4],[74,4],[76,4],[74,6],[72,2],[72,8],
+   [74,4],[74,4],[76,4],[72,4],[74,4],[76,2],[77,2],[76,4],[72,4],[74,4],[76,2],[77,2],[76,4],[74,4],[72,4],[74,4],[67,8],
+   [76,4],[76,4],[77,4],[79,4],[79,4],[77,4],[76,4],[74,4],[72,4],[72,4],[74,4],[76,4],[74,6],[72,2],[72,8]]},
+ {n:'SPRING',by:'A. VIVALDI 1725',sty:'baroque',bpm:120,per:16,cpb:2,ld:'fiddle',ld2:'str',race:1,
+  ch:['E','E','E','E','E','B7','B7','E'],
+  mel:[[68,2],[68,2],[68,2],[66,1],[64,1],[71,6],[71,1],[69,1],[68,2],[68,2],[68,2],[66,1],[64,1],[71,6],[71,1],[69,1],
+   [68,2],[69,2],[71,2],[69,2],[68,4],[66,4],[68,4],[66,4],[64,6],[64,2]]},
+ {n:'TOCCATA IN D MINOR',s:'TOCCATA',by:'J. S. BACH 1708',sty:'hymn',bpm:84,per:16,ld:'organ',ld2:'organ',
+  ch:['Dm','A7','Dm','A7','Dm','A7','Dm','Dm'],
+  mel:[[81,1],[79,1],[81,6],[0,8],[79,1],[77,1],[76,1],[74,1],[73,4],[74,8],[69,1],[67,1],[69,6],[0,8],[64,2],[65,2],[61,4],[62,8],
+   [57,1],[55,1],[57,6],[0,8],[55,1],[53,1],[52,1],[50,1],[49,4],[50,8],[50,2],[53,2],[57,2],[62,2],[65,2],[69,2],[74,2],[77,2],[76,4],[73,4],[74,8]]},
+ {n:'SWAN LAKE',by:'P. TCHAIKOVSKY 1876',sty:'orch',bpm:84,per:16,ld:'clar',ld2:'str',
+  ch:['Bm','D','G','Bm'],
+  mel:[[78,8],[71,2],[73,2],[74,2],[76,2],[78,6],[74,2],[78,6],[74,2],[78,6],[71,2],[74,2],[71,2],[67,2],[74,2],[71,16]]},
+ {n:'EINE KLEINE NACHTMUSIK',s:'NACHTMUSIK',by:'W. A. MOZART 1787',sty:'baroque',bpm:130,per:16,ld:'str',ld2:'fiddle',oct:12,race:1,win:1,
+  ch:['G','G','D7','D7','G','G','D7','G'],
+  mel:[[67,4],[0,2],[62,2],[67,4],[0,2],[62,2],[67,2],[62,2],[67,2],[71,2],[74,8],[72,4],[0,2],[69,2],[72,4],[0,2],[69,2],[72,2],[69,2],[66,2],[69,2],[62,8],
+   [67,4],[0,2],[62,2],[67,4],[0,2],[62,2],[67,2],[62,2],[67,2],[71,2],[74,8],[72,4],[0,2],[69,2],[72,4],[0,2],[69,2],[72,2],[69,2],[66,2],[69,2],[67,8]]},
+ {n:'TURKISH MARCH',by:'W. A. MOZART 1783',sty:'piano',bpm:120,per:16,ld:'pno',ld2:'pno',race:1,win:1,
+  ch:['Am','Am','C','Em'],
+  mel:[[71,1],[69,1],[68,1],[69,1],[72,4],[74,1],[72,1],[71,1],[72,1],[76,4],[77,1],[76,1],[75,1],[76,1],[83,1],[81,1],[80,1],[81,1],[83,1],[81,1],[80,1],[81,1],[84,4],
+   [81,2],[84,2],[83,2],[81,2],[79,2],[81,2],[83,2],[81,2],[79,2],[81,2],[83,2],[81,2],[79,2],[78,2],[76,4]]},
+ {n:'FUR ELISE',by:'L. VAN BEETHOVEN 1810',sty:'piano',bpm:104,per:12,bt:6,cpb:2,ld:'pno',ld2:'pno',
+  ch:['Am','Am','E','Am','Am','Am','E','Am'],
+  mel:[[88,1],[87,1],[88,1],[83,1],[86,1],[84,1],[81,2],[0,1],[72,1],[76,1],[81,1],[83,2],[0,1],[76,1],[80,1],[83,1],[84,2],[0,1],[76,1],[88,1],[87,1],
+   [88,1],[87,1],[88,1],[83,1],[86,1],[84,1],[81,2],[0,1],[72,1],[76,1],[81,1],[83,2],[0,1],[76,1],[84,1],[83,1],[81,4],[88,1],[87,1]]},
+ {n:'IN THE HALL OF THE MOUNTAIN KING',s:'MOUNTAIN KING',by:'E. GRIEG 1875',sty:'orch',bpm:104,accel:.75,per:16,ld:'clar',ld2:'str',oct:-12,race:1,
+  ch:['Am','E','Am','C'],
+  mel:[[69,2],[71,2],[72,2],[74,2],[76,2],[72,2],[76,4],[75,2],[71,2],[75,4],[74,2],[70,2],[74,4],[69,2],[71,2],[72,2],[74,2],[76,2],[72,2],[76,2],[81,2],[79,2],[76,2],[72,2],[76,2],[79,8]]},
+ {n:'WILLIAM TELL OVERTURE',s:'WILLIAM TELL',by:'G. ROSSINI 1829',sty:'galop',bpm:152,per:16,cpb:2,ld:'fiddle',ld2:'trp',race:1,
+  ch:['E','E','E','B7','E','E','B7','E'],
+  mel:[[71,1],[71,1],[71,2],[71,1],[71,1],[71,2],[71,1],[71,1],[76,2],[78,2],[80,2],[71,1],[71,1],[71,2],[71,1],[71,1],[71,2],[76,2],[80,2],[78,2],[75,2],
+   [71,1],[71,1],[71,2],[71,1],[71,1],[71,2],[71,1],[71,1],[76,2],[78,2],[80,2],[71,1],[71,1],[71,2],[76,2],[80,2],[78,2],[75,2],[76,4]]},
+ {n:'TOREADOR',by:'G. BIZET 1875',sty:'march',bpm:116,per:16,ld:'brass',ld2:'trp',race:1,
+  ch:['F','F','C7','C'],
+  mel:[[72,6],[74,2],[72,4],[69,4],[69,4],[69,2],[67,2],[69,2],[70,2],[69,4],[70,6],[67,2],[72,4],[69,4],[65,6],[62,2],[67,4],[60,4]]},
+ {n:'AMAZING GRACE',by:'TRADITIONAL 1835',sty:'pipes',bpm:110,per:12,ld:'pipes',ld2:'pipes',
+  ch:['G','G','G','C','G','G','D','D','G','G','C','G','G','G','D','G'],
+  mel:[[0,8],[62,4],[67,8],[71,2],[67,2],[71,8],[69,4],[67,8],[64,4],[62,8],[62,4],[67,8],[71,2],[67,2],[71,8],[69,4],[74,12],
+   [74,8],[71,2],[74,2],[71,8],[67,4],[62,8],[64,4],[67,8],[64,2],[62,2],[62,8],[62,4],[67,8],[71,2],[67,2],[71,8],[69,4],[67,12]]},
+ {n:'WHEN THE SAINTS GO MARCHING IN',s:'THE SAINTS',by:'TRADITIONAL',sty:'dixie',bpm:180,per:16,ld:'trp',ld2:'clar',race:1,win:1,
+  ch:['C','C','C','C','C','C','C','G','C','C7','C','F','C','C','G','C'],
+  mel:[[0,4],[72,4],[76,4],[77,4],[79,16],[0,4],[72,4],[76,4],[77,4],[79,16],[0,4],[72,4],[76,4],[77,4],[79,8],[76,8],[72,8],[76,8],[74,16],
+   [0,4],[76,4],[76,4],[74,4],[72,12],[72,4],[76,8],[79,8],[79,4],[77,12],[0,4],[76,4],[77,4],[79,4],[76,8],[72,8],[74,16],[72,16]]},
+ {n:'JINGLE BELLS',by:'J. PIERPONT 1857',sty:'polka',bells:1,bpm:150,per:16,ld:'clar',ld2:'glock',comp:'pno',race:1,
+  ch:['C','C','C','C','F','C','D7','G','C','C','C','C','F','C','G7','C'],
+  mel:[[76,4],[76,4],[76,8],[76,4],[76,4],[76,8],[76,4],[79,4],[72,6],[74,2],[76,16],[77,4],[77,4],[77,6],[77,2],[77,4],[76,4],[76,4],[76,2],[76,2],[76,4],[74,4],[74,4],[76,4],[74,8],[79,8],
+   [76,4],[76,4],[76,8],[76,4],[76,4],[76,8],[76,4],[79,4],[72,6],[74,2],[76,16],[77,4],[77,4],[77,6],[77,2],[77,4],[76,4],[76,4],[76,2],[76,2],[79,4],[79,4],[77,4],[74,4],[72,16]]},
+ {n:'SISU RALLY THEME',s:'SISU RALLY',own:'theme',bpm:TH_BPM,per:16,len:24*16},
+ {n:'HOPPIPÄÄ',own:'rap',bpm:94,per:16,len:512},
+ {n:'GREENSLEEVES',by:'TRADITIONAL 1580',sty:'classic',bpm:120,per:12,ld:'flute',ld2:'str',
+  ch:['Am','Am','C','G','Em','Am','E','E','Am','Am','C','G','Em','Am','E','Am'],
+  mel:[[0,8],[69,4],[72,8],[74,4],[76,6],[77,2],[76,4],[74,8],[71,4],[67,6],[69,2],[71,4],[72,8],[69,4],[69,6],[68,2],[69,4],[71,8],[68,4],[64,8],[69,4],
+   [72,8],[74,4],[76,6],[77,2],[76,4],[74,8],[71,4],[67,6],[69,2],[71,4],[72,6],[71,2],[69,4],[68,6],[66,2],[68,4],[69,12]]},
+ {n:'CANON IN D',by:'J. PACHELBEL 1680',sty:'baroque',bpm:72,per:16,cpb:2,ld:'fiddle',ld2:'str',
+  ch:['D','A','Bm','F#m','G','D','G','A','D','A','Bm','F#m','G','D','G','A'],
+  mel:[[78,8],[76,8],[74,8],[73,8],[71,8],[69,8],[71,8],[73,8],[74,4],[73,4],[71,4],[69,4],[67,4],[66,4],[67,4],[64,4],[74,4],[78,4],[81,4],[79,4],[78,4],[74,4],[78,4],[76,4]]},
+ {n:'MORNING MOOD',by:'E. GRIEG 1875',sty:'classic',bpm:110,per:12,ld:'flute',ld2:'str',
+  ch:['C','C','F','C'],
+  mel:[[79,2],[76,2],[74,2],[72,2],[74,2],[76,2],[79,2],[76,2],[74,2],[72,2],[74,2],[76,2],[74,2],[76,2],[79,2],[76,2],[79,2],[81,2],[76,2],[81,2],[79,2],[76,2],[74,2],[72,2]]},
+ {n:'THE ENTERTAINER',s:'ENTERTAINER',by:'S. JOPLIN 1902',sty:'rag',bpm:80,per:16,cpb:2,ld:'pno',ld2:'glock',
+  ch:['C','C','C','G7','C','C','D7','G7'],
+  mel:[[76,1],[84,2],[76,1],[84,2],[76,1],[84,7],[84,1],[86,1],[87,1],[88,1],[84,1],[86,1],[88,2],[83,1],[86,2],[84,5],[74,1],[75,1],
+   [76,1],[84,2],[76,1],[84,2],[76,1],[84,7],[81,1],[79,1],[78,1],[81,1],[84,1],[88,2],[86,1],[84,1],[81,1],[86,6],[74,1],[75,1]]},
+ {n:'GYMNOPEDIE NO. 1',s:'GYMNOPEDIE',keep:1,by:'E. SATIE 1888',sty:'ballad',bpm:72,per:12,ld:'pno',ld2:'flute',
+  ch:['Gmaj7','Dmaj7','Gmaj7','Dmaj7','Gmaj7','Dmaj7','Gmaj7','Dmaj7','Gmaj7','Dmaj7','Gmaj7','Dmaj7'],
+  mel:[[0,4],[78,4],[81,4],[79,4],[78,4],[73,4],[71,4],[73,4],[74,4],[69,12],[66,12],[66,12],[0,4],[78,4],[81,4],[79,4],[78,4],[73,4],[71,4],[73,4],[74,4],[69,12],[66,12],[66,12]]},
+ {n:'DRUNKEN SAILOR',by:'SEA SHANTY, TRADITIONAL',sty:'shanty',bpm:150,per:16,cpb:2,ld:'fiddle',ld2:'acc',race:1,win:1,
+  ch:['Dm','Dm','C','C','Dm','Dm','C','Dm','Dm','Dm','C','C','Dm','Dm','C','Dm'],
+  mel:[[69,2],[69,1],[69,1],[69,2],[69,1],[69,1],[69,2],[62,2],[65,2],[69,2],[67,2],[67,1],[67,1],[67,2],[67,1],[67,1],[67,2],[60,2],[64,2],[67,2],
+   [69,2],[69,1],[69,1],[69,2],[69,1],[69,1],[69,2],[71,2],[72,2],[74,2],[72,4],[69,2],[67,2],[64,4],[62,4],
+   [69,6],[69,2],[69,2],[62,2],[65,2],[69,2],[67,6],[67,2],[67,2],[60,2],[64,2],[67,2],[69,6],[69,2],[69,2],[71,2],[72,2],[74,2],[72,4],[69,2],[67,2],[64,4],[62,4]]},
+ {n:'IEVAN POLKKA',by:'FINNISH FOLK TUNE',sty:'polka',bpm:150,per:16,cpb:2,ld:'acc',ld2:'fiddle',comp:'acc',race:1,win:1,
+  ch:['Am','Am','Am','Am','Am','Am','E','Am','C','G','Am','Am','C','G','E','Am'],
+  mel:[[64,2],[69,2],[69,2],[71,2],[72,2],[69,2],[69,2],[71,2],[72,2],[71,2],[72,2],[74,2],[76,4],[69,4],[64,2],[69,2],[69,2],[71,2],[72,2],[69,2],[69,2],[71,2],[72,2],[71,2],[69,2],[68,2],[69,8],
+   [76,2],[76,2],[76,2],[74,2],[72,2],[72,2],[72,2],[71,2],[69,2],[71,2],[72,2],[74,2],[76,8],[76,2],[76,2],[76,2],[74,2],[72,2],[72,2],[71,2],[72,2],[74,2],[72,2],[71,2],[68,2],[69,8]]},
+ {n:'SÄKKIJÄRVEN POLKKA',s:'SÄKKIJÄRVI',by:'FINNISH FOLK TUNE',sty:'polka',bpm:152,per:16,cpb:2,ld:'acc',ld2:'clar',comp:'acc',race:1,
+  ch:['Am','Am','E','Am','Am','Am','Dm','Am','C','G','F','Am','E','E','E','Am'],
+  mel:[[76,2],[69,2],[69,2],[69,2],[69,2],[68,2],[69,2],[71,2],[72,2],[71,2],[69,2],[68,2],[69,4],[64,4],[76,2],[69,2],[69,2],[69,2],[69,2],[68,2],[69,2],[71,2],[72,2],[74,2],[72,2],[71,2],[69,8],
+   [72,2],[72,2],[71,2],[72,2],[74,2],[74,2],[72,2],[74,2],[76,2],[77,2],[76,2],[74,2],[72,4],[69,4],[71,2],[71,2],[69,2],[71,2],[72,2],[71,2],[69,2],[68,2],[69,2],[71,2],[69,2],[68,2],[69,8]]},
+ {n:'JUNPUTUS',by:'PASIRADIO',sty:'techno',bpm:132,per:16,ld:'syn',ld2:'syn',race:1,
+  ch:['Am','Am','F','G'],
+  mel:[[69,1],[0,1],[72,1],[69,1],[0,1],[76,1],[69,1],[0,1],[74,2],[72,1],[0,1],[69,2],[67,2],[69,1],[0,1],[72,1],[69,1],[0,1],[76,1],[69,1],[0,1],[74,2],[72,1],[0,1],[69,2],[67,2],
+   [69,1],[0,1],[72,1],[69,1],[0,1],[77,1],[69,1],[0,1],[76,2],[72,1],[0,1],[69,2],[72,2],[71,1],[0,1],[74,1],[71,1],[0,1],[79,1],[71,1],[0,1],[76,4],[74,4]]},
+ {n:'THE WELLERMAN',s:'WELLERMAN',by:'SEA SHANTY, TRADITIONAL',sty:'shanty',bpm:104,per:16,cpb:2,ld:'fiddle',ld2:'acc',race:1,
+  ch:['Am','Am','Dm','Dm','Am','C','E','Am','F','Am','Dm','Dm','F','Am','E','Am'],
+  mel:[[69,2],[69,2],[69,2],[69,2],[72,2],[76,2],[76,4],[77,2],[77,2],[74,2],[74,2],[77,2],[81,2],[81,4],[76,2],[76,2],[76,2],[74,2],[72,2],[74,2],[76,4],[76,2],[74,2],[72,2],[71,2],[69,8],
+   [81,4],[79,2],[77,2],[76,4],[72,4],[74,2],[74,2],[77,2],[77,2],[81,2],[81,2],[81,4],[81,4],[79,2],[77,2],[76,4],[72,4],[76,2],[74,2],[72,2],[71,2],[69,8]]},
+ {n:'IRISH WASHERWOMAN',s:'WASHERWOMAN',by:'IRISH JIG, TRADITIONAL',sty:'reel',bpm:166,per:12,bt:6,ld:'fiddle',ld2:'whist',race:1,
+  ch:['G','G','Am','D','G','G','D','G'],
+  mel:[[71,2],[67,2],[67,2],[62,2],[67,2],[67,2],[71,2],[67,2],[71,2],[74,2],[72,2],[71,2],[72,2],[69,2],[69,2],[64,2],[69,2],[69,2],[72,2],[69,2],[72,2],[76,2],[74,2],[72,2],
+   [71,2],[67,2],[67,2],[62,2],[67,2],[67,2],[71,2],[67,2],[71,2],[74,2],[72,2],[71,2],[72,2],[71,2],[72,2],[69,2],[74,2],[72,2],[71,2],[67,2],[67,2],[67,6]]},
+ {n:'YANKEE DOODLE',by:'TRADITIONAL 1775',sty:'march',bpm:120,per:16,cpb:2,ld:'flute',ld2:'brass',oct:12,race:1,
+  ch:['C','C','C','G','C','F','G','C','F','C','G7','C','F','C','G','C'],
+  mel:[[72,2],[72,2],[74,2],[76,2],[72,2],[76,2],[74,2],[67,2],[72,2],[72,2],[74,2],[76,2],[72,4],[71,4],[72,2],[72,2],[74,2],[76,2],[77,2],[76,2],[74,2],[72,2],[71,2],[67,2],[69,2],[71,2],[72,4],[72,4],
+   [69,3],[71,1],[69,2],[67,2],[69,2],[71,2],[72,4],[67,3],[69,1],[67,2],[65,2],[64,4],[67,4],[69,3],[71,1],[69,2],[67,2],[69,2],[71,2],[72,2],[69,2],[67,2],[72,2],[71,2],[74,2],[72,8]]}];
+/* chords by name: root and type to MIDI notes around middle C, and the bass root an octave or two below */
+const PC={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11},
+ CQ={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],dim:[0,3,6]};
+function chd(s){const r=s[1]=='#'||s[1]=='b'?s.slice(0,2):s[0],q=s.slice(r.length),p=PC[r];return{r:40+((p-4+12)%12),t:CQ[q].map(i=>55+((p+i-55)%12+12)%12).sort((a,b)=>a-b)}}
+for(const S of PD){if(S.own)continue;S.bt=S.bt||4;S.cpb=S.cpb||1;S.C=S.ch.map(chd);let u=0;S.M={};
+ for(const[m,l]of S.mel){if(m)S.M[u]=[m,l];u+=l}S.B=Math.round(u/S.per);S.P=Math.max(3,Math.ceil(32/S.B));S.len=(2+S.P*S.B+2+1)*S.per}
+let pdSong=0,pdOut=null,pdLd=null,pdEcho=null,pdRoom=null,pdTo=null;const pdQ={};
+function pdInit(){if(!acG)initAcid();if(pdOut)return;pdOut=AC.createGain();pdOut.gain.value=1;pdOut.connect(acG);pdTo=pdOut;
+ /* a room: a reverb made from decaying noise */const cv=AC.createConvolver(),n=AC.sampleRate*2.2|0,ir=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}cv.buffer=ir;
+ pdRoom=AC.createGain();pdRoom.gain.value=.22;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3500;pdOut.connect(pdRoom);pdRoom.connect(lp);lp.connect(cv);cv.connect(acG);
+ /* the tune goes through its own bus with a send to the echo */pdLd=AC.createGain();pdLd.connect(pdOut);pdEcho=AC.createGain();pdEcho.gain.value=.3;pdLd.connect(pdEcho);pdEcho.connect(acDly)}
+const pdS=()=>PD[pdSong],pdBpm=st=>{const S=PD[pdSong];return S.bpm*(S.accel?1+S.accel*Math.min(1,Math.max(0,st-2*S.per)/(S.len-3*S.per)):1)};
+function pdStart(i){pdInit();pdSong=((i%PD.length)+PD.length)%PD.length;const S=PD[pdSong];if(acDly)acDly.delayTime.setValueAtTime(60/S.bpm*.75,AC.currentTime);psNow={n:S.s||S.n,f:fr};if(pdRoom){pdRoom.gain.setValueAtTime(S.keep?0:S.sty=='techno'?.1:.22,AC.currentTime);pdEcho.gain.setValueAtTime(S.keep?0:S.sty=='techno'?.4:.3,AC.currentTime)}if(S.own=='rap'){rapInit();rapSong=0}}
+/* ---- the instruments ---- */
+function osc(type,f,t,end,det){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(det)o.detune.value=det;o.start(t);o.stop(end);return o}
+function vibr(os,t,end,rate,depth,delay){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=rate;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(depth,t+delay);l.connect(lg);for(const o of os)lg.connect(o.detune);l.start(t);l.stop(end)}
+function vca(t,a,peak,sus,dec,end,rel,dest){const gg=AC.createGain();gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(peak,t+a);gg.gain.setTargetAtTime(sus,t+a,dec);gg.gain.setTargetAtTime(0,end,rel);gg.connect(dest||pdTo||pdOut);return gg}
+function filt(type,f,q){const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q||.7;return b}
+/* the instruments: synth lead, piano, glockenspiel, plucked strings, banjo, harpsichord, flute, whistle, strings, fiddle, brass,
+   trumpet, clarinet, accordion, organ and bagpipes */
+function I(k,m,t,d,v){v=v||1;const f=mF(m),end=t+d,stop=end+.9;
+ if(k=='pno'){const lp=filt('lowpass',5000);lp.frequency.setTargetAtTime(900,t,.25);const gg=vca(t,.004,.11*v,0,.55,end,.09);lp.connect(gg);
+  for(const[ty,mu,a,dt]of[['triangle',1,1,0],['sine',2,.35,3],['sawtooth',1,.18,-4]]){const o=osc(ty,f*mu,t,stop,dt),ga=AC.createGain();ga.gain.value=a;o.connect(ga);ga.connect(lp)}nzb(t,.02,.03*v,'bandpass',2400,pdOut,1);return}
+ if(k=='glock'){for(const[mu,a,dc]of[[1,1,.6],[2.76,.35,.25],[5.4,.15,.12]]){const o=osc('sine',f*mu,t,t+2),gg=AC.createGain();gg.gain.setValueAtTime(.075*v*a,t);gg.gain.setTargetAtTime(0,t,dc);o.connect(gg);gg.connect(pdOut);if(mu==1)gg.connect(acDly)}return}
+ if(k=='pluck'){const lp=filt('lowpass',3800,2);lp.frequency.setTargetAtTime(500,t,.12);const gg=vca(t,.003,.085*v,0,.35,end+.2,.1);lp.connect(gg);for(const ty of['sawtooth','triangle'])osc(ty,f,t,stop).connect(lp);return}
+ if(k=='banjo'){const lp=filt('lowpass',5200,1.5);lp.frequency.setTargetAtTime(1400,t,.06);const gg=vca(t,.002,.09*v,0,.18,end+.1,.06);lp.connect(gg);osc('sawtooth',f,t,stop).connect(lp);osc('square',f*2,t,t+.15).connect(lp);return}
+ if(k=='hpsi'){const lp=filt('lowpass',6500);lp.frequency.setTargetAtTime(2200,t,.08);const gg=vca(t,.002,.06*v,0,.45,end+.3,.1);lp.connect(gg);osc('sawtooth',f,t,stop).connect(lp);osc('square',f*2,t,stop).connect(filt('highpass',900)).connect(lp);return}
+ if(k=='flute'){const gg=vca(t,.06,.075*v,.062*v,.2,end,.08),o=osc('sine',f,t,stop),o2=osc('triangle',f*2,t,stop),g2=AC.createGain();g2.gain.value=.12;vibr([o,o2],t,stop,5,12,.2);o.connect(gg);o2.connect(g2);g2.connect(gg);gg.connect(acDly);nzb(t,.08,.02*v,'bandpass',f*2,pdOut,2);return}
+ if(k=='whist'){const gg=vca(t,.04,.05*v,.045*v,.2,end,.06),o=osc('sine',f*2,t,stop);vibr([o],t,stop,6,25,.12);o.connect(gg);gg.connect(acDly);return}
+ if(k=='str'){const lp=filt('lowpass',2600),gg=vca(t,.09,.036*v,.032*v,.3,end,.18);lp.connect(gg);const os=[-6,6].map(dt=>osc('sawtooth',f,t,stop,dt));vibr(os,t,stop,5.5,14,.25);for(const o of os)o.connect(lp);return}
+ if(k=='fiddle'){const bp=filt('bandpass',2300,.8),gg=vca(t,.02,.065*v,.055*v,.2,end,.06),o=osc('sawtooth',f,t,stop);vibr([o],t,stop,6,18,.12);o.connect(bp);bp.connect(gg);return}
+ if(k=='brass'||k=='trp'){const lp=filt('lowpass',500,1.5);lp.frequency.setValueAtTime(500,t);lp.frequency.linearRampToValueAtTime(k=='trp'?3400:2600,t+.05);lp.frequency.setTargetAtTime(k=='trp'?2200:1500,t+.05,.2);
+  const gg=vca(t,.03,.06*v,.05*v,.2,end,.07);lp.connect(gg);const os=k=='trp'?[osc('sawtooth',f,t,stop)]:[-8,8].map(dt=>osc('sawtooth',f,t,stop,dt));vibr(os,t,stop,5,9,.18);for(const o of os)o.connect(lp);return}
+ if(k=='clar'){const lp=filt('lowpass',1700),gg=vca(t,.03,.055*v,.05*v,.2,end,.07),o=osc('square',f,t,stop);vibr([o],t,stop,5,10,.2);o.connect(lp);lp.connect(gg);return}
+ if(k=='acc'){const lp=filt('lowpass',2800),gg=vca(t,.025,.03*v,.028*v,.2,end,.06);lp.connect(gg);const os=[osc('sawtooth',f,t,stop,-9),osc('sawtooth',f,t,stop,9),osc('square',f/2,t,stop)];vibr(os,t,stop,6,4,0);for(const o of os)o.connect(lp);return}
+ if(k=='organ'){const gg=vca(t,.01,.05*v,.045*v,.2,end,.05),os=[[1,.5],[2,.35],[3,.2],[4,.12]].map(([mu,a])=>{const o=osc('sine',f*mu,t,stop),ga=AC.createGain();ga.gain.value=a;o.connect(ga);ga.connect(gg);return o});vibr(os,t,stop,6.8,9,0);nzb(t,.015,.02*v,'highpass',3000,pdOut);return}
+ if(k=='syn'){const lp=filt('lowpass',600,6);lp.frequency.setValueAtTime(600,t);lp.frequency.linearRampToValueAtTime(3800,t+.01);lp.frequency.setTargetAtTime(900,t+.01,.08);const gg=vca(t,.003,.05*v,.03*v,.1,end,.05);lp.connect(gg);gg.connect(acDly);for(const dt of[-12,12])osc('sawtooth',f,t,stop,dt).connect(lp);return}
+ if(k=='pipes'){const bp=filt('bandpass',1900,.9),gg=vca(t,.01,.05*v,.045*v,.1,end,.04);bp.connect(gg);for(const o of[osc('sawtooth',f,t,stop),osc('square',f,t,stop,5)])o.connect(bp)}}
+/* bass: upright, sub and a tuba */
+function Bs(k,m,t,d,v){v=v||1;const f=mF(m),end=t+d,stop=end+.4;
+ if(k=='sub'){const gg=vca(t,.01,.22*v,.2*v,.3,end,.05);osc('sine',f,t,stop).connect(gg);osc('triangle',f*2,t,stop).connect(filt('lowpass',400)).connect(gg);return}
+ if(k=='up'){const lp=filt('lowpass',700);const gg=vca(t,.004,.2*v,.04*v,.25,end,.05);lp.connect(gg);osc('triangle',f,t,stop).connect(lp);osc('sine',f*2,t,t+.12).connect(lp);return}
+ const lp=filt('lowpass',520,1.2),gg=vca(t,.025,.16*v,.12*v,.15,end,.05);lp.connect(gg);osc('sawtooth',f,t,stop).connect(lp)}
+/* a chord held: strings or organ */
+function Pad(k,ch,t,d,v){v=v||1;for(const m of ch){if(k=='organ'){I('organ',m,t,d,.32*v);continue}
+ const lp=filt('lowpass',1900),gg=vca(t,.35,.014*v,.013*v,.4,t+d,.35);lp.connect(gg);for(const dt of[-9,9])osc('sawtooth',mF(m),t,t+d+1,dt).connect(lp)}}
+/* a short stab of the chord */
+function Stab(k,ch,t,d,v){for(const m of ch)I(k,m+12,t,d,(v||1)*.45)}
+/* drums */
+const Dk=(t,v)=>kick(t,v,pdOut),Dsn=(t,v)=>{nzb(t,.13,.24*v,'bandpass',1900,pdOut,.8);nt(190,t,.07,.09*v,'triangle',pdOut)},
+ Dcl=(t,v)=>{for(let i=0;i<3;i++)nzb(t+i*.011,.05,.13*v,'bandpass',1250,pdOut,1.2);nzb(t+.033,.14,.08*v,'bandpass',1400,pdOut,1)},
+ Dhh=(t,v,open)=>nzb(t,open?.2:.035,.055*v,'highpass',open?6500:8000,pdOut),Drim=(t,v)=>{nzb(t,.03,.14*v,'bandpass',3300,pdOut,3);nt(820,t,.03,.04*v,'square',pdOut)},
+ Dcr=(t,v)=>nzb(t,1.5,.12*v,'highpass',4500,pdOut),Dtom=(t,f,v)=>{const o=nt(f,t,.25,.16*v,'sine',pdOut,.002);o.frequency.exponentialRampToValueAtTime(f*.6,t+.22)};
+/* ---- styles: drums, bass and accompaniment for one step. c: e step in bar, per, bt, ch chord notes, r bass root,
+   sd step length, part 'in' | 'p' | 'br' | 'end', role of the pass 'a' | 'b' | 'ab', n bar number in the song ---- */
+const STY={
+ waltz(c,t){const{e,ch,r,sd}=c;if(e==0){Bs('tuba',r+(c.n%2?7:0),t,sd*3.2,.8);if(c.S.ld!='str'&&c.part!='in')Pad('str',ch,t,sd*11,.6)}else if(e==4||e==8)Stab(c.S.comp||'pluck',ch,t,sd*2,.9)},
+ polka(c,t){const{e,ch,r,sd}=c;if(e==0||e==8){Bs('tuba',r+(e?7:0),t,sd*3,.9);Dk(t,.3)}if(e==4||e==12){Stab(c.S.comp||'acc',ch,t,sd*1.6,.9);Dsn(t,.35)}if(e%2==0)Dhh(t,.6);
+  /* sleigh bells */if(c.S.bells&&e%2==0)for(let k=0;k<3;k++)nzb(t+k*.014,.07,.035,'highpass',8500,pdOut)},
+ humppa(c,t){const{e,ch,r,sd}=c;if(e==0||e==8){Bs('tuba',r+(e?7:0),t,sd*2.5);Dk(t,.4)}if(e==4||e==12){Stab(c.S.comp||'acc',ch,t,sd*1.4);Dsn(t,.55)}if(e%2==0)Dhh(t,.9);if(c.part=='p'&&e==14&&c.n%4==3)Dsn(t,.3)},
+ /* an orchestra: strings hold the chord, plucked basses walk the beats, timpani and brass when the tune comes round in full */
+ orch(c,t){const{e,ch,r,sd,per,bt}=c;if(e==0){Pad('str',ch,t,sd*per*.98,.9);if(c.role=='ab')Dtom(t,mF(r),.8)}if(e%bt==0){Bs('up',r+((e/bt)%2?7:0),t,sd*bt*.6,.7);if(c.role=='ab')Stab('brass',ch,t,sd*1.5,.55)}},
+ /* baroque and chamber music: a harpsichord on the beats, a cello on every eighth */
+ baroque(c,t){const{e,ch,r,sd,bt}=c;if(e%bt==0)Stab('hpsi',ch,t,sd*2,.8);if(e%2==0)Bs('up',r+(e%4==2?12:0),t,sd*1.6,.6)},
+ /* church organ: the chord held over a pedal note */
+ hymn(c,t){const{e,ch,r,sd,per}=c;if(e==0){Pad('organ',ch,t,sd*per*.98,1);Bs('sub',r-12,t,sd*per*.95,.7)}},
+ /* solo piano: the left hand plays broken chords */
+ piano(c,t){const{e,ch,r,sd,per}=c,L=[r,...ch.map(m=>m-12)];if(per==12){const q=e%6;if(q%2==0)I('pno',[r,r+7,r+12][q/2],t,sd*2,.42)}else if(e%2==0)I('pno',e==0?r:[L[1],L[3],L[2],L[3]][(e/2)%4],t,sd*(e==0?4:1.8),.38)},
+ /* a galop: brisk two-beat, strings on the off-beats, snare and cymbals */
+ galop(c,t){const{e,ch,r,sd}=c;if(e==0||e==8){Bs('up',r+(e?7:0),t,sd*2.5,.9);Dk(t,.35);if(e==0)Dhh(t,.45,1)}if(e==4||e==12){Stab('str',ch,t,sd*1.2,.9);Dsn(t,.5)}if(c.part=='p'&&e>=12&&c.n%4==3)Dsn(t,.22)},
+ /* a brass band march: bass drum and cymbals together, snare, a tuba oom-pah */
+ march(c,t){const{e,ch,r,sd}=c;if(e%4==0){Bs('tuba',r+(e==8?7:0),t,sd*2.5,.9);Stab('brass',ch,t,sd*1.6,.5)}if(e==0||e==8){Dk(t,.45);Dhh(t,.3,1)}if(e==4||e==12)Dsn(t,.5);if(c.n%2&&e>=14)Dsn(t,.2)},
+ /* a pipe band: drones on the key note and its fifth under the pipes, a slow bass drum */
+ pipes(c,t){const{e,sd,per}=c,K=c.S.C[0].r;if(e==0){for(const m of[K,K+7])I('pipes',m,t,sd*per*.99,.35);Dk(t,.35)}if(e==per/2)Dsn(t,.12)},
+ /* New Orleans jazz: tuba on one and three, a banjo on every beat, brushes, swung off-beats */
+ dixie(c,t){const{e,ch,r,sd}=c,tt=e%4==2?t+sd*.3:t;if(e==0||e==8)Bs('tuba',r+(e?7:0),t,sd*3,.9);if(e%4==0)Stab('banjo',ch,t,sd*1.2,.8);if(e==4||e==12)nzb(t,.12,.12,'bandpass',3000,pdOut,.7);if(e%4==2)Dhh(tt,.45)},
+ /* a sea shanty: stamping feet, clapping, an accordion on the off-beats */
+ shanty(c,t){const{e,ch,r,sd}=c;if(e==0||e==8){Dk(t,.45);Bs('tuba',r+(e?7:0),t,sd*3,.8)}if(e==4||e==12){Dcl(t,.7);Stab('acc',ch,t,sd*1.5,.9)}if(e%2==0)Dhh(t,.35)},
+ /* an Irish jig: a bodhran on the beats, a guitar strum, the bass under it */
+ reel(c,t){const{e,ch,r,sd}=c;if(e==0||e==6){Dtom(t,95,.6);Stab('pluck',ch,t,sd*4,.8);Bs('up',r+(e?7:0),t,sd*4,.7)}if(e==3||e==9)Dtom(t,150,.25)},
+ classic(c,t){const{e,ch,r,sd,per}=c;if(e==0){Pad('str',ch,t,sd*per*.98,.8);Bs('sub',r,t,sd*per*.9,.45);if(c.role=='ab'&&c.n%2==0)Dtom(t,90,.7)}
+  const A=[...ch,ch[0]+12];if(e%2==0)I('pluck',A[(e/2)%A.length]+12,t,sd*2,.45)},
+ ballad(c,t){const{e,ch,r,sd,per}=c;if(e==0){Pad('str',ch,t,sd*per*.98,.45);I('pno',r,t,sd*per*.9,.7)}else if(e%2==0)I('pno',ch[(e/2-1)%ch.length]+(e>=per/2?12:0),t,sd*3,.4)},
+ /* techno: a kick on every beat, open hats and the bass between them, claps on two and four; the kick drops out in the break */
+ techno(c,t){const{e,ch,r,sd,part,n}=c,brk=part=='br';if(e%4==0&&!brk)Dk(t,.6);if(e%4==2){Dhh(t,.6,1);if(!brk)Bs('sub',r,t,sd*1.6,.7)}else Dhh(t,.22);
+  if((e==4||e==12)&&part!='in')Dcl(t,.6);if(e==0&&n%8==0)Dcr(t,.5);if(brk&&e==0)Pad('str',ch,t,sd*c.per,.8);if(part=='p'&&(e==6||e==14)&&c.role!='a')Stab('syn',ch,t,sd,.6)},
+ rag(c,t){const{e,ch,r,sd}=c;if(e==0||e==8)I('pno',r+(e?19:12),t,sd*2.5,.6),I('pno',r+(e?7:0),t,sd*2.5,.5);if(e==4||e==12)Stab('pno',ch.map(m=>m-12),t,sd*2,1.2)}};
+/* one step of the current song */
+function pdStep(st,t0,sd){const S=PD[pdSong];if(S.own=='rap')return rapStep(st,t0,sd);if(S.own=='theme')return themeStep(st,t0,sd);const per=S.per,n=(st/per)|0,e=st%per,B=S.B,H=Math.ceil(S.P/2)*B,k=n-2;
+ /* intro, the first half of the passes, a two-bar break, the rest, the ending */
+ let part,mb=0,pass=0;if(k<0)part='in';else if(k<H){part='p';pass=(k/B)|0;mb=k%B}else if(k<H+2)part='br';else if(k-2<S.P*B){part='p';pass=((k-2)/B)|0;mb=(k-2)%B}else part='end';
+ const role=part!='p'?'':pass==S.P-1?'ab':['a','b','ab'][pass%3],ci=part=='p'?mb*S.cpb+(S.cpb>1&&e>=per/2?1:0):n%2?S.C.length-1:0,C=S.C[ci%S.C.length];
+ if(part=='end'){if(e==0){Dk(t0,.6);Dcr(t0,1);Pad('str',C.t,t0,sd*per,1);Bs('up',C.r,t0,sd*per*.9,.8)}return}
+ STY[S.sty]({S,e,per,bt:S.bt,ch:C.t,r:C.r,sd,part,role,n},t0);
+ if(part=='p'){const w=S.M[mb*per+e];if(w){const m=w[0]+(S.oct||0),d=sd*w[1]*.95;
+  pdTo=pdLd;if(role=='a'||role=='ab')I(S.ld,m,t0,d);if(role=='b')I(S.ld2||S.ld,m+(S.ld2=='glock'?12:0),t0,d);if(role=='ab'&&S.ld2)I(S.ld2,under(m,C.t),t0,d,.6);
+  const L3=S.keep?null:S.ld3||LD3[S.sty];if(role=='ab'&&L3&&L3!=S.ld&&L3!=S.ld2)I(L3,m+12,t0,d,.3);pdTo=pdOut}
+  /* strings hold the chord softly under the second instrument */if(role=='b'&&e==0&&!S.keep&&!NOPAD[S.sty])Pad('str',C.t,t0,sd*per*.98,.35)}}
+/* the third voice each style adds on top of the tune */
+const LD3={waltz:'glock',polka:'whist',orch:'flute',baroque:'flute',galop:'flute',march:'glock',shanty:'whist',reel:'flute',classic:'glock',dixie:'trp',humppa:'clar'},NOPAD={hymn:1,pipes:1,techno:1,piano:1,rag:1,ballad:1}
+/* the radio plays every song in random order, never the same twice in a row */
+function pdNext(){let j=shufNext(pdQ.i,PD.length);if(j==pdSong)j=shufNext(j,PD.length);pdQ.i=j;pdStart(j)}
 function thLead(m,t0,dur,v){const f=AC.createBiquadFilter(),gg=AC.createGain();f.type='lowpass';f.Q.value=4;f.frequency.setValueAtTime(4200,t0);f.frequency.exponentialRampToValueAtTime(1600,t0+dur+.05);
  gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(v,t0+.01);gg.gain.setValueAtTime(v*.8,t0+dur*.85);gg.gain.exponentialRampToValueAtTime(.0001,t0+dur+.12);
  for(const d of[-9,9]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=mF(m);o.detune.value=d;
@@ -397,47 +352,81 @@ function themeStep(st,t0,sd,T){T=T||TH;if(st>=24*16)st=4*16+(st-4*16)%(20*16);co
  if(sec=='B'){if(e==3||e==6||e==11)for(const q of CH){nt(mF(q),t0,sd*1.1,.022,'square',acG,.003,(Math.random()-.5)*10);nt(mF(q),t0,sd*1.1,.016,'square',acDly,.003,8)}
   if(e%2==1)nt(mF(CH[(st>>1)%3]+24),t0,sd*.7,.012,'triangle',acDly,.003);if(bar==12&&e==0)hoover(R0+12,t0)}}
 /* ---- garage radio: several stations, one click tunes to the next ---- */
-const psIdx=n=>PS_SONGS.findIndex(s=>s.n==n);
+/* race music: the songs of the fast stations shuffled, none twice before all have played */
+let raceQ=[];
+function raceNext(){if(!raceQ.length){raceQ=PD.map((S,i)=>i).filter(i=>PD[i].race);for(let i=raceQ.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[raceQ[i],raceQ[j]]=[raceQ[j],raceQ[i]]}}pdStart(raceQ.shift())}
 /* the cheerful ones, for the results screen */
-const WIN_SONGS=['SAUNA DISCO 1979','ITALO NIGHTS','NEON HIGHWAY 1991','TOUGE DRIFT EUROBEAT'].map(psIdx).filter(i=>i>=0);
-const RCH=[{n:'RADIO KAAMOS 94.2',k:'sch'},{n:'TEKNO FM 101.6',k:'tek',pl:['GRAVEL RUSH','TARMAC TRANCE','FROZEN FUNK','TOUGE DRIFT EUROBEAT'].map(psIdx)},
- {n:'NEON 88.8',k:'wave',pl:['NEON HIGHWAY 1991','AURORA COAST','POLAR NIGHT DRIVE','KAAMOS LASER','VHS SUNSET'].map(psIdx)},
- {n:'DISCO 79.0',k:'disco',pl:['SAUNA DISCO 1979','MIRRORBALL MIDNIGHT','ITALO NIGHTS'].map(psIdx)},{n:'ROCK SAUNA 97.0',k:'rock'},{n:'REGGAE 103.7',k:'reg'},/* the last two are the hidden stations: never chosen at random */{n:'RÄPPI FM 93.3',k:'rap'},{n:'RADIO JUTTU 89.3',k:'talk'}];
-/* the tempo of what the garage radio is playing, for the radio's little dance */
-function radioBpm(){const C=RCH[rCh];return C.k=='tek'||C.k=='wave'||C.k=='disco'?PS_SONGS[psSong].bpm:C.k=='rock'?RKS[rkSong].bpm:C.k=='rap'?RAPS[rapSong].bpm:C.k=='reg'?REGS[regSong].bpm:C.k=='sch'?SONGS[rSong].bpm:0}
-function radioNow(){const C=RCH[rCh];return C.n+(C.k=='sch'?' - '+SONGS[rSong].n:C.k=='tek'||C.k=='wave'||C.k=='disco'?' - '+PS_SONGS[psSong].n:C.k=='rock'?' - '+RKS[rkSong].n:C.k=='rap'?' - '+RAPS[rapSong].n:C.k=='reg'?' - '+REGS[regSong].n:' - TALK')}
+const WIN_SONGS=PD.map((S,i)=>i).filter(i=>PD[i].win);
+const RCH=[{n:'PASIRADIO 107 MHZ',k:'pasi'}];
+function radioBpm(){return pdS().bpm}
+function radioNow(){const C=RCH[rCh],ad=adOn();if(ad)return C.n+'\n'+(ad.dj?'':'AD: ')+ad.n;return C.n+'\n'+(pdS().s||pdS().n)}
+/* the radio blowing up: a bang, a crackle and a hiss */
+function radioBoomSnd(){if(!AC)return;const t=AC.currentTime;kick(t,1.4,master);nzb(t,.7,.5,'lowpass',500,master);nzb(t,.25,.3,'bandpass',2200,master,.6);for(let i=0;i<9;i++)nzb(t+.1+Math.random()*.9,.015,.15,'highpass',3500,master);nzb(t+.3,2.5,.05,'highpass',5000,master)}
+/* a burst of static as the dial turns */
+function radioStatic(){if(!AC||!radIn)return;const t=AC.currentTime;nzb(t,.32,.3,'bandpass',2200,radIn,.4);for(let i=0;i<5;i++)nzb(t+Math.random()*.3,.01,.2,'highpass',3000,radIn)}
 /* stations play their songs in random order: never the same song twice in a row, and tuning in starts on a random one */
 function shufNext(i,n){return n<2?0:i==null?(Math.random()*n)|0:(i+1+((Math.random()*(n-1))|0))%n}
-function radioTune(){const C=RCH[rCh];if(C.pl){if(!acG)initAcid();let i=shufNext(rPi[C.k],C.pl.length);if(C.pl[i]==psSong)i=shufNext(i,C.pl.length);rPi[C.k]=i;psStart(C.pl[i])}
- else if(C.k=='rock')rkSong=shufNext(rkSong,RKS.length);
- else if(C.k=='talk'){if(!talkBus){talkBus=AC.createGain();talkBus.gain.value=0;const sh=AC.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*3)}sh.curve=cv;const o=AC.createGain();o.gain.value=.5;talkBus.connect(sh);sh.connect(o);o.connect(radIn)}talkT=0}
- else if(C.k=='rap'){if(!rapG){rapG=AC.createGain();rapG.gain.value=0;rapG.connect(radIn)}rapSong=shufNext(rapSong,RAPS.length)}
- else if(C.k=='reg'){regInit();regSong=shufNext(regSong,REGS.length);regSet()}
- else if(C.k=='sch'){rPos=0;rSong=shufNext(rSong,SONGS.length)}}
+function radioTune(){adStop();pdNext()}
 /* talk radio: two hosts chatting in made-up syllables, now and then a station jingle */
-function talkPhrase(t,base,n){const hi=base>150?1.15:1;for(let i=0;i<n;i++){const v=VOW[(Math.random()*VOW.length)|0],d=.07+Math.random()*.08,f0=base*(1+.1*Math.sin(i*1.3)+(Math.random()-.5)*.08)*(i==n-1?.88:1);
-  if(Math.random()<.5){nzb(t,.035,.12,Math.random()<.5?'highpass':'bandpass',2500+Math.random()*2500,talkBus,1.2);t+=.03}
+function talkPhrase(t,base,n,dest){dest=dest||talkBus;const hi=base>150?1.15:1;for(let i=0;i<n;i++){const v=VOW[(Math.random()*VOW.length)|0],d=.07+Math.random()*.08,f0=base*(1+.1*Math.sin(i*1.3)+(Math.random()-.5)*.08)*(i==n-1?.88:1);
+  if(Math.random()<.5){nzb(t,.035,.12,Math.random()<.5?'highpass':'bandpass',2500+Math.random()*2500,dest,1.2);t+=.03}
   const o=AC.createOscillator(),gg=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*(i==n-1?.8:.95+Math.random()*.1),t+d);
   gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.5,t+.015);gg.gain.setValueAtTime(.45,t+d*.7);gg.gain.linearRampToValueAtTime(0,t+d);
   for(const[fq,q,a]of[[v[0]*hi,7,1],[v[1]*hi,10,.6]]){const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=q;const ga=AC.createGain();ga.gain.value=a*1.6;o.connect(bp);bp.connect(ga);ga.connect(gg)}
-  gg.connect(talkBus);o.start(t);o.stop(t+d+.02);t+=d+(i%4==3?.09:.01)}return t}
-function talkTick(t){if(!talkBus||talkT>t+.3)return;let s=Math.max(t+.05,talkT);
- if(Math.random()<.06){for(let i=0;i<4;i++)nt(mF([72,76,79,84][i]),s+i*.12,.16,.06,'square',talkBus,.005);s+=.75}
- if(Math.random()<.3)talkSp^=1;talkT=talkPhrase(s,talkSp?195:112,4+(Math.random()*10|0))+.18+Math.random()*.5}
+  gg.connect(dest);o.start(t);o.stop(t+d+.02);t+=d+(i%4==3?.09:.01)}return t}
+/* ad breaks: now and then between songs a station plays its jingle, an advert or two (a jingle, an excited
+   voice selling something, the jingle again) and its jingle once more. The firms are made up for the game. */
+const ADS=[{n:"KAAPPINEN'S AUTOPARTS",j:[72,76,79,84,0,79,84],w:'square',v:150},
+ {n:'AUTOJERMU USED CARS',j:[67,67,72,72,76,74,72],w:'triangle',v:112},
+ {n:'SISU SAUNA STOVES',j:[60,64,67,72,0,67,72],w:'sine',v:100},
+ {n:'MAKKARA-MAIJA GRILL',j:[76,74,72,74,76,76,76],w:'square',v:190},
+ {n:'ROUTA WINTER TYRES',j:[64,67,71,76,74,71,76],w:'sawtooth',v:128},
+ {n:'KAHVI-KALLE COFFEE',j:[72,71,69,67,69,0,72],w:'triangle',v:175},
+ {n:'TIMBER-TAPIO SAWMILL',j:[55,55,60,60,64,62,60],w:'sawtooth',v:96},
+ {n:'LAKESIDE LOTTO',j:[79,84,88,91,88,0,96],w:'sine',v:200}];
+/* each station's own sting: four notes up its own chord */
+const ST_JIN={pasi:[67,72,76,79]};
+let adBus=null,adG=null,adNow=null,adEnd=0,adLast=null;
+function adStop(){adEnd=0;adNow=null;if(adG){try{adG.disconnect()}catch(e){}adG=null}}
+function adSting(k,s,w){const J=ST_JIN[k]||ST_JIN.pasi;J.forEach((m,i)=>{nt(mF(m),s+i*.1,i==3?.5:.12,.05,w||'square',adG,.005);nt(mF(m+12),s+i*.1,i==3?.5:.1,.015,'sine',adG,.005)});nzb(s+.3,.6,.05,'highpass',6000,adG);return s+.95}
+function adJingle(A,s){const d=.14;A.j.forEach((m,i)=>{if(!m)return;const L=i==A.j.length-1?d*3:d*.85;nt(mF(m),s+i*d,L,.05,A.w,adG,.005);nt(mF(m-12),s+i*d,L,.025,'triangle',adG,.005)});
+ kick(s,.25,adG);kick(s+d*4,.25,adG);return s+A.j.length*d+d*2.5}
+function adBusInit(){if(!adBus){adBus=AC.createGain();adBus.gain.value=0;const sh=AC.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*2.5)}sh.curve=cv;const o=AC.createGain();o.gain.value=.24;adBus.connect(sh);sh.connect(o);o.connect(radIn)}}
+function adStart(t,k){if(!radIn)return t;adBusInit();
+ adStop();adG=AC.createGain();adG.connect(adBus);let s=t+.3;s=adSting(k,s);
+ const n=Math.random()<.4?2:1,list=[];for(let i=0;i<n;i++){adLast=shufNext(adLast,ADS.length);list.push({A:ADS[adLast],at:s});const A=ADS[adLast];
+  s=adJingle(A,s);for(let p=0;p<2+(Math.random()*2|0);p++)s=talkPhrase(s,A.v*(1+(Math.random()-.5)*.06),5+(Math.random()*7|0),adG)+.12;s=adJingle(A,s+.1)+.2}
+ s=adSting(k,s);adNow=list;adEnd=s+.3;return adEnd}
+/* the advert playing right now, for the radio's tooltip */
+function adOn(){if(!adNow||!AC||AC.currentTime>adEnd)return null;let a=adNow[0].A;for(const x of adNow)if(AC.currentTime>=x.at)a=x.A;return a}
+/* the host: a low male voice that talks between songs, as if telling what was played and what comes next */
+function djStart(t){if(!radIn)return t;adBusInit();adStop();adG=AC.createGain();adG.connect(adBus);let s=t+.4;
+ for(let p=0,n=1+(Math.random()*2|0);p<n;p++)s=talkPhrase(s,78*(1+(Math.random()-.5)*.08),4+(Math.random()*6|0),adG)+.18+Math.random()*.25;
+ adNow=[{A:{n:'PASI: NEXT, '+(pdS().s||pdS().n),dj:1},at:t}];adEnd=s+.4;return adEnd}
+/* dead air: only the hiss, for a while */
+function quietStart(t,len){adStop();adNow=[{A:{n:'...',dj:1},at:t}];adEnd=t+len;return adEnd}
+/* after a song: the host says a few words, now and then an ad break, sometimes nothing at all for a while */
+function adMaybe(t,k){const r=Math.random();if(r<.1)adStart(t,k);else if(r<.65)djStart(t);else{const e=quietStart(t,20+Math.random()*40);if(Math.random()<.5)djStart(e)}}
 let wasInG=false;
 /* every visit to the garage starts with the radio on, on a random music station: never on the talk station and never
    switched off - those happen only when the player tunes there by hand during the visit */
-function garageRadioIn(){radioOn=true;const mus=RCH.map((c,i)=>i).filter(i=>RCH[i].k!='talk'&&RCH[i].k!='rap');rCh=mus[(Math.random()*mus.length)|0];if(mGenre=='radio')rReset=true}
-function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','data','events','shelf','stats','records','trophies','sponsors','world','wrank','lbname','settings','patch','loading'].includes(scr),genre=!musicOn?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='results'?'win':scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
+function garageRadioIn(){radioOn=true;rCh=0;if(mGenre=='radio')rReset=true}
+function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','shelf','stats','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','loading'].includes(scr),genre=!musicOn?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='results'?'win':scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
  if(inG&&!wasInG&&musicOn){wasInG=true;garageRadioIn();return}wasInG=inG;
- if(genre=='radio'&&mGenre=='radio'&&rReset){mNext=t+.15;mStep=0;radioTune()}rReset=false;
- if(genre!=mGenre){if(genre=='radio')radioTune();mGenre=genre;mNext=t+.15;mStep=0;if(genre=='ps1')psStart(psSong+1+(Math.random()*3|0));if(genre=='theme'){if(!acG)initAcid();acDly.delayTime.setValueAtTime(60/TH_BPM*.75,t);psNow={n:'SISU RALLY THEME',f:fr}}
-  /* after a race: a fanfare, then something cheerful while the results are up */if(genre=='win'){if(!acG)initAcid();psStart(WIN_SONGS[(Math.random()*WIN_SONGS.length)|0]);if(typeof sfxFanfare=='function')sfxFanfare();mNext=t+2.4}nextChord=t+.15}
- musG.gain.setTargetAtTime(genre=='calm'?.75:0,t,.5);const rk=genre=='radio'?RCH[rCh].k:'';radG.gain.setTargetAtTime(rk=='sch'?.6:0,t,.4);radHiss.gain.setTargetAtTime(genre=='radio'?.0012:0,t,.4);if(genre=='twang'&&!twG)initTwang();if(twG)twG.gain.setTargetAtTime(genre=='twang'?.5:0,t,.4);
- rockG.gain.setTargetAtTime(rk=='rock'?.55:0,t,.3);if(talkBus)talkBus.gain.setTargetAtTime(rk=='talk'?1:0,t,.2);if(rapG)rapG.gain.setTargetAtTime(rk=='rap'?.6:0,t,.3);if(regG)regG.gain.setTargetAtTime(rk=='reg'?.62:0,t,.3);if(genre=='ps1'&&!acG){initAcid();psStart(psSong)}
- if(acG){const rad=(rk=='tek'||rk=='wave'||rk=='disco'),on=genre=='ps1'||genre=='theme'||genre=='win'||rad;acG.gain.setTargetAtTime(genre=='ps1'||genre=='win'?.6:rad?.7:on?.45:0,t,on?.3:.15);acMain.gain.setTargetAtTime(rad?0:1,t,.05);acRad.gain.setTargetAtTime(rad?1:0,t,.05)}
- if(genre=='calm')return calmTick();if(genre=='none')return;if(rk=='talk'){mNext=t;return talkTick(t)}
- while(mNext<t+.25){const sd=(rk=='tek'||rk=='wave'||rk=='disco')?60/PS_SONGS[psSong].bpm/4:rk=='rock'?60/RKS[rkSong].bpm/2:rk=='rap'?60/RAPS[rapSong].bpm/4:rk=='reg'?60/REGS[regSong].bpm/4:genre=='radio'?60/SONGS[rSong].bpm/2:genre=='twang'?60/152/2:genre=='ps1'||genre=='win'?60/PS_SONGS[psSong].bpm/4:genre=='theme'?60/TH_BPM/4:60/132/2;if((rk=='tek'||rk=='wave'||rk=='disco')){psStep(mStep,mNext,sd);if(mStep==511){mStep=-1;radioTune()}}else if(rk=='rock'){rockStep(mStep,mNext,sd);if(mStep==255){mStep=-1;rkSong=shufNext(rkSong,RKS.length)}}else if(rk=='rap'){rapStep(mStep,mNext,sd);if(mStep==511){mStep=-1;rapSong=shufNext(rapSong,RAPS.length)}}else if(rk=='reg'){regStep(mStep,mNext,sd);if(mStep==511){mStep=-1;regSong=shufNext(regSong,REGS.length);regSet()}}else if(genre=='radio')radioStep(mNext,sd);else if(genre=='twang')twangStep(mStep,mNext,sd);else if(genre=='theme')themeStep(mStep,mNext,sd);else if(genre=='ps1'){psStep(mStep,mNext,sd);if(mStep==511){mStep=-1;psStart(psSong+1)}}else if(genre=='win'){psStep(mStep,mNext,sd);if(mStep==511){mStep=-1;psStart(WIN_SONGS[(Math.random()*WIN_SONGS.length)|0])}}else rockStep(mStep,mNext,sd);mStep++;mNext+=sd}}
+ if(genre=='radio'&&mGenre=='radio'&&rReset){mNext=t+.15;mStep=0;radioTune();if(rTalk)djStart(t+.25)}rReset=false;rTalk=0;
+ if(genre!=mGenre){adStop();if(genre=='radio')radioTune();mGenre=genre;mNext=t+.15;mStep=0;if(genre=='ps1')raceNext();if(genre=='theme'){if(!acG)initAcid();acDly.delayTime.setValueAtTime(60/TH_BPM*.75,t);psNow={n:'SISU RALLY THEME',f:fr}}
+  /* after a race: a fanfare, then something cheerful while the results are up */if(genre=='win'){pdStart(WIN_SONGS[(Math.random()*WIN_SONGS.length)|0]);if(typeof sfxFanfare=='function')sfxFanfare()}nextChord=t+.15}
+ /* a fanfare is playing: every music bus fades out and nothing new is scheduled until it is over */
+ /* the same while the garage phone rings and while the call is on: the music waits where it was */const phone=scr=='garage'&&save&&(callOpen||save.callQ&&save.callQ.length),hush=typeof fanUntil!='undefined'&&t<fanUntil?fanUntil:phone?t+.1:0;
+ if(hush){for(const b of[acG,rapG,talkBus,adBus,musG])if(b)b.gain.setTargetAtTime(0,t,.06);mNext=Math.max(mNext,hush);nextChord=Math.max(nextChord,hush);return}
+ musG.gain.setTargetAtTime(genre=='calm'?.75:0,t,.5);const rk=genre=='radio'?RCH[rCh].k:'';radHiss.gain.setTargetAtTime(genre=='radio'?.0012:0,t,.4);
+ /* the station's own rap track plays on its own bus */const own=rk&&rk!='talk'&&pdS().own=='rap';if(talkBus)talkBus.gain.setTargetAtTime(rk=='talk'?1:0,t,.2);if(adBus)adBus.gain.setTargetAtTime(rk?1:0,t,.2);if(rapG)rapG.gain.setTargetAtTime(own?.2:0,t,.3);if(genre=='ps1'&&!acG)raceNext();
+ if(acG){const rad=!!rk&&rk!='talk'&&!own,on=genre=='ps1'||genre=='theme'||genre=='win'||rad;acG.gain.setTargetAtTime(genre=='ps1'||genre=='win'?.6:rad?.22:on?.45:0,t,on?.3:.15);acMain.gain.setTargetAtTime(rad?0:1,t,.05);acRad.gain.setTargetAtTime(rad?1:0,t,.05)}
+ if(genre=='calm')return calmTick();if(genre=='none')return;
+ while(mNext<t+.25){if(rk&&adEnd>mNext){mNext=adEnd;break}const sd=genre=='theme'?60/TH_BPM/4:60/pdBpm(mStep)/4;
+  if(genre=='theme')themeStep(mStep,mNext,sd);
+  else{pdStep(mStep,mNext,sd);if(mStep>=pdS().len-1){mStep=-1;if(genre=='radio'){pdNext();adMaybe(mNext+sd,rk)}else if(genre=='ps1')raceNext();else pdStart(WIN_SONGS[(Math.random()*WIN_SONGS.length)|0])}}
+  mStep++;mNext+=sd}}
 function calmTick(){const t=AC.currentTime;if(t<nextChord-.15)return;const ch=CHORDS[chordI++%4],t0=Math.max(t,nextChord);
  for(const f of ch){tone(f*.5,t0,5.4,.045,'sine',musG);tone(f,t0,5,.016,'triangle',musG)}
  for(let i=0;i<4;i++)if(Math.random()<.55)tone(PENT[(Math.random()*PENT.length)|0]*(Math.random()<.3?.5:1),t0+i*1.2+Math.random()*.15,1.8,.03,'sine',musG);
@@ -570,30 +559,6 @@ function voxCall(nSyl,urgent){if(!AC||muted)return;if(!voxBus)initVox();const no
  {const sN=AC.createBufferSource();sN.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.5;const gg=AC.createGain();gg.gain.value=.05;sN.connect(f);f.connect(gg);gg.connect(voxBus);sN.start(t0-.06,Math.random());sN.stop(t+.02)}
  nzb(t,.14,.4,'bandpass',3000,voxBus,.5);voxT=t+.22}
 
-/* ---- title music: an original twangy instrumental in E minor, guitar with tremolo picking and slapback echo ---- */
-let twG=null,twLead=null;
-function initTwang(){twG=AC.createGain();twG.gain.value=0;twG.connect(master);twLead=AC.createGain();twLead.gain.value=1;
- const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;lp.Q.value=2;const sh=AC.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*1.8)}sh.curve=cv;
- const dl=AC.createDelay(1),fb=AC.createGain(),wet=AC.createGain();dl.delayTime.value=.29;fb.gain.value=.32;wet.gain.value=.4;
- twLead.connect(sh);sh.connect(lp);lp.connect(twG);lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(twG)}
-const TW_CH={Em:[52,55,59,64],C:[48,55,60,64],D:[50,57,62,66],B7:[47,54,57,63],Am:[45,52,57,60]},TW_BASS={Em:40,C:36,D:38,B7:35,Am:33};
-const TW_BARS=['Em','C','D','B7','Em','C','B7','Em','Am','Em','Am','B7','C','D','B7','Em'];
-/* eighth notes per bar; negative = tremolo picked */
-const TW_MEL=[[71,0,0,0,76,0,74,0],[72,0,0,0,0,0,71,72],[74,0,0,0,78,0,76,74],[75,0,0,0,0,0,71,0],[71,0,0,0,76,0,79,0],[79,0,78,0,76,0,72,0],[-78,0,0,0,-75,0,0,0],[76,0,0,0,0,0,0,0],
- [69,0,72,0,76,0,0,0],[79,0,0,0,76,0,71,0],[69,0,72,0,76,0,81,0],[78,0,0,0,0,0,0,0],[-79,0,0,0,0,0,76,0],[-78,0,0,0,0,0,74,0],[-75,0,0,0,-78,0,-81,0],[-76,0,0,0,0,0,0,0]];
-function twPluck(m,t0,dur,vol){const f=mF(m),gg=AC.createGain();gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(vol,t0+.004);gg.gain.exponentialRampToValueAtTime(vol*.45,t0+.12);gg.gain.setValueAtTime(vol*.45,t0+Math.max(.12,dur*.8));gg.gain.exponentialRampToValueAtTime(.0001,t0+dur+.08);
- const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.4;lg.gain.setValueAtTime(0,t0);lg.gain.linearRampToValueAtTime(dur>.5?16:4,t0+Math.min(.6,dur));lfo.connect(lg);
- for(const[ty,a,dt]of[['sawtooth',.55,0],['square',.3,4],['triangle',.6,-3]]){const o=AC.createOscillator();o.type=ty;o.frequency.value=f;o.detune.setValueAtTime(dt-35,t0);o.detune.linearRampToValueAtTime(dt,t0+.05);lg.connect(o.detune);const ga=AC.createGain();ga.gain.value=a;o.connect(ga);ga.connect(gg);o.start(t0);o.stop(t0+dur+.1)}
- lfo.start(t0);lfo.stop(t0+dur+.1);gg.connect(twLead)}
-function twangStep(st,t0,sd){const bar=(st>>3)%16,e=st&7,ch=TW_BARS[bar],root=TW_BASS[ch];
- if(e==0||e==4)kick(t0,.5,twG);if(e==2||e==6){nzb(t0,.12,.18,'bandpass',1800,twG,.7);nt(200,t0,.06,.05,'triangle',twG)}
- if(bar==15&&e>=5)nzb(t0+sd*.5,.08,.12,'bandpass',1700,twG,.7);
- nzb(t0,.03,e%2?.03:.05,'highpass',8000,twG);
- const bn=e==0?root:e==4?root+7:e==6?root+(bar%2?5:12):0;if(bn)nt(mF(bn),t0,sd*1.7,.15,'triangle',twG,.005);
- if(e%2)for(const q of TW_CH[ch])nt(mF(q),t0,sd*.45,.018,'square',twG,.004);
- const mel=TW_MEL[bar],q=mel[e];if(q){let n=1;while(e+n<8&&!mel[e+n])n++;const m=Math.abs(q),dur=sd*n;
-  if(q<0){const k=Math.round(n*3);for(let i=0;i<k;i++)twPluck(m,t0+i*sd/3,sd/3*.9,.07*(i%3?.8:1))}else twPluck(m,t0,dur*.95,.085)}}
-
 /* ---- garage ambience: occasional gusts, the coffee maker, Loki, the neighbour's cows and someone fixing a car next door ---- */
 let ambGust=0,ambGustL=1,ambGustV=0,nextGust=0,nextSnore=0,nextPerc=0,nextRepair=0,nextMoo=0;
 function snore(){const t=AC.currentTime,sN=AC.createBufferSource();sN.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=380;f.Q.value=4;const gg=AC.createGain();
@@ -643,7 +608,7 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
   ef=27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.lim?((fr>>1)&1)*9:0)+(p.thrOn&&p.spd>6?clamp(Math.atan2(Math.abs(p.vlat),Math.abs(p.u)+1)*55,0,24):0);/* sliding on the throttle: the wheels spin up and the engine screams */eg=RS.phase=='pause'?0:(p.thrOn?.11:.07);engF.frequency.setTargetAtTime(330+ratio*1100+(p.thrOn?380:0),t,.05);
   if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}sk=RS.phase=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22);
   /* on tarmac a slide is a tyre screech, not a gravel hiss */if(groundKind(p)=='tarmac'){scrch=RS.phase=='pause'?0:clamp((Math.abs(p.vlat)-1.2)*.012,0,.05)+(p.spin&&p.spd>2?.02:0);sk*=.2}}
- const inG=['garage','depart','tune','parts','paint','dealer','notebook','data','events','results','shelf','stats','records','trophies','sponsors','world','wrank','lbname','settings','patch','loading'].includes(scr);if(inG)hum=.004;
+ const inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','results','shelf','stats','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','loading'].includes(scr);if(inG)hum=.004;
  if(inG&&driveIn<1&&driveIn>.15&&driveIn<.85){const q=clamp((driveIn-.2)/.58,0,1);eg=.12*(1-q*.6);ef=52-q*26;engF.frequency.setTargetAtTime(760-q*400,t,.05)}
  {let tg=0,tf=60;if(scr=='title'&&!fade){const x=titleCarX();if(x!=null){const d=(x-LW/2)/(LW/2+40);tg=.035*Math.max(0,1-Math.abs(d))**1.5;const ph=((x+40)/70)%1;tf=(70+ph*55)*(d<0?1.08:.92)}}
   if(!tEng){tEng=AC.createOscillator();tEng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;tEngG=AC.createGain();tEngG.gain.value=0;tEng.connect(f);f.connect(tEngG);tEngG.connect(master);tEng.start()}

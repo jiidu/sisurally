@@ -263,7 +263,7 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
    if(cr.offT>75||(cr.crashT==1&&(cr.spd<4||cr.lat>3.5))||cr.stuckT>170){cr.offT=0;cr.crashT=0;cr.stuckT=0;fadeTo(()=>{resetCar(cr);R.camP=null;R.msg='BACK ON THE ROAD';R.msg2='';R.msgT=90})}}
 
   if(isP){const vd=cr.vx*TX[cr.idx]+cr.vz*TZ[cr.idx];cr.wrong=vd<-1?cr.wrong+1:Math.max(0,cr.wrong-2)}
-  if(isP&&R.test&&R.phase=='go'){R.offRun=cr.lat>5?(R.offRun||0)+1:0;if(R.offRun>60)R.lapOff=true;
+  if(isP&&R.test&&R.phase=='go'){/* the lap only stops counting after a long time well away from the road: cutting a corner or a wide slide is fine */R.offRun=cr.lat>8?(R.offRun||0)+1:0;if(R.offRun>150)R.lapOff=true;
    /* drive up to the garage to call it a day */
    if(GARAGE_XZ&&!fade&&!R.leaving&&Math.hypot(cr.x-GARAGE_XZ.x,cr.z-GARAGE_XZ.z)<2.6){R.leaving=1;R.msg='BACK TO THE GARAGE';R.msg2='';R.msgT=90;fadeTo(()=>finishSession(false))}}
   if(isP){cr.stuckT=(cr.spd<1.5&&cr.thrIn>.5)?cr.stuckT+1:0;if(R.phase=='go'&&cr.fin==null){hazWarn(cr,R);paceNotes(cr,R)}}
