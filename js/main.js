@@ -342,6 +342,7 @@ const KEYMAP={KeyP:'p',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Arrow
 addEventListener('keydown',e=>{const code=e.code;
  /* Ctrl+E: preview the Flying Finn crowning */
  if(e.ctrlKey&&code=='KeyE'){e.preventDefault();initAudio();if(save&&!fade&&scr!='race'&&scr!='crown'&&scr!='title'&&scr!='replay')startCrown(true);return}
+ if(typeof lbKeyDown=='function'&&lbKeyDown(e)){initAudio();return}
  if(textEdit&&scr=='paint'&&draft){e.preventDefault();initAudio();if(code=='Enter'||code=='NumpadEnter'||code=='Escape'){textEdit=false;sfxOk();return}if(code=='Backspace'){draft.txt=(draft.txt||'').slice(0,-1);return}let ch=(e.key||'').toUpperCase();ch=({'Ä':'A','Å':'A','Ö':'O','Ü':'U'})[ch]||ch;if(ch.length==1&&FONT[ch]&&(draft.txt||'').length<10){draft.txt=(draft.txt||'')+ch;sfxSel()}return}
 if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Backspace'].includes(code))e.preventDefault();initAudio();lastInput='key';
  const first=!K[code];K[code]=true;if(!first||fade)return;let k=KEYMAP[code];if(code=='KeyD'&&scr=='results')k='d';if(!k)return;if(k=='p'&&scr!='results')return;
