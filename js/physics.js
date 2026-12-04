@@ -73,9 +73,11 @@ function physStep(cr,inp,isPlayer){
  const t=cr.tele;t.n++;if(limAny&&inp.thr>0)t.lim++;if(cr.spin&&cr.spd>9)t.spin++;if(off)t.off++;if(cr.spd>t.vtop)t.vtop=cr.spd;
  if(Math.abs(cr.r)>.12&&cr.spd>8){t.us+=Math.abs(cr.aF)-Math.abs(cr.aR);t.usN++}
  {const gH=hAt(cr.x,cr.z),GU=GR/S,sp=cr.spd/S;if(cr.yc==null){cr.yc=gH;cr.vy=0}
+  if(isPlayer){if(cr.air){cr.airF=(cr.airF||0)+1;if(cr.airF==26&&RS&&!RS.airShot){RS.airShot=1;photoAsk(TRACKS[RS.ti].n+' - BIG AIR','air')}}else cr.airF=0}
   if(cr.air){cr.vy-=GU*DT;cr.yc+=cr.vy*DT;if(cr.yc<=gH){if(cr.vy<-2){cr.bumpT=8;if(isPlayer){sfxThump(Math.min(.2,-cr.vy*.03));RS.shake=Math.min(10,RS.shake-cr.vy*1.5)}}cr.yc=gH;cr.vy=0;cr.air=false}}
-  else{const ux=sp>.1?cr.vx/S/sp:0,uz=sp>.1?cr.vz/S/sp:0;cr.vy=(hAt(cr.x+ux*.6,cr.z+uz*.6)-hAt(cr.x-ux*.6,cr.z-uz*.6))/1.2*sp;cr.yc=gH;
-   if(sp>5){const tau=.16,ah=hAt(cr.x+ux*sp*tau,cr.z+uz*sp*tau),pred=gH+cr.vy*tau-.5*GU*tau*tau;if(ah<pred-.2)cr.air=true}}}
+  else{const ux=sp>.1?cr.vx/S/sp:0,uz=sp>.1?cr.vz/S/sp:0;const hS=d=>hAt(cr.x+ux*d,cr.z+uz*d);cr.vy=(hS(1.5)-hS(-1.5))/3*sp;cr.yc=gH;
+   /* the slope is read over three metres and the ground ahead is averaged, so ripples and potholes cannot launch the car */
+   if(sp>5){const tau=.16,L=sp*tau,ah=(hS(L-.6)+hS(L)+hS(L+.6))/3,pred=gH+cr.vy*tau-.5*GU*tau*tau;if(ah<pred-.4)cr.air=true}}}
  if(cr.holeT>0)cr.holeT--;else if(!cr.air&&cr.spd>7&&HOLE[Math.round(cr.x)*M+Math.round(cr.z)]){cr.bumpT=6;cr.holeT=25;if(isPlayer){sfxThump(.11);RS.shake=Math.min(10,RS.shake+3)}}
  cr.bounce=cr.air?0:((off?.05:.012)+(cr.bumpT>0?.06:0))*Math.abs(Math.sin(fr*.9+cr.ph))*Math.min(1,cr.spd/10)}
 
@@ -129,19 +131,46 @@ function trackProg(p){let best=1e9,bi=p.idx;for(let k=-30;k<=30;k++){const i=pi(
 function collideTrees(p,isPlayer){const ci=p.x|0,cj=p.z|0;
  for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const ii=ci+di,jj=cj+dj;if(ii<0||jj<0||ii>=N||jj>=N)continue;
   for(const t of (tgrid[ii*N+jj]||[])){const r=t.r||.5+.32*t.s,dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz);if(d<r&&d>0&&!t.nc){const nx=dx/d,nz=dz/d;p.x=t.x+nx*r;p.z=t.z+nz*r;const vn=p.vx*nx+p.vz*nz;
-   if(vn<0){p.vx-=vn*nx*1.5;p.vz-=vn*nz*1.5;p.vx*=.6;p.vz*=.6;p.r*=.5;if(-vn>2.5)addDamage(p);if(!p.wreck&&(isPlayer?(-vn>13&&p.dmg>=6&&Math.random()<.2):(-vn>9&&Math.random()<.3)))wreckCar(p,isPlayer);if(isPlayer){hitFx(-vn,t);if(-vn>3&&!p.crashT)p.crashT=50}}}}}
+   if(vn<0){p.vx-=vn*nx*1.5;p.vz-=vn*nz*1.5;p.vx*=.6;p.vz*=.6;p.r*=.5;if(-vn>2.5)addDamage(p);if(!p.wreck&&(isPlayer?(-vn>13&&p.dmg>=6&&Math.random()<.2):(-vn>7&&Math.random()<.5)))wreckCar(p,isPlayer);if(-vn>4)crushHit(p,nx,nz,-vn);if(isPlayer){hitFx(-vn,t);if(-vn>2&&typeof sfxCrash=='function')sfxCrash(-vn,hitMat(t));if(-vn>9&&!RS.crashShot&&Math.random()<.6){RS.crashShot=1;photoAsk(TRACKS[RS.ti].n+' - '+['TOO CLOSE TO THE TREES','THAT ONE HURT','THE FOREST WON THIS ONE'][(Math.random()*3)|0],'crash')}if(-vn>3&&!p.crashT)p.crashT=50}}}}}
  if(p.x<4){p.x=4;p.vx=Math.abs(p.vx)*.3}if(p.z<4){p.z=4;p.vz=Math.abs(p.vz)*.3}if(p.x>N-4){p.x=N-4;p.vx=-Math.abs(p.vx)*.3}if(p.z>N-4){p.z=N-4;p.vz=-Math.abs(p.vz)*.3}}
+/* bodywork that crumples: a hard hit pushes the nose or tail in, or dents the side where it landed.
+   cr.crush keeps the amounts; crushP bends a freshly built set of body parts to match */
+function crushHit(cr,nx,nz,f){const v=clamp((f-4)*.022,0,.12);if(v<=0)return;const C=cr.crush||(cr.crush={f:0,r:0,l:null,rt:null}),ch=Math.cos(cr.h),sh=Math.sin(cr.h),la=-(nx*ch+nz*sh),lb=-(-nx*sh+nz*ch);
+ if(Math.abs(la)>Math.abs(lb)*1.2){if(la>0)C.f=Math.min(.38,C.f+v);else C.r=Math.min(.3,C.r+v)}else{const s=lb>0?'rt':'l',o=C[s];C[s]={a:clamp(la*1.4,-1,1),v:Math.min(.2,(o?o.v:0)+v*.8)}}
+ cr.parts=crushP(cr,carParts(cr.def,cr.look,cr.pr,cr.dmg,cr.dirtL?{v:cr.dirtL,s:cr.dirtS}:null,cr.crack))}
+function crushP(cr,P){const C=cr.crush;if(!C||!P.body)return P;let aMx=-9,aMn=9,wM=0;for(const q of P.body){if(q.q||q.wh)continue;aMx=Math.max(aMx,q[1]);aMn=Math.min(aMn,q[0]);wM=Math.max(wM,Math.abs(q[2]),Math.abs(q[3]))}
+ const R=rng(7+cr.dmg*3),
+  fa=a=>{if(C.f&&a>aMx-.6)a-=C.f*(a-(aMx-.6))/.6;if(C.r&&a<aMn+.6)a+=C.r*((aMn+.6)-a)/.6;return a},
+  fb=(a,b)=>{for(const s of[-1,1]){const d=s<0?C.l:C.rt;if(!d||b*s<wM-.32)continue;const t=Math.min(1,(b*s-(wM-.32))/.32)*Math.exp(-((a-d.a)**2)/.45);b-=s*d.v*t}return b},
+  fh=(a,h)=>{let k=0;if(C.f&&a>aMx-.7)k+=C.f*(a-(aMx-.7))/.7;if(C.r&&a<aMn+.7)k+=C.r*((aMn+.7)-a)/.7;return h>.35?h-k*.35:h};
+ for(const q of P.body){if(q.wh)continue;if(q.q){for(const v of q.q){const a=v[0];v[1]=fb(a,v[1]);v[2]=fh(a,v[2]);v[0]=fa(a)}continue}
+  const am=(q[0]+q[1])/2,j=(C.f&&q[1]>aMx-.6)||(C.r&&q[0]<aMn+.6)?(R()-.5)*.06:0;
+  q[2]=fb(am,q[2]);q[3]=fb(am,q[3]);const h0=fh(am,q[4])+j*.5,h1=fh(am,q[5])+j;q[4]=h0;q[5]=Math.max(h0+.005,h1);const a0=fa(q[0]),a1=fa(q[1]);q[0]=Math.min(a0,a1);q[1]=Math.max(a0,a1)}
+ return P}
+/* what was hit decides the sound: trees knock and crack, bushes rustle, rocks thud, posts and signs clang */
+function hitMat(t){const k=t&&t.k;return k==0||k==5||k==20?'wood':k==21?'bush':k==1||k==22?'rock':'metal'}
+/* photos from the career, for the look back when you become the Flying Finn: the request is taken on the next frame,
+   straight after the world is drawn and before the dashboard goes on top */
+let PHOTO_REQ=null,PHOTOS=null;
+function photoAsk(cap,k){if(!cap||!RS||RS.mode=='test'||RS.ti<0)return;PHOTO_REQ={cap,k}}
+/* each save slot keeps its own photos and best splits; slot 1 keeps the old keys so existing careers carry over */
+function slotSfx(){return SLOT?'_'+(SLOT+1):''}
+function photoKey(){return 'sisurally_photos'+slotSfx()}
+function spKey(ti){return SPKEY+(SLOT?(SLOT+1)+'_':'')+ti}
+function loadPhotos(){try{return JSON.parse(localStorage.getItem(photoKey())||'[]')}catch(e){return[]}}
+function takePhoto(q){try{const P=document.createElement('canvas');P.width=128;P.height=80;P.getContext('2d').drawImage(c,0,0,c.width,c.height,0,0,128,80);const L=loadPhotos();L.push({d:P.toDataURL('image/jpeg',.72),c:q.cap,k:q.k});
+ while(L.length>14){const i=L.findIndex(p=>p.k!='fin');L.splice(i>=0?i:0,1)}localStorage.setItem(photoKey(),JSON.stringify(L));PHOTOS=null}catch(e){}}
 function collideCars(cars){for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const A=cars[i],B=cars[j],dx=A.x-B.x,dz=A.z-B.z,d=Math.hypot(dx,dz);
  if(d<1.3&&d>0){const nx=dx/d,nz=dz/d,o=(1.3-d)/2,wa=B.m/(A.m+B.m),wb=1-wa;A.x+=nx*o*2*wa;A.z+=nz*o*2*wa;B.x-=nx*o*2*wb;B.z-=nz*o*2*wb;
-  const vn=(A.vx-B.vx)*nx+(A.vz-B.vz)*nz;if(vn<0){A.vx-=vn*nx*wa*1.3;A.vz-=vn*nz*wa*1.3;B.vx+=vn*nx*wb*1.3;B.vz+=vn*nz*wb*1.3;if(-vn>3.5){addDamage(A);addDamage(B)}if(A==RS.player||B==RS.player)hitFx(-vn*.5)}}}}
-function wreckCar(cr,isP){const fire=Math.random()<.4;cr.wreck={fire,t0:RS.time};cr.P*=.3;cr.Fpeak*=.3;cr.vmax=Math.min(cr.vmax,fire?12:15);for(let i=0;i<4;i++)addDamage(cr);
+  const vn=(A.vx-B.vx)*nx+(A.vz-B.vz)*nz;if(vn<0){A.vx-=vn*nx*wa*1.3;A.vz-=vn*nz*wa*1.3;B.vx+=vn*nx*wb*1.3;B.vz+=vn*nz*wb*1.3;if(-vn>3.5){addDamage(A);addDamage(B)}if(-vn>4){crushHit(A,nx,nz,-vn);crushHit(B,-nx,-nz,-vn)}if(A==RS.player||B==RS.player){hitFx(-vn*.5);if(-vn>1.5&&typeof sfxCrash=='function')sfxCrash(-vn,'car')}}}}}
+function wreckCar(cr,isP){const fire=Math.random()<(isP?.4:.55);cr.wreck={fire,t0:RS.time};cr.P*=.3;cr.Fpeak*=.3;cr.vmax=Math.min(cr.vmax,fire?12:15);for(let i=0;i<4;i++)addDamage(cr);
  RS.msg=isP?(fire?'YOUR CAR IS ON FIRE!':'ENGINE DAMAGED!'):(cr.name+(fire?' IS ON FIRE!':' BREAKS DOWN!'));RS.msg2=isP?'LIMP IT TO THE FINISH':'';RS.msgT=200;if(isP)sfxThump(.2)}
 function noteWord(n){return n.type=='jump'?'JUMP':n.sev+' '+(n.dir>0?'RIGHT':'LEFT')}
-function addDamage(cr){if(cr.dmg>=12)return;cr.dmg++;cr.parts=carParts(cr.def,cr.look,cr.pr,cr.dmg,cr.dirtL?{v:cr.dirtL,s:cr.dirtS}:null,cr.crack)}
+function addDamage(cr){if(cr.dmg>=12)return;cr.dmg++;cr.parts=crushP(cr,carParts(cr.def,cr.look,cr.pr,cr.dmg,cr.dirtL?{v:cr.dirtL,s:cr.dirtS}:null,cr.crack))}
 /* road dirt builds up with distance, much faster off the road */
 function dirtSurf(){return T.surf=='gravel'&&WX.k=='rain'?'mud':T.surf}
 function dirtStep(cr){const ds=dirtSurf(),f={gravel:1.1,mud:1.7,snow:.9,packed:.7,ice:.45,tarmac:.22}[ds]||1;cr.dirt=Math.min(1,(cr.dirt||0)+cr.spd/60/900*(cr.off?3.5:1)*f);
- const lv=Math.floor(cr.dirt*6)/6;if(lv!==(cr.dirtL||0)){cr.dirtL=lv;cr.dirtS=ds;cr.parts=carParts(cr.def,cr.look,cr.pr,cr.dmg,{v:lv,s:ds},cr.crack)}}
+ const lv=Math.floor(cr.dirt*6)/6;if(lv!==(cr.dirtL||0)){cr.dirtL=lv;cr.dirtS=ds;cr.parts=crushP(cr,carParts(cr.def,cr.look,cr.pr,cr.dmg,{v:lv,s:ds},cr.crack))}}
 /* ---------- replay recording: every car, every frame ---------- */
 function recFrame(R){if(R.phase!='go'&&R.phase!='done')return;if(!R.rec)R.rec={frames:[],parts:R.cars.map(c=>[[0,c.parts]])};const F=R.rec.frames;if(F.length>60*240)return;
  const fi=F.length,fr_=[];R.cars.forEach((c,i)=>{const pl=R.rec.parts[i];if(pl[pl.length-1][1]!==c.parts)pl.push([fi,c.parts]);
@@ -151,7 +180,7 @@ function recFrame(R){if(R.phase!='go'&&R.phase!='done')return;if(!R.rec)R.rec={f
 const SPKEY='sisurally_split_';
 /* old versions stored whole ghost runs: keep only their split times */
 try{for(let i=0;i<TRACKS.length;i++){const k='sisurally_ghost_'+i,o=localStorage.getItem(k);if(o!=null){if(localStorage.getItem(SPKEY+i)==null){const j=JSON.parse(o);if(j&&j.t)localStorage.setItem(SPKEY+i,JSON.stringify({t:j.t,s:j.s||[]}))}localStorage.removeItem(k)}}localStorage.removeItem('sisurally_gh_timo');localStorage.removeItem('sisurally_gh_best')}catch(e){}
-function loadBestSplits(ti){try{return JSON.parse(localStorage.getItem(SPKEY+ti))}catch(e){return null}}
+function loadBestSplits(ti){try{return JSON.parse(localStorage.getItem(spKey(ti)))}catch(e){return null}}
 /* Mäkinen's split times from a speed profile along the centre line, scaled to his record */
 function mkProfile(ti){const mu=SURF[T.surf].mu,vt=46,v=new Float32Array(PN);for(let k=0;k<PN;k++){const c=CURV[k],mk=ASPH[k]?Math.max(mu,SURF.tarmac.mu):mu;v[k]=Math.min(vt,c>1e-4?Math.sqrt(mk*GR*1.2/c):vt)}
  v[SIDX]=0;for(let k=SIDX+1;k<PN;k++)v[k]=Math.min(v[k],Math.sqrt(v[k-1]*v[k-1]+2*4.5*SEGL[k-1]));for(let k=PN-2;k>SIDX;k--)v[k]=Math.min(v[k],Math.sqrt(v[k+1]*v[k+1]+2*8*SEGL[k]));
@@ -163,7 +192,7 @@ function splitStep(R){const p=R.player;if(R.phase!='go'||p.fin!=null)return;R.sp
  const sg=d=>(d<0?'-':'+')+Math.abs(d).toFixed(2),b=R.bestSp&&R.bestSp.s&&R.bestSp.s[i],mk=R.mkProf?R.mkProf.t[SIDX+Math.round(R.finP*SPLITS[i])]:null;
  R.splitShow={i,t:R.time,db:b!=null?R.time-b:null,dm:mk!=null?R.time-mk:null,T:200};blip(990,.06,.04)}
 function saveSplits(R){const p=R.player;if(p.fin==null)return;const old=loadBestSplits(R.ti);if(old&&old.t<=p.fin)return;
- try{localStorage.setItem(SPKEY+R.ti,JSON.stringify({t:p.fin,s:(R.spl||[]).slice()}))}catch(e){}}
+ try{localStorage.setItem(spKey(R.ti),JSON.stringify({t:p.fin,s:(R.spl||[]).slice()}))}catch(e){}}
 function hitFx(force,tr){RS.shake=Math.min(10,RS.shake+force*.8);sfxThump(Math.min(.15,force*.02));if(force>6.5)wsCrack(force);
  if(tr&&tr.k==0)for(let i=0;i<24;i++)addFx({x:tr.x+(Math.random()-.5)*1.2,y:tr.y+1.2+Math.random()*1.4,z:tr.z+(Math.random()-.5)*1.2,vx:(Math.random()-.5)*.02,vy:Math.random()*.02,vz:(Math.random()-.5)*.02,l:60+Math.random()*40,s:.08+Math.random()*.08,c:T.summer?[52,86,48]:[236,240,248]})}
 function exFx(cr,R){if(cr.dnf||cr.wreck)return;const dx=cr.x-cam[0],dz=cr.z-cam[2];if(dx*dx+dz*dz>900)return;
@@ -223,12 +252,14 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
   const ld=R.test?Math.max(0,Math.floor(cr.prog/R.finP)):cr.prog>=R.finP?1:0;
   if(ld>cr.laps){const lt=R.time-cr.lapStart;cr.lapT.push(lt);cr.lapStart=R.time;cr.laps=ld;
    if(isP)onPlayerLap(lt);
-   if(cr.laps>=R.laps&&cr.fin==null&&R.mode!='test'){cr.fin=R.time;if(isP){R.phase='done';blip(523,.3,.07);setTimeout(()=>blip(784,.5,.07),200)}}}
+   if(cr.laps>=R.laps&&cr.fin==null&&R.mode!='test'){cr.fin=R.time;if(isP){R.phase='done';blip(523,.3,.07);setTimeout(()=>blip(784,.5,.07),200);const tr=TRACKS[R.ti];photoAsk(cr.fin<tr.rec&&!save.beat[R.ti]?tr.n+' - NEW STAGE RECORD':R.mode=='race'&&!R.cars.some(c=>c!==cr&&c.fin!=null)?tr.n+' - STAGE WIN':null,'fin')}}}
   if(isP&&R.phase=='go'&&cr.fin==null&&!fade){cr.offT=cr.lat>6?(cr.offT||0)+1:0;if(cr.crashT>0)cr.crashT--;
    if(cr.offT>75||(cr.crashT==1&&(cr.spd<4||cr.lat>3.5))||cr.stuckT>170){cr.offT=0;cr.crashT=0;cr.stuckT=0;fadeTo(()=>{resetCar(cr);R.camP=null;R.msg='BACK ON THE ROAD';R.msg2='';R.msgT=90})}}
 
   if(isP){const vd=cr.vx*TX[cr.idx]+cr.vz*TZ[cr.idx];cr.wrong=vd<-1?cr.wrong+1:Math.max(0,cr.wrong-2)}
   if(isP){cr.stuckT=(cr.spd<1.5&&cr.thrIn>.5)?cr.stuckT+1:0;if(R.phase=='go'&&cr.fin==null){hazWarn(cr,R);paceNotes(cr,R)}}
+  /* old rally cars are fragile: now and then a rival's engine lets go on its own and starts smoking or burning */
+  if(!isP&&!cr.wreck&&R.phase=='go'&&cr.fin==null&&R.time>10&&Math.random()<7e-5)wreckCar(cr,false);
   if(cr.wreck){if(!isP&&cr.wreck.fire&&!cr.dnf&&R.time>cr.wreck.t0+4){cr.dnf=true;cr.err=null}
    const ch=Math.cos(cr.h),sh=Math.sin(cr.h),hx=cr.x+ch*.55,hz=cr.z+sh*.55,wv=-cr.vx/S/60*.4,wz=-cr.vz/S/60*.4;
    for(let i=0;i<2;i++)addFx({x:hx+(Math.random()-.5)*.3,y:cr.y+.5,z:hz+(Math.random()-.5)*.3,vx:wv+.006+(Math.random()-.5)*.01,vy:.012+Math.random()*.014,vz:wz+.004+(Math.random()-.5)*.01,l:140+Math.random()*90,s:.18+Math.random()*.12,grow:.006,c:cr.wreck.fire?[38,38,42]:[88,88,92],smoke:1});
@@ -261,7 +292,7 @@ function finishSession(retired){const R=RS,p=R.player;if(!retired&&R.mode!='test
  const res={mode:R.mode,ti:R.ti,cls:R.cls,retired};
  if(R.mode=='race'&&!retired){const ord=raceOrd(R.cars);
   res.rows=ord.map(c=>({name:c.name,car:c.def.n,time:c.fin,dnf:!!c.dnf,me:c===p}));res.pos=ord.indexOf(p)+1;
-  const C=CLASSES[R.cls],ev=R.ti+'_'+R.cls;res.prize=C.prize[res.pos-1]||0;save.money+=res.prize;save.raceN=(save.raceN||0)+1;
+  const C=CLASSES[R.cls],ev=R.ti+'_'+R.cls;res.prize=C.prize[res.pos-1]||0;save.money+=res.prize;save.raceN=(save.raceN||0)+1;rollDay();
   const prev=save.results[ev];save.results[ev]=prev?Math.min(prev,res.pos):res.pos;
   res.spon=[];for(const id of (save.sponsors||[])){const sp=SPONSORS.find(q=>q.id==id);if(!sp)continue;const v=sp.per+(res.pos==1?sp.win:0);res.spon.push([sp.n,v]);save.money+=v}
   if(save.raceN==1)queueFirstOffers();
@@ -285,7 +316,7 @@ function wsCrack(force){if(WS.cr.length>=5)return;if(Math.random()<.4)return wsL
  for(let i=0;i<n;i++){let an=i/n*TAU+(R()-.5)*.5,x=cx,y=cy;const len=sz*(.45+R()*.6),pts=[[x,y]];for(let k=0;k<4;k++){an+=(R()-.5)*.45;const st=len/4;x+=Math.cos(an)*st;y+=Math.sin(an)*st*.8;pts.push([x,y])}L.push(pts);spk.push(pts);
   if(R()<.45){const b=pts[2],ba=an+(R()<.5?-1:1)*(.5+R()*.5),bl=len*.3;L.push([b,[b[0]+Math.cos(ba)*bl,b[1]+Math.sin(ba)*bl*.8]])}}
  for(const rf of[.22,.5])for(let i=0;i<n;i++){if(R()<.3)continue;const a=spk[i],b=spk[(i+1)%n],k=Math.round(rf*4);L.push([a[k],[(a[k][0]+b[k][0])/2+(R()-.5)*2,(a[k][1]+b[k][1])/2+(R()-.5)*2],b[k]])}
- WS.cr.push({x:cx,y:cy,L});if(RS&&RS.player){const p=RS.player;p.crack=(p.crack||0)+1;p.parts=carParts(p.def,p.look,p.pr,p.dmg,p.dirtL?{v:p.dirtL,s:p.dirtS}:null,p.crack)}sfxCrack(Math.min(1,force/12))}
+ WS.cr.push({x:cx,y:cy,L});if(RS&&RS.player){const p=RS.player;p.crack=(p.crack||0)+1;p.parts=crushP(p,carParts(p.def,p.look,p.pr,p.dmg,p.dirtL?{v:p.dirtL,s:p.dirtS}:null,p.crack))}sfxCrack(Math.min(1,force/12))}
 /* a long crack: starts at an edge (or a small chip) and runs across the glass, sometimes the whole width */
 function wsLongCrack(force){const R=Math.random,L=[],vert=R()<.25,full=R()<.35+force/60;let x,y,an;
  if(vert){x=50+R()*220;y=146;an=-Math.PI/2+(R()-.5)*.7}else{const lf=R()<.5;x=lf?-4:LW+4;y=40+R()*80;an=(lf?0:Math.PI)+(R()-.5)*.35}
@@ -293,7 +324,7 @@ function wsLongCrack(force){const R=Math.random,L=[],vert=R()<.25,full=R()<.35+f
  for(let k=0;k<n;k++){an+=(R()-.5)*.32;x+=Math.cos(an)*len/n;y+=Math.sin(an)*len/n;pts.push([x,y]);
   if(R()<.22){const ba=an+(R()<.5?-1:1)*(.6+R()*.6),bl=6+R()*14,b2=[x+Math.cos(ba)*bl,y+Math.sin(ba)*bl];L.push([[x,y],[x+Math.cos(ba)*bl*.5+(R()-.5)*2,y+Math.sin(ba)*bl*.5+(R()-.5)*2],b2])}}
  L.unshift(pts);if(R()<.4){/* a second line running alongside for part of the way */const o=1.5+R()*2,s0=(R()*n*.4)|0,s1=Math.min(n,s0+3+(R()*n*.4|0));L.push(pts.slice(s0,s1+1).map(q=>[q[0]+(R()-.5)*.8,q[1]+o]))}
- WS.cr.push({x:pts[0][0],y:pts[0][1],L,long:1});if(RS&&RS.player){const p=RS.player;p.crack=(p.crack||0)+1;p.parts=carParts(p.def,p.look,p.pr,p.dmg,p.dirtL?{v:p.dirtL,s:p.dirtS}:null,p.crack)}sfxCrack(Math.min(1,force/12))}
+ WS.cr.push({x:pts[0][0],y:pts[0][1],L,long:1});if(RS&&RS.player){const p=RS.player;p.crack=(p.crack||0)+1;p.parts=crushP(p,carParts(p.def,p.look,p.pr,p.dmg,p.dirtL?{v:p.dirtL,s:p.dirtS}:null,p.crack))}sfxCrack(Math.min(1,force/12))}
 function wsAdd(q){if(WS.d.length<170)WS.d.push(q)}
 function splat(p,n){const tr=TRACKS[RS.ti],mud=tr.surf=='gravel',c=mud?(WX.k=='rain'?[64,48,30]:[118,94,62]):[226,231,238];const x=40+Math.random()*240,y=32+Math.random()*100;
  for(let i=0;i<(n||1+Math.random()*3);i++)wsAdd({x:x+(Math.random()-.5)*16,y:y+(Math.random()-.5)*10,k:2,s:1.5+Math.random()*(mud?5:4),a:.75+Math.random()*.2,c})}

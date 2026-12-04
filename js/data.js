@@ -1,6 +1,37 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.8';
+const VERSION='0.2.9';
+/* patch notes, newest first: shown from the bookshelf */
+const PATCH=[
+ {v:'0.2.9',d:['The weather builds up over the career: the first stages run at a clear sunrise, blizzards, downpours and night stages come later.',
+  'Thunderstorms and thundersnow, now and then, with lightning and rolling thunder.',
+  'The garage window shows the day\u2019s weather, and the test area behind the door has the same weather.',
+  'Aittaj\u00e4rvi has a frozen lake. Ice fishers sit on Aittaj\u00e4rvi and Sarrioj\u00e4rvi.',
+  'A road or a footbridge crosses over every tunnel, and the engine echoes inside.',
+  'Ordinary bumps and potholes no longer throw the car into the air. Proper jumps sit on long straights, with room to land.',
+  'Longer straights: the long legs of each stage no longer wiggle. Ouninpohja record time adjusted to match.',
+  'Mostly fine weather now, with sunrises and sunsets. Bad weather is milder and the really bad stuff is rare.',
+  'Crash sounds for trees, bushes, rocks, posts and other cars. Hard hits crumple the bodywork.',
+  'Side mirrors re-aimed to show the road behind.',
+  'New radio station R\u00c4PPI FM 93.3 playing SISU FLOW. Stations shuffle their songs, and the garage radio is on a random station every time you come in.',
+  'The phone plays a different classic ringtone for every call.',
+  'Rivals break down and catch fire more often.',
+  'Becoming the Flying Finn now comes with a fanfare and a look back at the road there, with photos the game takes along the way. Click your own poster on the records board to watch it again.',
+  'More sunrises and sunsets, in the garage window and on the stages. Window visitors wait until you have parked.',
+  'Tyres screech on tarmac. The wheels throw up gravel, sand, grass, snow, ice or tyre smoke, whatever the ground is. Brakes sometimes squeal.',
+  'Sauna Humppa rewritten in a major key. The title music can start before the first click.',
+  'Coffee is no longer free.']},
+ {v:'0.2.8',d:['New car: BMV 2002 TURBO.',
+  'Garage radio stations: schlager, techno, synthwave, rock and talk.',
+  'Garage rearranged: bookshelf with the trophy cabinet on top, the phone on the table, visitors at the window.',
+  'Paint shop shows the car floating in 3D. Drag to turn it.',
+  'Last Run notes rewritten with proper terms.',
+  'Windscreen cracks can run long. Some cars have wooden or coloured interiors.',
+  'Better helicopter view in fog and storms.',
+  'New music, and the Sisu Rally theme can play during races.',
+  'The FPS meter is off by default (Settings).']},
+ {v:'0.2.7 AND EARLIER',d:['Tarmac stages, tunnels, chevrons, trackside ads, a windmill and a lighthouse.',
+  'Figure-8 test area behind the garage door.','Car painting, the Flying Finn crowning, mobile controls.']}];
 const N=240,M=N+1,PN=960;
 
 const SURF={
@@ -27,6 +58,7 @@ const L_SUNRISE={amb:1.02,tint:[1.06,.97,.92],fog:[214,190,186],fogD:[18,46],hea
 const L_CLEAR={amb:1.12,tint:[1.02,1,.98],fog:[206,222,240],fogD:[18,48],head:0,snow:30,snowCol:[255,255,255],sky:['#4f86d8','#a8cdf0','#e8f2fa'],sun:[255,244,220]};
 const L_SUMMER={amb:1.08,tint:[1.03,1,.95],fog:[196,212,226],fogD:[20,50],head:0,snow:0,snowCol:[255,255,255],sky:['#4a88d8','#9cc8ec','#e4eef4'],sun:[255,240,210]};
 const L_DAWN={amb:.9,tint:[.92,.9,1.04],fog:[170,164,196],fogD:[16,44],head:.3,snow:30,snowCol:[236,232,244],sky:['#34467e','#a882ac','#f2ac8a'],sun:[255,190,140]};
+const L_SUNSET={amb:.98,tint:[1.1,.93,.84],fog:[222,168,150],fogD:[18,46],head:.2,snow:60,snowCol:[252,236,226],sky:['#3c3c78','#c8708a','#ffb070'],sun:[255,160,100]};
 const L_NIGHT={amb:.2,tint:[.8,.88,1.15],fog:[8,10,22],fogD:[8,30],head:1,snow:45,snowCol:[150,160,190],sky:['#010208','#060a1c','#121a36'],sun:[190,200,230]};
 const L_RIVIERA={amb:1.16,tint:[1.07,1.01,.92],fog:[214,214,222],fogD:[22,54],head:0,snow:0,snowCol:[255,255,255],sky:['#3c7ad6','#8cc0ee','#f2ecdc'],sun:[255,236,200]};
 const AIRFIELD_C={road:[90,92,98],road2:[96,98,104],edge:[222,222,214],off:[104,142,70],off2:[94,132,62],trackCol:[58,60,66],summer:1,city:0,trees:.05};
@@ -36,25 +68,27 @@ const wv=(a,f,p)=>t=>a*Math.sin(TAU*f*t+(p||0)),wsum=(...fs)=>t=>fs.reduce((s,f)
 function stage(o){return Object.assign({open:1,bumpTxt:o.bump>.5?'VERY BUMPY':o.bump>.3?'ROLLING':'SMOOTH',trees:.24},o.surf=='gravel'?GRAVEL_C:o.surf=='tarmac'?CITY_C:WINTER_C,o.light,o)}
 const C0=N/2,linT=(A,B,amp)=>t=>{const dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l,o=amp(t)*Math.min(1,t*5,(1-t)*5);return[A[0]+dx*t+nx*o,A[1]+dz*t+nz*o]};
 /* Catmull-Rom spline through waypoints, re-parameterised by arc length, with an optional gentle wiggle */
-function spline(P,wig){const D=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
-  for(let s=0;s<48;s++){const t=s/48,t2=t*t,t3=t2*t,f=(a,b,c,e)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-e)*t2+(-a+3*b-3*c+e)*t3);D.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}D.push(P[P.length-1]);
+function spline(P,wig){const D=[],SG=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+  for(let s=0;s<48;s++){const t=s/48,t2=t*t,t3=t2*t,f=(a,b,c,e)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-e)*t2+(-a+3*b-3*c+e)*t3);D.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])]);SG.push(i)}}D.push(P[P.length-1]);SG.push(P.length-2);
+ const sl=[];for(let i=0;i<P.length-1;i++)sl.push(Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]));const lim=sl.slice().sort((x,y)=>x-y)[Math.floor(sl.length*.6)]-.01;
+ const Wr=SG.map(i=>sl[i]>lim?0:1),Wt=Wr.map((_,j)=>{let s=0,n=0;for(let q=j-14;q<=j+14;q++)if(q>=0&&q<Wr.length){s+=Wr[q];n++}return s/n});
  const C=[0];for(let i=1;i<D.length;i++)C.push(C[i-1]+Math.hypot(D[i][0]-D[i-1][0],D[i][1]-D[i-1][1]));const Lt=C[C.length-1];
  return t=>{const L=clamp(t,0,1)*Lt;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<L)lo=m;else hi=m}const f=(L-C[lo])/((C[hi]-C[lo])||1),x=D[lo][0]+(D[hi][0]-D[lo][0])*f,z=D[lo][1]+(D[hi][1]-D[lo][1])*f;
-  if(!wig)return[x,z];const dx=D[hi][0]-D[lo][0],dz=D[hi][1]-D[lo][1],l=Math.hypot(dx,dz)||1,w=wig*Math.sin(L*.09)*Math.min(1,L/30,(Lt-L)/30);return[x-dz/l*w,z+dx/l*w]}}
+  if(!wig)return[x,z];const dx=D[hi][0]-D[lo][0],dz=D[hi][1]-D[lo][1],l=Math.hypot(dx,dz)||1,w=wig*(Wt[lo]+(Wt[hi]-Wt[lo])*f)*Math.sin(L*.09)*Math.min(1,L/30,(Lt-L)/30);return[x-dz/l*w,z+dx/l*w]}}
 TRACKS.push(
  stage({n:'MUSTALAMPI',wx:'blizzard',surf:'snow',bump:.5,ch:'A WINDING FOREST ROAD THAT NEVER GOES STRAIGHT FOR LONG.',w:'SUNRISE, -21°C',seed:31,light:L_SUNRISE,rec:42.8,
   path:spline([[28,205],[62,178],[48,140],[86,112],[128,138],[160,182],[204,168],[196,120],[152,90],[168,48],[214,30]],2.5),h:(x,z)=>2.4*Math.sin(x*.07+1)+2*Math.cos(z*.06)+.8*Math.sin((x+z)*.11)}),
- stage({n:'SARRIOJÄRVI',wx:'clear',surf:'ice',bump:.15,ch:'ALL THE WAY ROUND THE LAKE SHORE ON SHEET ICE.',w:'FIRST LIGHT, -26°C',seed:51,light:L_DAWN,rec:41.5,lake:[98,92],shore:[226,228,238],road:[124,152,188],road2:[134,162,198],trees:.3,
+ stage({n:'SARRIOJÄRVI',wx:'clear',surf:'ice',bump:.15,jumps:0,fishers:8,fishR:[.3,.74],ch:'ALL THE WAY ROUND THE LAKE SHORE ON SHEET ICE.',w:'FIRST LIGHT, -26°C',seed:51,light:L_DAWN,rec:41.5,lake:[98,92],shore:[226,228,238],road:[124,152,188],road2:[134,162,198],trees:.3,
   path:t=>{const a=Math.PI*.6+t*Math.PI*1.75,r=80+7*Math.sin(5*a)+3*Math.sin(11*a);return[C0+Math.cos(a)*r,C0+Math.sin(a)*r*.94]},h:(x,z)=>{const d=Math.hypot((x-C0)/98,(z-C0)/92);return d<1?0:Math.min(10,(d-1)*40)}}),
- stage({n:'OUNINPOHJA',wx:'storm',surf:'gravel',bump:.7,asph:[[.6,.74]],ads:4,tunnel:1,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:68.6,
-  path:spline([[24,58],[108,50],[132,72],[214,64],[212,112],[132,118],[106,140],[28,134],[26,188],[118,204],[214,192]],3),h:(x,z)=>1.6*Math.sin(x*.045)+1.2*Math.cos(z*.05)+.85*Math.pow(Math.max(0,Math.sin((x+z)*.25)),10)}),
- stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,tunnel:1,ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:29.9,
-  path:spline([[28,46],[92,30],[164,58],[206,118],[176,182],[104,204],[54,168],[72,118]],2),h:(x,z)=>3*Math.sin(x*.045+1)+2.5*Math.cos(z*.04)+.8*Math.cos(x*.15+z*.12)}),
- stage({n:'HIMOS',wx:'snow',surf:'snow',bump:.55,ads:4,tunnel:1,ch:'SWITCHBACKS ACROSS THE SKI HILL. HAIRPIN AFTER HAIRPIN.',w:'CLEAR MORNING, -17°C',seed:101,light:L_CLEAR,rec:73.0,
+ stage({n:'OUNINPOHJA',wx:'storm',surf:'gravel',bump:.7,jumps:4,asph:[[.6,.74]],ads:4,tunnel:1,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:62.4,
+  path:spline([[24,58],[108,50],[132,72],[214,64],[212,112],[132,118],[106,140],[28,134],[26,188],[118,204],[214,192]],3),h:(x,z)=>1.6*Math.sin(x*.045)+1.2*Math.cos(z*.05)+.3*Math.pow(Math.max(0,Math.sin((x+z)*.25)),6)}),
+ stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,tunnel:1,lake:[56,48],iceCol:[[200,216,234],[178,200,226]],fishers:7,fishR:[.25,.85],ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:29.9,
+  path:spline([[28,46],[92,30],[164,58],[206,118],[176,182],[104,204],[54,168],[72,118]],2),h:(x,z)=>{const b=3*Math.sin(x*.045+1)+2.5*Math.cos(z*.04)+.8*Math.cos(x*.15+z*.12),d=Math.hypot((x-C0)/56,(z-C0)/48);if(d>=1.35)return b;if(d<1)return -1.4;const w=(d-1)/.35;return -1.4+(b+1.4)*w*w*(3-2*w)}}),
+ stage({n:'HIMOS',wx:'snow',surf:'snow',bump:.55,jumps:2,ads:4,tunnel:1,ch:'SWITCHBACKS ACROSS THE SKI HILL. HAIRPIN AFTER HAIRPIN.',w:'CLEAR MORNING, -17°C',seed:101,light:L_CLEAR,rec:73.0,
   path:spline([[30,36],[208,48],[206,76],[40,84],[44,110],[208,120],[206,146],[40,154],[44,182],[212,198]],1.5),h:(x,z)=>4.5*Math.sin(z*.03)+2*Math.cos(x*.04+1)+.8*Math.sin((x+z)*.09)}),
- stage({n:'MÖKKIPERÄ',wx:'clear',surf:'gravel',bump:.45,asph:[[.3,.56]],ads:6,mill:1,ch:'VILLAGE ROADS, SQUARE JUNCTIONS AND FAST GRAVEL BETWEEN. TARMAC THROUGH THE VILLAGE, PAST THE OLD WINDMILL.',w:'SUMMER MORNING, +16°C',seed:61,light:L_SUMMER,rec:35.8,
+ stage({n:'MÖKKIPERÄ',wx:'clear',surf:'gravel',jumps:2,bump:.45,asph:[[.3,.56]],ads:6,mill:1,ch:'VILLAGE ROADS, SQUARE JUNCTIONS AND FAST GRAVEL BETWEEN. TARMAC THROUGH THE VILLAGE, PAST THE OLD WINDMILL.',w:'SUMMER MORNING, +16°C',seed:61,light:L_SUMMER,rec:35.8,
   path:spline([[26,28],[112,30],[116,92],[202,98],[206,170],[120,176],[116,214]],2),h:(x,z)=>2.2*Math.sin(x*.06+2)+2*Math.cos(z*.05)+.9*Math.sin((x-z)*.08)}),
- stage({n:'MONACO',wx:'clear',surf:'tarmac',bump:.1,ads:10,lighthouse:1,tunnel:1,ch:'SUMMER ON THE FRENCH RIVIERA. CITY STREETS ROUND THE HARBOUR, BARRIERS AND A HAIRPIN.',w:'SUNNY RIVIERA SUMMER, +27°C',seed:121,light:L_RIVIERA,rec:41.7,lake:[58,48],
+ stage({n:'MONACO',wx:'clear',surf:'tarmac',bump:.1,jumps:0,ads:10,lighthouse:1,tunnel:1,ch:'SUMMER ON THE FRENCH RIVIERA. CITY STREETS ROUND THE HARBOUR, BARRIERS AND A HAIRPIN.',w:'SUNNY RIVIERA SUMMER, +27°C',seed:121,light:L_RIVIERA,rec:41.7,lake:[58,48],
   path:spline([[34,206],[62,182],[118,176],[168,178],[196,158],[206,120],[208,74],[204,40],[184,24],[168,34],[172,58],[146,64],[112,50],[78,56],[52,76],[40,104],[34,140],[30,176],[44,214]]),
   h:(x,z)=>{const d=Math.hypot((x-C0)/58,(z-C0)/48);return d<1?-.4:Math.min(6,(d-1)*6)*(.7+.3*Math.sin(x*.03))}}),
  stage({n:'KAAMOS',wx:'clear',surf:'packed',bump:.4,ch:'POLAR NIGHT IN THE FOREST. YOU SEE ONLY AS FAR AS YOUR LIGHTS REACH.',w:'MIDNIGHT, -28°C',seed:141,light:L_NIGHT,rec:44.3,trees:.3,
@@ -119,12 +153,26 @@ const KIT={
  number:{n:'RALLY NUMBER',o:['NONE','1','7','11','23','37','55','69','99'],p:[0,100,100,100,100,100,100,100,100]},
  banner:{n:'SCREEN BANNER',o:['NONE','BLACK','WHITE','ACCENT'],p:[0,150,150,150]},
  tyrewall:{n:'TIRE SIDEWALL',o:['PLAIN','WHITE LETTERS','WHITEWALL','RED LINE','BLUE LINE','YELLOW LINE'],p:[0,200,250,150,150,150]}};
-const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},blizzard:{k:'snow',id:'blizzard',n:'BLIZZARD',grip:.86,hv:1},storm:{k:'rain',id:'storm',n:'DOWNPOUR, DEEP MUD',grip:.8,hv:1},fog:{k:'fog',n:'THICK FOG',grip:1},wet:{k:'rain',id:'wet',n:'RAIN, WET TARMAC',grip:.86}};
+const WXS={clear:{k:'clear',n:'CLEAR',grip:1},snow:{k:'snow',n:'HEAVY SNOWFALL',grip:.93},rain:{k:'rain',n:'RAIN, MUDDY',grip:.88},blizzard:{k:'snow',id:'blizzard',n:'BLIZZARD',grip:.86,hv:1},storm:{k:'rain',id:'storm',n:'DOWNPOUR, DEEP MUD',grip:.8,hv:1},fog:{k:'fog',n:'THICK FOG',grip:1},wet:{k:'rain',id:'wet',n:'RAIN, WET TARMAC',grip:.86},
+ thunder:{k:'rain',id:'thunder',n:'THUNDERSTORM',grip:.82,hv:1,th:1},thundersnow:{k:'snow',id:'thundersnow',n:'THUNDERSNOW',grip:.9,th:1}};
 function pickWeather(tr){return tr.wx||'clear'}
 /* a race may run in other weather or after dark */
-function pickCond(tr){const alt={snow:['snow','fog'],packed:['snow','fog'],ice:['fog','snow'],gravel:['rain','fog'],tarmac:['wet']}[tr.surf]||['fog'],r=Math.random();let wx=pickWeather(tr),night=false;
- if(r<.2&&tr.light!==L_NIGHT)night=true;else if(r<.42)wx=alt[(Math.random()*alt.length)|0];return{wx,night}}
-const WXTIP={wet:'Rain on the tarmac: the grip goes and the barriers come closer. Brake early.',clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.',blizzard:'Blizzard: the snow comes sideways and you can barely see the next marker. Grip is poor. Wipers on, brave pills in.',storm:'Downpour: water everywhere, the gravel turns to soup and the screen goes brown in seconds. Gentle on the throttle.'};
+/* the weather gets harder as the career goes on: the first stages are always a clear sunrise,
+   then milder versions of each stage's own weather, and only later blizzards, downpours, night stages and thunder */
+function wxLevel(){const n=(save&&save.raceN)||0;return n<3?0:n<8?1:2}
+const WX_MILD={blizzard:'snow',storm:'rain',thunder:'rain',thundersnow:'snow'};
+function pickCond(tr){const lv=wxLevel(),R=Math.random,pk=a=>a[(R()*a.length)|0],nice=()=>({wx:'clear',night:false,sky:R()<.9?(R()<.5?'sunrise':'sunset'):null});
+ if(lv==0)return{wx:'clear',night:false,sky:'sunrise'};
+ const base=pickWeather(tr),mild=pk((WX_MILD[base]||base)=='clear'?[]:[WX_MILD[base]||base].concat(WX_ALT[tr.surf]||['fog'])),alt=WX_ALT[tr.surf]||['fog'],r=R();
+ if(lv==1)return r<.8?nice():{wx:mild||pk(alt),night:false};
+ if(r<.7)return nice();if(r<.87)return{wx:mild||pk(alt),night:false};if(r<.93&&tr.light!==L_NIGHT)return{wx:'clear',night:true};
+ if(r<.98)return{wx:{snow:'blizzard',packed:'blizzard',ice:'blizzard',gravel:'storm',tarmac:'wet'}[tr.surf]||'fog',night:false};
+ return{wx:tr.surf=='gravel'||tr.surf=='tarmac'?'thunder':'thundersnow',night:false}}
+const WX_ALT={snow:['snow','fog'],packed:['snow','fog'],ice:['fog','snow'],gravel:['rain','fog'],tarmac:['wet']};
+/* the day's weather outside the garage window; the test area behind the garage door has the same weather */
+function rollDay(){const lv=wxLevel(),r=Math.random(),wx=lv==0||r<(lv==1?.82:.74)?'clear':r<.92?(Math.random()<.6?'snow':'fog'):r<.97?'blizzard':'thundersnow';save.day={wx,sky:lv==0?'sunrise':Math.random()<.5?'sunrise':'sunset'}}
+function dayWx(){if(!save.day||!WXS[save.day.wx])rollDay();return save.day}
+const WXTIP={wet:'Rain on the tarmac: the grip goes and the barriers come closer. Brake early.',clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.',blizzard:'Blizzard: the snow comes sideways and you can barely see the next marker. Grip is poor. Wipers on, brave pills in.',storm:'Downpour: water everywhere, the gravel turns to soup and the screen goes brown in seconds. Gentle on the throttle.',thunder:'Thunderstorm: heavy rain, mud and lightning. The flashes light up the stage for a moment.',thundersnow:'Thundersnow: snow, and thunder rolling over the forest. Rare, and a bit eerie.'};
 const PAINT_COST=300,PAINT2_COST=150,PAINT3_COST=150,TEXT_COST=200,TEXTC_COST=100;
 function fixLook(l){if(l.pi3==null)l.pi3=l.pi2;if(l.txt==null)l.txt='';if(l.pt==null)l.pt=0;if(l.tint==null)l.tint=0;if(l.bonnet==null)l.bonnet=0;return l}
 function nearPaint(c){let b=0,bd=1e9;PAINTS.forEach(([,p],i)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bd){bd=d;b=i}});return b}
@@ -178,17 +226,23 @@ const LOKI=[
 const PENA_TIPS=[
  'Morning. Coffee is on. Time to look at the car.',
  'Early bird gets the grip. The snow is crisp before the sun warms it.',
- 'Hear the crows? They know a rally car when they see one.',
+ "'Ei oppi ojaan kaada.' Learning never put anyone in the ditch. Speed does that.",
+ "'Rapatessa roiskuu.' When you plaster, it splashes. When you drive fast, gravel flies.",
+ "'Ei se pelaa joka pelkää.' Who fears, does not play. Who brakes too early, does not win.",
+ "'Rohkea rokan syö.' The brave one eats the soup. Grandpa said it before every stage.",
+ "'Hiljaa hyvä tulee.' Good comes slowly. Lap times too, one notebook page at a time.",
+ "'Yrittänyttä ei laiteta.' Nobody blames the one who tried. The tree might, though.",
+ "'Ei kukaan ole seppä syntyessään.' Nobody is born a blacksmith. Or a rally driver.",
+ "'Ei auta itku markkinoilla.' No use crying at the market. Bend the fender back and go.",
+ "'Ahkeruus kovankin onnen voittaa.' Hard work beats even hard luck.",
+ "Sisu is not the first kilometre. It is the last one, with a flat tyre and no wipers.",
+ "If in doubt, flat out. Every Finnish rally driver knows it. The smart ones know when not to.",
+ "'Kyllä se siitä.' It will sort itself out. Probably. Check the brakes anyway.",
  'Practice is free. Hitting birch trees is also free, but better not.',
- 'Loose snow and sheet ice want completely different tires. The chart is in my notebook.',
- 'If the car pushes wide in corners, that is understeer. My notebook, page three.',
  'Short gears in the forest, long gears on the fell. Usually.',
  'A bag of coffee costs nearly as much as running a rally car these days. Sip slowly, and mind the trees.',
  'A bumpy forest road eats stiff, low cars for breakfast.',
- 'Win every stage in your class and you move up to the next class.',
- 'After every run, check LAST RUN DATA. The car tells you what it wants.',
- 'Timo Mäkinen set those records in a MINI. A MINI! I think about that every morning.',
- 'Tire pressure costs nothing to change. Start there.'];
+ 'Timo Mäkinen set those records in a MINI. A MINI! I think about that every morning.'];
 
 const NOTEBOOK=[
  {t:'TIRES & SURFACES',cls:0},
@@ -200,7 +254,7 @@ const NOTEBOOK=[
  {t:'THE TIMO MÄKINEN RECORDS',cls:3}];
 
 const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nYou were six the first time you stood in the snow by a forest road and heard them coming. First the engine, far away in the trees. Then the spray of snow, the headlights, and a car flying past sideways.\n\nYou never forgot that sound.\n\nOn your bedroom wall hung a faded poster of TIMO MÄKINEN flying through the air in his little MINI. Grandpa gave it to you. He had stood by those same roads in the sixties and never stopped talking about it.\n\nThe poster hangs in the garage now. Timo\'s records still stand.\n\nNow it is your turn.';
-const ENDING='YOU DID IT.\n\nEvery stage record in the notebook now carries your name. They call you the Flying Finn.\n\nYou hang your own photo on the garage wall, where Grandpa\'s faded poster of Timo Mäkinen used to be. He would have liked that. You pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
+const ENDING='YOU DID IT.\n\nEvery stage record in the notebook now carries your name. They call you the Flying Finn.\n\nYour own photo goes up on the garage wall. Grandpa would have liked that. You pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
 
 /* ---- sponsors: they phone the garage ---- */
 const SPONSORS=[
