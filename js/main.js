@@ -512,7 +512,8 @@ function ptrDown(){if(fade)return;const h=hotAt(MX,MY);
   if(h.noHover){if(sel!=h.i||!picked)sfxSel();sel=h.i;picked=true;return}
   if(sel==h.i||h.act){sel=h.i;if(!h.noEnter)SCREENS[scr].key('enter')}else{sel=h.i;sfxSel()}}}
 c.addEventListener('dblclick',e=>{if(fade)return;const h=hotAt(MX,MY);if(h&&h.dbl&&h.i!=null){sel=h.i;picked=true;SCREENS[scr].key('enter')}});
-addEventListener('mouseup',()=>{if(mDrag){mDrag=false;c.style.cursor='grab'}});c.addEventListener('mouseleave',()=>{MX=MY=-1});
+addEventListener('mouseup',()=>{if(mDrag){mDrag=false;c.style.cursor='grab'}});
+/* the mouse wheel scrolls the patch notes */c.addEventListener('wheel',e=>{if(scr!='patch')return;e.preventDefault();patchY=Math.max(0,patchY+Math.sign(e.deltaY)*18);lastInput='mouse'},{passive:false});c.addEventListener('mouseleave',()=>{MX=MY=-1});
 
 /* ---- touch: taps work like clicks in the menus; while driving the screen corners are pedals and steering buttons ---- */
 let touchUI=false,TOUCH=new Map(),TCH=null,tapId=null,firstTouch=true;
