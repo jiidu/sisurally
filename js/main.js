@@ -357,7 +357,7 @@ let raceQ=[];
 function raceNext(){if(!raceQ.length){raceQ=PD.map((S,i)=>i).filter(i=>PD[i].race);for(let i=raceQ.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[raceQ[i],raceQ[j]]=[raceQ[j],raceQ[i]]}}pdStart(raceQ.shift())}
 /* the cheerful ones, for the results screen */
 const WIN_SONGS=PD.map((S,i)=>i).filter(i=>PD[i].win);
-const RCH=[{n:'PASIRADIO 107 MHZ',k:'pasi'}];
+const RCH=[{n:'PASIRADIO 107.0 MHZ',k:'pasi'}];
 function radioBpm(){return pdS().bpm}
 function radioNow(){const C=RCH[rCh],ad=adOn();if(ad)return C.n+'\n'+(ad.dj?'':'AD: ')+ad.n;return C.n+'\n'+(pdS().s||pdS().n)}
 /* the radio blowing up: a bang, a crackle and a hiss */

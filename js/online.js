@@ -69,14 +69,16 @@ function drawWRBanner(cx,cy,t){const w=226,h=26,x=cx-w/2,y=cy-h/2,p=.5+.5*Math.s
  g.fillStyle='rgba(255,200,60,'+(.15+.15*p).toFixed(2)+')';g.fillRect(x-4,y-4,w+8,h+8);g.fillStyle='#1c1406';g.fillRect(x,y,w,h);g.fillStyle='#e0a828';g.fillRect(x,y,w,1.2);g.fillRect(x,y+h-1.2,w,1.2);
  drawCup(x+16,y+h-3,4,1);drawCup(x+w-16,y+h-3,4,1);txt('NEW WORLD RECORD!',cx,y+17,(t>>3)&1?'#fff6c0':'#f6d050',12,'center',0);
  for(let i=0;i<8;i++){const a=t*.05+i*.785,r=w*.52;g.fillStyle='rgba(255,240,170,'+(.4+.4*Math.sin(t*.2+i)).toFixed(2)+')';g.fillRect(cx+Math.cos(a)*r-1,cy+Math.sin(a)*h*.9-1,2,2)}}
-/* the lines under every result: world record, your place on the stage and your world ranking */
-function drawWorldCmp(r,y){const J=r.judge||{},me=lbMine(r.ti);lbRankLoad();const rm=lbRankMe();
+/* the lines under every result: the world record and your place on the stage */
+function drawWorldCmp(r,y,compact){const J=r.judge||{},me=lbMine(r.ti);
  if(!J.online){txt(LB.off?'THE WORLD LEADERBOARD IS OFFLINE.':'NO CONNECTION TO THE WORLD LEADERBOARD.',LW/2,y,PAL.dim,6.5,'center');return y+10}
  if(J.wr)txt(J.ref?'PREVIOUS WORLD RECORD '+fmt(J.ref.t)+'  '+J.ref.name:'THE FIRST TIME ON THE BOARD',LW/2,y,PAL.lab,6.5,'center');
  else{const d=r.time-J.ref.t;txt('WORLD RECORD '+fmt(J.ref.t)+'  '+J.ref.name,LW/2+18,y,PAL.warm,6.5,'right');txt('+'+d.toFixed(2)+' S',LW/2+26,y,d<1?PAL.warm:PAL.red,7,'left')}
  y+=10;if(!save.lbName){txt('SET YOUR NAME ON THE LEADERBOARD TO GET A WORLD RANK',LW/2,y,PAL.warm,6,'center');return y+10}
- const sending=save.lbQ&&save.lbQ[r.ti];txt(sending?'SENDING YOUR TIME...':me?'YOUR PLACE ON THIS STAGE: #'+me.rank+(LB.cache[r.ti].d?' OF '+LB.cache[r.ti].d.total:''):'',LW/2,y,me&&me.rank==1?'#f6d050':PAL.txt,6.5,'center');y+=10;
- if(rm)txt('WORLD RANKING #'+rm.rank+'  -  '+rm.pts+' POINTS',LW/2,y,rm.rank<=3?'#f6d050':PAL.grn,6.5,'center');return y+10}
+ const sending=save.lbQ&&save.lbQ[r.ti];
+ /* compact: the place on the stage and the world ranking share one line */if(compact){const t=sending?'SENDING YOUR TIME...':me?'#'+me.rank+(LB.cache[r.ti].d?' OF '+LB.cache[r.ti].d.total:'')+' ON THIS STAGE':'';if(t)txt(t,LW/2,y,me&&me.rank==1?'#f6d050':PAL.txt,6,'center');return y+(t?9:0)}
+ txt(sending?'SENDING YOUR TIME...':me?'YOUR PLACE ON THIS STAGE: #'+me.rank+(LB.cache[r.ti].d?' OF '+LB.cache[r.ti].d.total:''):'',LW/2,y,me&&me.rank==1?'#f6d050':PAL.txt,6.5,'center');y+=10;
+ return y}
 
 /* ---------- who is playing: a ping every minute while the game is open ---------- */
 LB.stats=null;LB.runs=0;LB.pingAt=0;

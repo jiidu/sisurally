@@ -36,10 +36,15 @@ function build(ti){TI=ti;T=TRACKS[ti];GARAGE_XZ=null;const R=rng(T.seed);OPEN=T.
  /* how sharp the road gets just ahead: the run-in to a corner is kept smooth so a ripple cannot throw the car off line */
  /* jumps: a ramp up to a crest with a sharp lip, built only where the road runs straight well before and long after */
  const JH=new Float32Array(PN);{const want=T.jumps!=null?T.jumps:1,cum=new Float32Array(PN);for(let k=1;k<PN;k++)cum[k]=cum[k-1]+Math.hypot(PX[k]-PX[k-1],PZ[k]-PZ[k-1]);
-  const RJ=rng(T.seed*5+9),used=[];for(let n=0;n<400&&used.length<want;n++){const k0=Math.max(SIDX,40)+50+((RJ()*(Math.min(FIDX,PN-60)-Math.max(SIDX,40)-200))|0);if(k0<60||k0>PN-160)continue;
+  const RJ=rng(T.seed*5+9),used=[];
+  /* a ramp up to the crest k0 over 'up' metres of road, then a sharp lip */const ramp=(k0,H,up)=>{let ka=k0;while(ka>1&&cum[k0]-cum[ka]<up)ka--;for(let k=ka;k<=k0;k++){const s=(cum[k]-cum[ka])/(cum[k0]-cum[ka]||1);JH[k]=Math.max(JH[k],H*Math.pow(s,1.5))}for(let k=k0+1;k<PN;k++){const u=(cum[k]-cum[k0])/2.5;if(u>=1)break;JH[k]=Math.max(JH[k],H*(1-u))}used.push(k0)};
+  /* the test area: a big jump into the crossing of the figure of eight, so the car flies over the other road */
+  if(T.test){let bd=1e9,ca=-1;for(let a=0;a<PN;a+=1)for(let b=a+PN/4|0;b<a+PN*3/4;b+=2){const q=pi(b),d=Math.hypot(PX[a]-PX[q],PZ[a]-PZ[q]);if(d<bd){bd=d;ca=a}}
+   if(ca>0){let k0=ca;while(k0>1&&cum[ca]-cum[k0]<4.5)k0--;ramp(k0,1.75,16)}}
+  for(let n=0;n<400&&used.length<want+(T.test?1:0);n++){const k0=Math.max(SIDX,40)+50+((RJ()*(Math.min(FIDX,PN-60)-Math.max(SIDX,40)-200))|0);if(k0<60||k0>PN-160)continue;
    let ka=k0,kb=k0;while(ka>1&&cum[k0]-cum[ka]<10)ka--;while(kb<PN-2&&cum[kb]-cum[k0]<44)kb++;let ok=used.every(u=>Math.abs(u-k0)>120);
    for(let k=ka-6;k<=kb&&ok;k++){const q=pi(k);if(CURV[q]>1/80||TUN[q]||(T.lake&&lakeD(PX[q],PZ[q])<1.2))ok=false}if(!ok)continue;
-   const H=1.05;for(let k=ka;k<=k0;k++){const s=(cum[k]-cum[ka])/(cum[k0]-cum[ka]||1);JH[k]=H*Math.pow(s,1.5)}for(let k=k0+1;k<=kb;k++){const u=(cum[k]-cum[k0])/2.5;if(u>=1)break;JH[k]=H*(1-u)}used.push(k0)}JUMPS=used}
+   ramp(k0,1.05,10)}JUMPS=used}
  const CA=new Float32Array(PN);for(let k=0;k<PN;k++){let m=0;for(let j=-4;j<=30;j+=2)m=Math.max(m,CURV[pi(k+j)]);CA[k]=m}
  const td=new Float32Array(M*M);hm=new Float32Array(M*M);HOLE=new Uint8Array(M*M);const KBV=new Uint16Array(M*M),RH=rng(T.seed*17+3);
  for(let i=0;i<M;i++)for(let j=0;j<M;j++){let d=1e9,kb=0;for(let k=0;k<PN;k+=2){const dx=PX[k]-i,dz=PZ[k]-j,dd=dx*dx+dz*dz;if(dd<d){d=dd;kb=k}}d=Math.sqrt(d);td[i*M+j]=d;let h=T.h(i,j);{for(let k=kb-2;k<=kb+2;k++){const q=pi(k),dx=PX[q]-i,dz=PZ[q]-j,dd=dx*dx+dz*dz;if(dd<=d*d){d=Math.sqrt(dd);kb=q}}let rx=PX[kb],rz=PZ[kb];for(const q of[pi(kb+1),pi(kb-1)]){const ex=PX[q]-PX[kb],ez=PZ[q]-PZ[kb],l2=ex*ex+ez*ez;if(l2<1e-6)continue;const u=((i-PX[kb])*ex+(j-PZ[kb])*ez)/l2;if(u>0&&u<1){rx=PX[kb]+ex*u;rz=PZ[kb]+ez*u;break}}
