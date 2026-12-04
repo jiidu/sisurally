@@ -206,7 +206,7 @@ function exFx(cr,R){if(cr.dnf||cr.wreck)return;const dx=cr.x-cam[0],dz=cr.z-cam[
  cr.thr0=cr.thrOn}
 /* what the wheels throw up depends on the ground: tyre smoke on tarmac, sand and dust on summer gravel,
    stones on winter gravel, grass and soil on a summer verge, snow on snow, ice crystals on ice */
-function groundKind(cr){if(cr.off)return T.summer?'grass':'snow';if(T.surf=='tarmac'||ASPH[cr.idx])return 'tarmac';if(T.surf=='gravel')return T.summer?'sand':'gravel';return T.surf=='ice'?'ice':'snow'}
+function groundKind(cr){if(cr.off)return T.surf=='tarmac'||T.city?'sand':T.summer?'grass':'snow';if(T.surf=='tarmac'||ASPH[cr.idx])return 'tarmac';if(T.surf=='gravel')return T.summer?'sand':'gravel';return T.surf=='ice'?'ice':'snow'}
 function spawnSnow(cr){const sp=cr.spd/S/60;if(sp<.02||cr.air)return;const kind=groundKind(cr),R=Math.random;
  let n=kind=='tarmac'?Math.max(0,cr.slipAmt-.25)*.5+(cr.spin?1.2:0):cr.slipAmt*.25+(cr.off?sp*28:sp*6)+(cr.spin?2:0);n=Math.floor(n+R());const ch=Math.cos(cr.h),sh=Math.sin(cr.h);
  for(let i=0;i<n;i++){const sd=R()<.5?-1:1,x=cr.x-ch*.65-sh*sd*.42,z=cr.z-sh*.65+ch*sd*.42,bx=-ch*sp*.25,bz=-sh*sp*.25,jx=(R()-.5)*.05-sh*sd*R()*.04,jz=(R()-.5)*.05+ch*sd*R()*.04;
@@ -235,7 +235,7 @@ function startSession(mode,ti,cls,slot){build(ti);applyWeather();wsReset();const
  for(const n of NOTES)n.called=false;
  for(const c of cars){c.muF*=WX.grip;c.muR*=WX.grip;c.muOff*=WX.grip}
  const cof=!!save.coffee;if(cof){pl.muF*=1.03;pl.muR*=1.03;save.coffee=false;writeSave()}
- RS={laps:mode=='test'?999:1,test:mode=='test',coffee:cof,ni:0,note:null,noteT:0,noteInto:null,mode,ti,cls,slot:slot||0,finP:OPEN?FIDX-SIDX:PN,cars,player:pl,phase:mode=='test'?'go':'count',t:0,time:0,msg:'',msg2:'',msgT:0,shake:0,camP:null,camT:null,camHd:pl.h,doneT:0,pause:0};
+ RS={laps:mode=='test'?999:1,test:mode=='test',hold:mode=='test',coffee:cof,ni:0,note:null,noteT:0,noteInto:null,mode,ti,cls,slot:slot||0,finP:OPEN?FIDX-SIDX:PN,cars,player:pl,phase:mode=='test'?'go':'count',t:0,time:0,msg:'',msg2:'',msgT:0,shake:0,camP:null,camT:null,camHd:pl.h,doneT:0,pause:0};
  setupSplits(RS);if(mode=='test')RS.spl=[0,0,0];REPLAY=null;
  scr='race'}
 
@@ -249,6 +249,9 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
   if(R.phase=='count'){if(isP){const up=K.ArrowUp||K.KeyW||(PAD&&PAD.thr>.4)||(TCH&&TCH.thr>.4);cr.lrpm=clamp((cr.lrpm||0)+(up?.028:-.045),0,1);cr.thrOn=!!up;cr.lim=cr.lrpm>=1}cr.vx=cr.vz=cr.r=0;trackProg(cr);continue}
   if(isP)inp=(cr.fin!=null)?{thr:0,brk:R.doneT<40?.35:1,steer:playerInput(cr).steer*.6,hb:false,stop:true}:playerInput(cr);
   else{inp=aiInput(cr);if(cr.fin!=null){inp.thr=0;inp.brk=.8;inp.stop=true}}
+  /* the test area starts without a countdown: the car waits on the parking brake until you touch the throttle or the brake */
+  if(isP&&R.hold&&(inp.thr>.05||inp.brk>.05)){R.hold=false;cr.lapStart=R.time}
+  if(isP&&R.hold){cr.vx=cr.vz=cr.r=0;cr.u=0}else
   physStep(cr,inp,isP);cr.brkOn=inp.brk>0&&cr.u>.5;cr.revOn=cr.u<-.5;if(cr.launch>0)cr.launch--;if(!isP&&!cr.err&&!cr.dnf)aiAssist(cr);collideTrees(cr,isP);trackProg(cr);
   if(!isP&&!cr.dnf)aiWatch(cr);
   if(!isP&&R.phase!='count')aiErrors(cr,R);
@@ -260,7 +263,9 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
    if(cr.offT>75||(cr.crashT==1&&(cr.spd<4||cr.lat>3.5))||cr.stuckT>170){cr.offT=0;cr.crashT=0;cr.stuckT=0;fadeTo(()=>{resetCar(cr);R.camP=null;R.msg='BACK ON THE ROAD';R.msg2='';R.msgT=90})}}
 
   if(isP){const vd=cr.vx*TX[cr.idx]+cr.vz*TZ[cr.idx];cr.wrong=vd<-1?cr.wrong+1:Math.max(0,cr.wrong-2)}
-  if(isP&&R.test&&R.phase=='go'&&cr.lat>4)R.lapOff=true;
+  if(isP&&R.test&&R.phase=='go'){R.offRun=cr.lat>5?(R.offRun||0)+1:0;if(R.offRun>60)R.lapOff=true;
+   /* drive up to the garage to call it a day */
+   if(GARAGE_XZ&&!fade&&!R.leaving&&Math.hypot(cr.x-GARAGE_XZ.x,cr.z-GARAGE_XZ.z)<2.6){R.leaving=1;R.msg='BACK TO THE GARAGE';R.msg2='';R.msgT=90;fadeTo(()=>finishSession(false))}}
   if(isP){cr.stuckT=(cr.spd<1.5&&cr.thrIn>.5)?cr.stuckT+1:0;if(R.phase=='go'&&cr.fin==null){hazWarn(cr,R);paceNotes(cr,R)}}
   /* old rally cars are fragile: now and then a rival's engine lets go on its own and starts smoking or burning */
   if(!isP&&!cr.wreck&&R.phase=='go'&&cr.fin==null&&R.time>10&&ARND()<7e-5)wreckCar(cr,false);
@@ -288,14 +293,18 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
 
 function onPlayerLap(lt){const R=RS,p=R.player;blip(660,.15,.06);
  if(R.mode=='record'){const best=Math.min(...p.lapT),rec=TRACKS[R.ti].rec;R.msg='LAP '+fmt(lt);R.msg2=lt==best?'BEST LAP':'';R.msgT=180}
- else if(R.test){R.msg='LAP '+fmt(lt);if(R.lapOff)R.msg2='OFF THE ROAD - NOT COUNTED';else if(!save.tbest||lt<save.tbest){save.tbest=lt;R.msg2='NEW BEST LAP';if(typeof lbQueue=='function')lbQueue(LB_TEST,lt,save.car)}else R.msg2='BEST '+fmt(save.tbest);R.msgT=150;R.lapOff=false}
+ else if(R.test){R.msg='LAP '+fmt(lt);if(R.lapOff)R.msg2='OFF THE ROAD - NOT COUNTED';else{const J=typeof lbJudge=='function'?lbJudge(LB_TEST,lt):{};if(J.online&&J.wr){R.wrT=300;R.msg2='';const c=LB.cache[LB_TEST];if(c&&c.d)c.d.rows.unshift({name:save.lbName||'YOU',t:lt,car:save.car,me:true});if(typeof sfxFanfare=='function')sfxFanfare()}
+   if(!save.tbest||lt<save.tbest){save.tbest=lt;if(!J.wr)R.msg2='NEW BEST LAP';if(typeof lbQueue=='function')lbQueue(LB_TEST,lt,save.car)}else if(!J.wr)R.msg2='BEST '+fmt(save.tbest)}R.msgT=150;R.lapOff=false;R.offRun=0}
  else{R.msg='LAP '+fmt(lt);R.msg2=(R.mode=='race'&&p.laps==R.laps-1)?'FINAL LAP':'';R.msgT=150}}
 
 function finishSession(retired){const R=RS,p=R.player,oldBest=save.best[R.ti];if(!retired&&R.mode!='test')saveSplits(R);delete curOwn().dirt;
  if(R.rec&&R.rec.frames.length>60)REPLAY={ti:R.ti,cars:R.cars,rec:R.rec,player:R.player};
  LAST={ti:R.ti,car:save.car,mode:R.mode,laps:p.lapT.slice(),tele:p.tele,F:p.F,su:p.su,pr:p.pr,vmax:p.vmax,drive:p.def.drive};
  const res={mode:R.mode,ti:R.ti,cls:R.cls,retired};
- if(R.mode=='race'&&!retired){const ord=raceOrd(R.cars);
+ if(R.mode=='race'&&!retired){
+  /* rivals still out on the stage get the time their pace so far would bring them home in */
+  for(const c of R.cars){if(c===p||c.fin!=null||c.dnf)continue;const done=clamp(c.prog/R.finP,.02,1),pace=R.time/Math.max(done,.05);c.fin=Math.max(R.time+.5,pace*(1+(Math.random()-.3)*.04));c.est=true}
+  const ord=raceOrd(R.cars);
   res.rows=ord.map(c=>({name:c.name,car:c.def.n,time:c.fin,dnf:!!c.dnf,me:c===p}));res.pos=ord.indexOf(p)+1;
   const C=CLASSES[R.cls],ev=R.ti+'_'+R.cls;res.prize=C.prize[res.pos-1]||0;save.money+=res.prize;save.raceN=(save.raceN||0)+1;rollDay();
   const prev=save.results[ev];save.results[ev]=prev?Math.min(prev,res.pos):res.pos;
@@ -316,7 +325,7 @@ function finishSession(retired){const R=RS,p=R.player,oldBest=save.best[R.ti];if
  {const rep=Math.min(Math.max(0,save.money),p.dmg*[90,200,450,1000][p.def.cls]);save.money-=rep;res.repair=rep;if(retired)msgBox=rep?'Knocked the dents out. Repairs cost '+mk(rep)+'.':null}
  /* a new personal best goes to the world leaderboard */
  if(R.mode!='test'&&save.best[R.ti]!=null&&save.best[R.ti]!==oldBest){res.pb=true;if(typeof lbQueue=='function')lbQueue(R.ti,save.best[R.ti],save.car)}
- if(R.mode=='test')writeSave();else autoSave();RES=res;cameFromRace=true;scr=retired||R.mode=='test'?'garage':R.mode=='practice'?'data':'results';if(R.mode=='attack'&&!retired)lbRankLoad(true);if(!retired&&p.fin!=null&&typeof lbRun=='function')lbRun();sel=0;RS=null}
+ if(R.mode=='test')writeSave();else autoSave();RES=res;cameFromRace=true;if(retired||R.mode=='test')/* through go(), so the car drives into the garage straight away */go('garage');else scr=R.mode=='practice'?'data':'results';if(R.mode=='attack'&&!retired)lbRankLoad(true);if(!retired&&p.fin!=null&&typeof lbRun=='function')lbRun();sel=0;RS=null}
 
 /* windscreen: rain drops, snow, mud + wipers (cockpit view) */
 let WS={cr:[],d:[],wt:-1,wa:.12,cool:0,on:true};const WA0=.12,WA1=2.05,WP=[[92,150],[210,150]],WL=126;
