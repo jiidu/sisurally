@@ -7,12 +7,9 @@
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  }
-  // World leaderboard database. Create it once and paste its id here:
-  //   npx wrangler d1 create sisurally-lb
-  //   npx wrangler d1 execute sisurally-lb --remote --file=worker/schema.sql
-  // Until then the game runs normally and the leaderboard says it is offline.
-  // ,"d1_databases": [
-  //   { "binding": "DB", "database_name": "sisurally-lb", "database_id": "PASTE-THE-ID-HERE" }
-  // ]
+  },
+  // World leaderboard database (tables: worker/schema.sql)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sisurally-lb", "database_id": "42aa4067-aaa7-492e-8e77-404efb18cc97" }
+  ]
 }
