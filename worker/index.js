@@ -13,6 +13,9 @@ const PING_MS = 40e3;      /* pings closer together than this from one player ar
 const RUNS_PER_PING = 4;
 
 const NAME_RE = /^[A-Z0-9][A-Z0-9 ]{1,10}[A-Z0-9]$/;
+/* recovery codes: 12 characters without the easily confused I, O, 0 and 1 (60 bits); only a SHA-256 of the code is stored */
+const CODE_AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_RE = /^[A-HJ-NP-Z2-9]{12}$/;
 const PID_RE = /^[a-f0-9]{32}$/;
 const CAR_RE = /^[a-z0-9]{2,16}$/;
 const VER_RE = /^[0-9.]{1,12}$/;
@@ -32,6 +35,17 @@ function cleanName(n) {
   if (BAD.some(w => flat.includes(w))) return null;
   return n;
 }
+
+function newCode() {
+  const a = new Uint8Array(12);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => CODE_AB[b & 31]).join('');
+}
+async function sha(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sisurally-code:' + s));
+  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+}
+const cleanCode = c => typeof c === 'string' ? c.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
 
 async function readBody(req) {
   const len = +(req.headers.get('content-length') || 0);
@@ -77,7 +91,8 @@ async function ensure(env) {
   await env.DB.batch([
     env.DB.prepare('CREATE TABLE IF NOT EXISTS seen (pid TEXT PRIMARY KEY, ts INTEGER NOT NULL, first INTEGER NOT NULL)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS seen_ts ON seen (ts)'),
-    env.DB.prepare('CREATE TABLE IF NOT EXISTS counters (k TEXT PRIMARY KEY, v INTEGER NOT NULL)')
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS counters (k TEXT PRIMARY KEY, v INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS codes (pid TEXT PRIMARY KEY, h TEXT NOT NULL UNIQUE, ts INTEGER NOT NULL)')
   ]);
   ready = true;
 }
@@ -89,7 +104,11 @@ async function stats(env) {
   const all = await env.DB.prepare('SELECT COUNT(*) AS c FROM (SELECT pid FROM seen UNION SELECT pid FROM names)').first();
   const runs = await env.DB.prepare("SELECT v FROM counters WHERE k = 'runs'").first();
   const today = await env.DB.prepare('SELECT COUNT(*) AS c FROM seen WHERE ts > ?1').bind(now - 86400e3).first();
-  return { online: on ? on.c : 0, players: all ? all.c : 0, runs: runs ? runs.v : 0, today: today ? today.c : 0 };
+  /* the most players ever online at the same time */
+  const online = on ? on.c : 0, pk = await env.DB.prepare("SELECT v FROM counters WHERE k = 'peak'").first();
+  let peak = pk ? pk.v : 0;
+  if (online > peak) { peak = online; await env.DB.prepare("INSERT INTO counters (k, v) VALUES ('peak', ?1) ON CONFLICT(k) DO UPDATE SET v = MAX(v, excluded.v)").bind(peak).run(); }
+  return { online, players: all ? all.c : 0, runs: runs ? runs.v : 0, today: today ? today.c : 0, peak };
 }
 
 /* a ping says the player has the game open, and how many runs were finished since the last one */
@@ -163,6 +182,27 @@ async function api(req, env, url) {
     await env.DB.prepare('INSERT INTO names (pid, name, ts) VALUES (?1, ?2, ?3) ON CONFLICT(pid) DO UPDATE SET name = excluded.name, ts = excluded.ts')
       .bind(b.pid, name, Date.now()).run();
     return json({ ok: true, name });
+  }
+
+  /* a new recovery code for a named player; the old one stops working */
+  if (path === '/api/code') {
+    await ensure(env);
+    const named = await env.DB.prepare('SELECT 1 FROM names WHERE pid = ?1').bind(b.pid).first();
+    if (!named) return bad('no name', 409);
+    const code = newCode();
+    await env.DB.prepare('INSERT INTO codes (pid, h, ts) VALUES (?1, ?2, ?3) ON CONFLICT(pid) DO UPDATE SET h = excluded.h, ts = excluded.ts')
+      .bind(b.pid, await sha(code), Date.now()).run();
+    return json({ code });
+  }
+
+  /* a recovery code gives back the player id it belongs to, with its name and records */
+  if (path === '/api/claim') {
+    await ensure(env);
+    const code = cleanCode(b.code);
+    if (!CODE_RE.test(code)) return bad('code');
+    const row = await env.DB.prepare('SELECT c.pid, n.name FROM codes c JOIN names n ON n.pid = c.pid WHERE c.h = ?1').bind(await sha(code)).first();
+    if (!row) return bad('code', 404);
+    return json({ pid: row.pid, name: row.name });
   }
 
   if (path === '/api/time') {
