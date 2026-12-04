@@ -3,11 +3,15 @@
 const VERSION='0.3.0';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.3.0',d:['World leaderboard: pick a name and your best stage times go online. Find it on the records board.',
-  'Timo Mäkinen’s records were timed again in the fastest cars. Beating them now takes a top car, a perfect setup and a lot of practice.',
+ {v:'0.3.0',d:['World leaderboard: pick a name and your best stage times go online. The old records board on the garage wall shows it now.',
+  'The stage records are gone: the world leaderboard is the record now, and the test area has its own best-lap list. Timo M\u00e4kinen is a village legend.',
+  'Win the Group B championship to become the Flying Finn.',
+  'Close any screen with the cross in its top right corner.',
   'No dice in the driving: rocks and fallen trees always lie in the same places, and the same driving always gives the same time.',
   'Three save slots on the title screen.',
-  'Pena knows some real Finnish sayings now.']},
+  'New songs on the radio: SAUNA THUNDER on Rock Sauna and TALVI FLOW on RÄPPI FM. No song plays twice in a row.',
+  'The open garage door shows the same weather as the window.',
+  'Loki has a proper curly tail and a shadow.']},
  {v:'0.2.9',d:['The weather builds up over the career: the first stages run at a clear sunrise, blizzards, downpours and night stages come later.',
   'Thunderstorms and thundersnow, now and then, with lightning and rolling thunder.',
   'The garage window shows the day\u2019s weather, and the test area behind the door has the same weather.',
@@ -53,7 +57,7 @@ const TYRES=[
  {id:'spikes',n:'RALLY SPIKES',g:{snow:1.04,packed:1.04,ice:1.1,gravel:.72,tarmac:.66}}];
 const tyreBy=id=>TYRES.find(t=>t.id==id)||TYRES[0];
 
-/* rec = Timo Mäkinen's lap record in seconds */
+/* rec = reference time from a bot in the fastest cars (the leaderboard's plausibility floor) */
 const TRACKS=[];
 
 /* ---- stage presets ---- */
@@ -102,7 +106,7 @@ TRACKS.push(
   path:spline([[30,200],[30,60],[50,36],[90,40],[100,70],[80,100],[96,128],[140,130],[200,128],[214,110],[204,90],[150,84],[140,60],[160,36],[214,40]]),h:()=>0})));
 for(const tr of TRACKS){const f=tr.path;tr.path=t=>f(t*.8)}
 /* the figure-8 test area right outside the garage: a lopsided, slightly wobbly eight rather than a perfect one. Kept at index -1 so no stage list, trophy or record loop ever sees it. */
-TRACKS[-1]=stage({n:'TEST AREA',test:1,open:0,wx:'clear',surf:'packed',bump:.25,ch:'A FIGURE OF EIGHT ON THE FIELD BEHIND THE GARAGE.',w:'WINTER AFTERNOON, -12°C',seed:7,light:L_SUNRISE,rec:30,trees:.12,garageAt:1,
+TRACKS[-1]=stage({n:'TEST AREA',test:1,open:0,wx:'clear',surf:'packed',bump:.25,ch:'A FIGURE OF EIGHT ON THE FIELD BEHIND THE GARAGE.',w:'WINTER AFTERNOON, -12°C',seed:7,light:L_SUNRISE,rec:40.1,trees:.12,garageAt:1,
  path:a=>{const b=a+Math.PI/2;return[C0+84*Math.sin(b)+2*Math.sin(3*b+.6),C0+50*Math.sin(2*b)+8*Math.sin(b+.9)+3*Math.cos(b)]},h:(x,z)=>.9*Math.sin(x*.05)+.7*Math.cos(z*.06)});
 const surfName=tr=>SURF[tr.surf].n+(tr.asph?' + TARMAC':'');
 const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel',tarmac:'gravel'})[tr.surf];
@@ -228,27 +232,6 @@ const LOKI=[
  'Loki twitches his paw. Do not disturb.',
  'Loki is snoring softly. Let him sleep.',
  'Loki opens one eye, sighs, and goes back to sleep.'];
-const PENA_TIPS=[
- 'Morning. Coffee is on. Time to look at the car.',
- 'Early bird gets the grip. The snow is crisp before the sun warms it.',
- "'Ei oppi ojaan kaada.' Learning never put anyone in the ditch. Speed does that.",
- "'Rapatessa roiskuu.' When you plaster, it splashes. When you drive fast, gravel flies.",
- "'Ei se pelaa joka pelkää.' Who fears, does not play. Who brakes too early, does not win.",
- "'Rohkea rokan syö.' The brave one eats the soup. Grandpa said it before every stage.",
- "'Hiljaa hyvä tulee.' Good comes slowly. Lap times too, one notebook page at a time.",
- "'Yrittänyttä ei laiteta.' Nobody blames the one who tried. The tree might, though.",
- "'Ei kukaan ole seppä syntyessään.' Nobody is born a blacksmith. Or a rally driver.",
- "'Ei auta itku markkinoilla.' No use crying at the market. Bend the fender back and go.",
- "'Ahkeruus kovankin onnen voittaa.' Hard work beats even hard luck.",
- "Sisu is not the first kilometre. It is the last one, with a flat tyre and no wipers.",
- "If in doubt, flat out. Every Finnish rally driver knows it. The smart ones know when not to.",
- "'Kyllä se siitä.' It will sort itself out. Probably. Check the brakes anyway.",
- 'Practice is free. Hitting birch trees is also free, but better not.',
- 'Short gears in the forest, long gears on the fell. Usually.',
- 'A bag of coffee costs nearly as much as running a rally car these days. Sip slowly, and mind the trees.',
- 'A bumpy forest road eats stiff, low cars for breakfast.',
- 'Timo Mäkinen set those records in a MINI. A MINI! I think about that every morning.'];
-
 const NOTEBOOK=[
  {t:'TIRES & SURFACES',cls:0},
  {t:'TIRE PRESSURE',cls:0},
@@ -256,10 +239,10 @@ const NOTEBOOK=[
  {t:'GEARING',cls:1},
  {t:'SPRINGS & RIDE HEIGHT',cls:1},
  {t:'DIFF, TORQUE & BRAKES',cls:2},
- {t:'THE TIMO MÄKINEN RECORDS',cls:3}];
+ {t:'THE LEGEND OF TIMO MÄKINEN',cls:3}];
 
-const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nYou were six the first time you stood in the snow by a forest road and heard them coming. First the engine, far away in the trees. Then the spray of snow, the headlights, and a car flying past sideways.\n\nYou never forgot that sound.\n\nOn your bedroom wall hung a faded poster of TIMO MÄKINEN flying through the air in his little MINI. Grandpa gave it to you. He had stood by those same roads in the sixties and never stopped talking about it.\n\nThe poster hangs in the garage now. Timo\'s records still stand.\n\nNow it is your turn.';
-const ENDING='YOU DID IT.\n\nEvery stage record in the notebook now carries your name. They call you the Flying Finn.\n\nYour own photo goes up on the garage wall. Grandpa would have liked that. You pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
+const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nYou were six the first time you stood in the snow by a forest road and heard them coming. First the engine, far away in the trees. Then the spray of snow, the headlights, and a car flying past sideways.\n\nYou never forgot that sound.\n\nOn your bedroom wall hung a faded poster of TIMO MÄKINEN flying through the air in his little MINI. Grandpa gave it to you. He had stood by those same roads in the sixties and never stopped talking about it.\n\nThe poster hangs in the garage now. In the village they still say nobody has ever driven these roads faster than Timo did.\n\nNow it is your turn.';
+const ENDING='YOU DID IT.\n\nGroup B champion. In the village they have started calling you the Flying Finn, and the old men say even Timo would have tipped his cap.\n\nYour own photo goes up on the garage wall. Grandpa would have liked that. You pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
 
 /* ---- sponsors: they phone the garage ---- */
 const SPONSORS=[
