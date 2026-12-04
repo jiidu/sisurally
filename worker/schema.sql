@@ -1,6 +1,13 @@
 -- Sisu Rally world leaderboard (Cloudflare D1)
 -- npx wrangler d1 execute sisurally-lb --remote --file=worker/schema.sql
 
+-- recovery codes: only a hash of the code is kept (the worker also makes this table itself)
+CREATE TABLE IF NOT EXISTS codes (
+  pid TEXT PRIMARY KEY,
+  h   TEXT NOT NULL UNIQUE,
+  ts  INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS names (
   pid  TEXT PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
