@@ -184,7 +184,7 @@ function drawGarage(lookOv){garLk=lookOv||null;const look=Object.assign({},lookO
  g.strokeStyle='rgba(20,22,26,.55)';g.lineWidth=.5;for(let x=-240;x<=560;x+=46){g.beginPath();g.moveTo(200+(x-200)*.35,127);g.lineTo(x,200);g.stroke()}
  g.beginPath();g.moveTo(0,158);g.lineTo(LW,158);g.stroke();
  for(const [x,y,rx,ry] of OIL){g.fillStyle='rgba(8,8,10,.45)';g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()}
- g.fillStyle='#1c1e22';g.fillRect(150,184,22,6);g.fillStyle='#2e3036';for(let i=0;i<5;i++)g.fillRect(151+i*4.3,185,2,4);
+ /* floor drain: a square cast-iron grate seen at an angle, with a damp patch round it */{const cx=161,cy=187;g.fillStyle='rgba(14,20,30,.22)';g.beginPath();g.ellipse(cx,cy+.5,21,6,0,0,TAU);g.fill();g.fillStyle='rgba(14,20,30,.18)';g.beginPath();g.ellipse(cx+3,cy+1,13,3.6,0,0,TAU);g.fill();const q=(x0,x1,y0,y1,k)=>{g.beginPath();g.moveTo(cx+x0-k,y0);g.lineTo(cx+x1+k,y0);g.lineTo(cx+x1+k+2,y1);g.lineTo(cx+x0-k-2,y1);g.closePath();g.fill()};g.fillStyle='#7c8089';q(-11,11,cy-4,cy+4,0);g.fillStyle='#55595f';q(-11,11,cy+2.6,cy+4,0);g.fillStyle='#121418';q(-9,9,cy-2.6,cy+2.4,0);g.fillStyle='#5c6068';for(let i=-7;i<=7;i+=2.8){g.beginPath();g.moveTo(cx+i-.45,cy-2.6);g.lineTo(cx+i+.45,cy-2.6);g.lineTo(cx+i*1.1+.5,cy+2.4);g.lineTo(cx+i*1.1-.5,cy+2.4);g.closePath();g.fill()}g.fillStyle='rgba(150,156,166,.55)';g.fillRect(cx-9,cy-2.6,18,.5);g.fillStyle='#a4a9b2';g.fillRect(cx-11,cy-4,22,.6);g.fillStyle='rgba(190,205,225,.35)';g.fillRect(cx+4,cy+5,5,.7);g.fillRect(cx-14,cy+3.5,4,.6)}
  const wx=254,wy=22,ww=56,wh=42;g.fillStyle='#46372a';g.fillRect(wx-3,wy-3,ww+6,wh+6);
  g.save();g.beginPath();g.rect(wx,wy,ww,wh);g.clip();
  /* the day's weather outside: same as on the test area behind the door */
