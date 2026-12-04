@@ -75,23 +75,37 @@ function radioStep(t0,sd){const S=SONGS[rSong],L=S.per*8*3;
  const mel=S.mel[bar],q=mel[e];if(q){let n=1;while(e+n<S.per&&!mel[e+n])n++;if(bar==3||bar==7)n=Math.min(n,4);lead(S.ins,q,t0,sd*n*.95)}}
 /* garage radio rock: "NORTHERN STEEL", 144 BPM in E minor, eighth-note grid, 32 bars:
    intro riff (4) - verse riff (8) - chorus C-D-E-E with a lead hook (8) - half-time bridge (4) - chorus (8) */
-/* second song "SAUNA THUNDER": 158 BPM in A minor, the same arrangement with its own riff, chords and hook */
-const RKS=[{n:'NORTHERN STEEL',bpm:144,tr:0,solo:[[76,79,81,79,76,74,76,79],[81,83,86,83,81,79,81,83],[86,0,83,81,79,81,83,86],[88,0,0,86,83,81,79,76]],lift:2,riff:[[0,0,0,3,0,0,5,3],[0,0,0,3,0,0,-2,-2]],ch:[36,38,40,40],br:[36,38,36,35],
+/* the three rock songs are built to sound different from each other:
+   NORTHERN STEEL - mid-tempo hard rock, riff verses and a lead hook (rockStep)
+   SAUNA THUNDER  - fast, bright punk rock in D major: downstroked eighths, a sung-style melody, a stop-time break (punkStep)
+   RÖÖPERI        - galloping heavy metal in E minor: da-da-dum rhythm on guitars, bass and kick, twin leads a third apart (gallopStep)
+   JÄRVILAPSET    - fast melodic death metal in E harmonic minor: double kick, tremolo guitars, keyboard arpeggios and a
+                    guitar-against-keyboard solo duel (deathStep) */
+const RKS=[{n:'NORTHERN STEEL',bpm:144,tr:0,solo:[[76,79,81,79,76,74,76,79],[81,83,86,83,81,79,81,83],[86,0,83,81,79,81,83,86],[88,0,0,86,83,81,79,76]],lift:1,riff:[[0,0,0,3,0,0,5,3],[0,0,0,3,0,0,-2,-2]],ch:[36,38,40,40],br:[36,38,36,35],
   lead:[[67,0,67,69,71,0,69,67],[69,0,69,71,74,0,71,69],[71,0,74,0,76,0,74,71],[71,0,0,0,67,0,64,0]]},
- {n:'SAUNA THUNDER',bpm:158,tr:5,riff:[[0,0,7,0,0,5,0,3],[0,0,7,0,10,0,7,5]],ch:[40,36,38,35],br:[36,36,38,38],
-  lead:[[71,0,71,0,72,71,69,0],[67,0,69,0,71,0,0,0],[74,0,72,71,69,0,67,0],[71,0,0,0,0,0,0,0]]},
- /* third song "RÖÖPERI": 166 BPM in E minor, an original galloping heavy-metal tune about the Helsinki district:
-    a hammering gallop riff, twin leads a third apart, a solo over the bridge */
- {n:'RÖÖPERI',bpm:166,tr:0,twin:1,solo:[[83,81,79,78,79,81,83,86],[88,86,83,81,83,0,79,0],[81,79,78,76,78,79,81,83],[84,0,83,0,81,0,79,78]],
-  riff:[[0,0,0,0,0,0,3,5],[0,0,0,0,0,0,7,5]],ch:[36,38,40,35],br:[36,38,40,40],
-  lead:[[64,66,67,0,71,0,67,66],[64,0,62,0,64,0,0,0],[60,62,64,0,67,0,66,64],[66,0,71,0,0,0,0,0]]}];
+ {n:'SAUNA THUNDER',bpm:186,tr:0,feel:'punk',
+  vch:[38,38,43,45],cch:[35,43,38,45],
+  vmel:[[62,0,62,0,64,0,66,0],[66,0,64,0,62,0,0,0],[67,0,67,0,66,0,64,0],[64,0,0,0,61,0,0,0]],
+  cmel:[[71,0,71,0,74,0,71,69],[67,0,0,0,66,67,69,0],[66,0,66,0,69,0,66,64],[64,0,0,0,0,0,0,0]]},
+ {n:'RÖÖPERI',bpm:172,tr:0,feel:'gallop',
+  vch:[40,40,36,38],cch:[36,38,40,40],br:[36,38,40,40],
+  il:[[76,78,79,78,76,74,76,71],[72,74,76,74,72,71,72,67],[74,76,78,76,74,72,74,71],[76,0,0,0,79,78,76,74]],
+  cl:[[79,0,79,78,76,0,74,0],[78,0,78,76,74,0,71,0],[76,78,79,81,83,0,81,79],[78,0,0,0,76,0,0,0]],
+  solo:[[83,81,79,78,79,81,83,86],[88,86,83,81,83,0,79,0],[81,79,78,76,78,79,81,83],[84,0,83,0,81,0,79,78]]},
+ {n:'JÄRVILAPSET',bpm:184,tr:0,feel:'death',
+  vch:[40,40,36,35],cch:[45,40,36,35],
+  /* chord tones for the keyboard arpeggios, by root */arp:{40:[64,67,71,76],36:[60,64,67,72],35:[63,66,71,75],45:[57,60,64,69]},
+  cl:[[81,0,79,0,76,0,72,0],[76,0,79,0,83,0,79,76],[79,0,76,0,72,0,76,79],[78,0,75,0,71,0,0,0]]}];
+/* a third above a note of E harmonic minor (with D sharp), for JÄRVILAPSET */
+const HM_THIRD=m=>{const sc=[0,2,3,5,7,8,11],pc=((m-64)%12+12)%12;let i=sc.indexOf(pc);if(i<0)return m+3;const j=i+2;return m+(sc[j%7]+(j>=7?12:0))-sc[i]};
+/* E harmonic minor from E2 up, for the solo runs */const HM_SC=[];for(let o=0;o<5;o++)for(const v of[0,2,3,5,7,8,11])HM_SC.push(52+o*12+v);
 /* a diatonic third above a note of E minor, for the twin leads */
 const EM_THIRD=m=>{const sc=[0,2,3,5,7,8,10],pc=((m-64)%12+12)%12;let i=sc.indexOf(pc);if(i<0)return m+3;const j=i+2;return m+(sc[j%7]+(j>=7?12:0))-sc[i]};
 let rkSong=(Math.random()*RKS.length)|0;
 function pchord(root,t0,dur,v){for(const iv of[0,7,12])nt(mF(root+iv),t0,dur,v,'sawtooth',rockDist,.004,(Math.random()-.5)*10)}
 function rkLead(m,t0,dur){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=6;lg.gain.value=dur>.3?18:4;l.connect(lg);
  for(const[ty,d,v]of[['square',-6,.03],['sawtooth',6,.025]]){const o=nt(mF(m),t0,dur,v,ty,rockG,.01,d);lg.connect(o.detune)}l.start(t0);l.stop(t0+dur+.05)}
-function rockStep(st,t0,sd){const S=RKS[rkSong],T=S.tr+(S.lift&&((st>>3)%32)>=28?S.lift:0),bar=(st>>3)%32,e=st&7,sec=bar<4?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',fill=bar%8==7&&e>=4;
+function rockStep(st,t0,sd){const S=RKS[rkSong];if(S.feel=='punk')return punkStep(S,st,t0,sd);if(S.feel=='gallop')return gallopStep(S,st,t0,sd);if(S.feel=='death')return deathStep(S,st,t0,sd);const T=S.tr,bar=(st>>3)%32,e=st&7,sec=bar<4?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',fill=bar%8==7&&e>=4;
  /* drums */
  if(sec!='in'||bar>=2){const half=sec=='b'&&!S.solo;
   if(!fill){if(half?e==0:(e==0||e==3||e==4&&bar%2))kick(t0,.6,rockG);if(half?e==4:(e==2||e==6)){nzb(t0,.16,.26,'bandpass',1900,rockG,.8);nt(200,t0,.08,.1,'triangle',rockG)}}
@@ -102,12 +116,48 @@ function rockStep(st,t0,sd){const S=RKS[rkSong],T=S.tr+(S.lift&&((st>>3)%32)>=28
  if(e==0&&(bar==4||bar==12||bar==24||bar==20))nzb(t0,1.4,.22,'highpass',4500,rockG);
  /* guitars + bass */
  if(sec=='c'){const r=S.ch[bar%4]+T;if(e==0||e==3||e==6)pchord(r+12,t0,sd*(e==6?2:3),.05);nt(mF(r),t0,sd*.85,.15,'sawtooth',rockG,.005);
-  const m=S.lead[bar%4][e];if(m){let n=1;while(e+n<8&&!S.lead[bar%4][e+n])n++;rkLead(m+12+T,t0,sd*n*.95);if(S.twin)rkLead(EM_THIRD(m)+12+T,t0,sd*n*.95);if(S.lift&&bar>=28)rkLead(m+16+T,t0,sd*n*.95)}}
+  const m=S.lead[bar%4][e];if(m){let n=1;while(e+n<8&&!S.lead[bar%4][e+n])n++;rkLead(m+12+T,t0,sd*n*.95);/* the last chorus: a second guitar a third above, in key */if(S.lift&&bar>=28)rkLead(EM_THIRD(m)+12+T,t0,sd*n*.95)}}
  else if(sec=='b'&&S.solo){/* the solo over the bridge chords */const r=S.br[bar%4]+T;if(e==0||e==3||e==6)pchord(r+12,t0,sd*(e==6?2:3),.04);nt(mF(r),t0,sd*.85,.15,'sawtooth',rockG,.005);
-  const L=S.solo[bar%4],m=L[e];if(m){let n=1;while(e+n<8&&!L[e+n])n++;rkLead(m+T,t0,sd*n*.95);if(S.twin&&bar%4>=2)rkLead(EM_THIRD(m)+T,t0,sd*n*.95)}}
+  const L=S.solo[bar%4],m=L[e];if(m){let n=1;while(e+n<8&&!L[e+n])n++;rkLead(m+T,t0,sd*n*.95)}}
  else if(sec=='b'){const r=S.br[bar%4]+T;if(e==0)pchord(r+12,t0,sd*7,.045);if(e%2==0)nt(mF(r),t0,sd*1.7,.14,'sawtooth',rockG,.005)}
  else{const R=S.riff[(bar>>1)&1],s=R[e]+T,acc=R[e]!=0||e==0;pchord(40+12+s,t0,acc?sd*.9:sd*.35,acc?.055:.035);if(sec=='v')nt(mF(40+s),t0,sd*.8,.15,'sawtooth',rockG,.005);
-  /* second half of the verse: a palm-muted gallop and a lick at the end of every other bar (the whole verse in a twin-lead song) */if(S.solo&&sec=='v'&&(bar>=8||S.twin)){if(!acc)pchord(40+12+T,t0+sd*.5,sd*.2,.03);if(bar%2&&e>=5){rkLead([76,74,71][e-5]+T,t0,sd*.9)}}}}
+  /* second half of the verse: a palm-muted gallop and a lick at the end of every other bar */if(S.solo&&sec=='v'&&bar>=8){if(!acc)pchord(40+12+T,t0+sd*.5,sd*.2,.03);if(bar%2&&e>=5){rkLead([76,74,71][e-5]+T,t0,sd*.9)}}}}
+function rkHold(L,e){let n=1;while(e+n<8&&!L[e+n])n++;return n}
+/* SAUNA THUNDER: punk rock. Every eighth a downstroke, kick on 1 and 3, snare on 2 and 4, open hats all the way */
+function punkStep(S,st,t0,sd){const bar=(st>>3)%32,e=st&7,sec=bar<2?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',ch=sec=='c'?S.cch:S.vch,r=ch[bar%4],fill=bar%4==3&&e>=6;
+ if(sec=='b'){/* stop-time: everyone hits together on the one and the "and" of two */if(e==0||e==3){kick(t0,.7,rockG);pchord(r+12,t0,sd*.5,.06);nt(mF(r),t0,sd*.6,.17,'sawtooth',rockG,.005);nzb(t0,.12,.2,'bandpass',1900,rockG,.8)}if(bar==23&&e>=4)nzb(t0,.09,.12+e*.02,'bandpass',1700,rockG,.8);return}
+ if(sec!='in'||bar==1){if(!fill){if(e%4==0)kick(t0,.62,rockG);if(e%4==2){nzb(t0,.14,.25,'bandpass',2100,rockG,.8);nt(220,t0,.06,.09,'triangle',rockG)}}else nzb(t0,.08,.15,'bandpass',2000,rockG,.8);
+  nzb(t0,.06,sec=='c'?.09:.06,'highpass',sec=='c'?5000:7000,rockG)}
+ if(e==0&&(bar==2||bar==12||bar==24))nzb(t0,1.2,.24,'highpass',4200,rockG);
+ /* guitars: palm-muted first half of each verse, wide open in the chorus */const mute=sec=='v'&&bar<8;pchord(r+12,t0,sd*(mute?.3:.85),mute?.04:.05);if(sec!='in')nt(mF(r),t0,sd*.8,.15,'sawtooth',rockG,.005);
+ const M=sec=='c'?S.cmel:sec=='v'?S.vmel:null;if(M){const L=M[bar%4],m=L[e];if(m)rkLead(m+(sec=='c'?12:0),t0,sd*rkHold(L,e)*.9)}}
+/* RÖÖPERI: the gallop. Each beat is an eighth and two sixteenths on guitars, bass and (in the chorus) the kick */
+function gallop(t0,sd,e,f){if(e%2==0)f(t0,sd*.85);else{f(t0,sd*.42);f(t0+sd*.5,sd*.42)}}
+function gallopStep(S,st,t0,sd){const bar=(st>>3)%32,e=st&7,sec=bar<4?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',fill=bar%8==7&&e>=4;
+ const r=(sec=='c'?S.cch:sec=='b'?S.br:S.vch)[bar%4];
+ if(sec!='in'||bar>=2){if(!fill){if(sec=='c')gallop(t0,sd,e,t=>kick(t,.5,rockG));else if(e%2==0)kick(t0,.55,rockG);if(e==2||e==6){nzb(t0,.15,.26,'bandpass',1800,rockG,.8);nt(190,t0,.08,.1,'triangle',rockG)}}
+   else{const f=[240,200,170,140][e-4];nt(f,t0,.14,.17,'sine',rockG);nt(f*.97,t0+sd*.5,.12,.13,'sine',rockG)}
+  nzb(t0,.03,.06,'highpass',sec=='c'?5500:8000,rockG)}
+ if(e==0&&(bar==4||bar==12||bar==20||bar==24))nzb(t0,1.5,.24,'highpass',4200,rockG);
+ /* guitars and bass gallop on the chord root */gallop(t0,sd,e,(t,d)=>{pchord(r+12,t,d,.045);if(sec!='in'||bar>=2)nt(mF(r),t,d*.95,.15,'sawtooth',rockG,.004)});
+ /* twin leads: the intro tune over the intro and the second half of each verse, the hook in the chorus, a solo over the bridge */
+ const L=sec=='c'?S.cl[bar%4]:sec=='b'?S.solo[bar%4]:(sec=='in'||bar>=8)?S.il[bar%4]:null;if(L){const m=L[e];if(m){const d=sd*rkHold(L,e)*.95;rkLead(m,t0,d);if(sec!='b'||bar>=22)rkLead(EM_THIRD(m),t0,d)}}}
+/* JÄRVILAPSET: a bright, glassy keyboard (two detuned squares) against the guitars */
+function rkKeys(m,t0,dur,v){for(const d of[-7,7])nt(mF(m),t0,dur,v||.022,'square',rockG,.004,d)}
+function deathStep(S,st,t0,sd){const bar=(st>>3)%32,e=st&7,sec=bar<4?'in':bar<12?'v':bar<20?'c':bar<24?'b':'c',h=sd*.5,fill=bar%8==7&&e>=6;
+ const r=(sec=='c'?S.cch:S.vch)[bar%4],A=S.arp[r],full=sec!='in'||bar>=2;
+ /* drums: double kick on every sixteenth, snare on 2 and 4 (every eighth in the chorus: a blast) */
+ if(full){if(!fill){kick(t0,.4,rockG);kick(t0+h,.36,rockG);if(sec=='c'||e==2||e==6){nzb(t0,.11,sec=='c'?.2:.26,'bandpass',2000,rockG,.8);nt(210,t0,.06,.08,'triangle',rockG)}}
+  else{nzb(t0,.07,.18,'bandpass',1600+e*200,rockG,.8);nzb(t0+h,.07,.18,'bandpass',1800+e*200,rockG,.8)}
+  nzb(t0,.03,.05,'highpass',sec=='c'?5200:8500,rockG)}
+ if(e==0&&(bar==2||bar==4||bar==12||bar==20||bar==24))nzb(t0,1.4,.24,'highpass',4200,rockG);
+ /* guitars tremolo-pick the chord in sixteenths, the bass follows */if(full){for(const tt of[t0,t0+h]){pchord(r+12,tt,h*.8,.04);nt(mF(r),tt,h*.9,.13,'sawtooth',rockG,.003)}}
+ /* keyboard: sixteenth arpeggios up and down the chord in the intro and verses */
+ if(sec=='in'||sec=='v'){const P=[0,1,2,3,2,1];for(let k=0;k<2;k++){const i=e*2+k;rkKeys(A[P[i%6]]+12,t0+k*h,h*.9,.02)}}
+ /* chorus: guitars in thirds on the hook, the keyboard holds the chord */
+ if(sec=='c'){const L=S.cl[bar%4],m=L[e];if(m){const d=sd*rkHold(L,e)*.95;rkLead(m,t0,d);rkLead(HM_THIRD(m),t0,d)}if(e==0)for(const n of A)rkKeys(n+12,t0,sd*7.5,.01)}
+ /* the duel over the bridge: two bars of guitar, two bars of keyboard, both running down and up the scale in sixteenths */
+ if(sec=='b'){const g=bar<22,top=HM_SC.indexOf(83)+(bar%2?2:0);for(let k=0;k<2;k++){const i=e*2+k,step=i<8?top-i:top-8+(i-8),m=HM_SC[Math.max(0,step)];if(g)rkLead(m,t0+k*h,h*.9);else rkKeys(m+12,t0+k*h,h*.9,.024)}}}
 /* rap channel: "SISU FLOW", 92 BPM boom-bap. Dusty electric-piano loop Am7-Am7-Fmaj7-E7, swung 16ths,
    vinyl crackle and a rapper in made-up syllables: lines end on a rhyme vowel, hook shouts SI-SU RAL-LY.
    32 bars: intro 4 - verse 12 - hook 4 - verse 8 - hook 4 */
