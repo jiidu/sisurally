@@ -1,8 +1,13 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.2.9';
+const VERSION='0.3.0';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.3.0',d:['World leaderboard: pick a name and your best stage times go online. Find it on the records board.',
+  'Timo Mäkinen’s records were timed again in the fastest cars. Beating them now takes a top car, a perfect setup and a lot of practice.',
+  'No dice in the driving: rocks and fallen trees always lie in the same places, and the same driving always gives the same time.',
+  'Three save slots on the title screen.',
+  'Pena knows some real Finnish sayings now.']},
  {v:'0.2.9',d:['The weather builds up over the career: the first stages run at a clear sunrise, blizzards, downpours and night stages come later.',
   'Thunderstorms and thundersnow, now and then, with lightning and rolling thunder.',
   'The garage window shows the day\u2019s weather, and the test area behind the door has the same weather.',
@@ -76,24 +81,24 @@ function spline(P,wig){const D=[],SG=[];for(let i=0;i<P.length-1;i++){const p0=P
  return t=>{const L=clamp(t,0,1)*Lt;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<L)lo=m;else hi=m}const f=(L-C[lo])/((C[hi]-C[lo])||1),x=D[lo][0]+(D[hi][0]-D[lo][0])*f,z=D[lo][1]+(D[hi][1]-D[lo][1])*f;
   if(!wig)return[x,z];const dx=D[hi][0]-D[lo][0],dz=D[hi][1]-D[lo][1],l=Math.hypot(dx,dz)||1,w=wig*(Wt[lo]+(Wt[hi]-Wt[lo])*f)*Math.sin(L*.09)*Math.min(1,L/30,(Lt-L)/30);return[x-dz/l*w,z+dx/l*w]}}
 TRACKS.push(
- stage({n:'MUSTALAMPI',wx:'blizzard',surf:'snow',bump:.5,ch:'A WINDING FOREST ROAD THAT NEVER GOES STRAIGHT FOR LONG.',w:'SUNRISE, -21°C',seed:31,light:L_SUNRISE,rec:42.8,
+ stage({n:'MUSTALAMPI',wx:'blizzard',surf:'snow',bump:.5,ch:'A WINDING FOREST ROAD THAT NEVER GOES STRAIGHT FOR LONG.',w:'SUNRISE, -21°C',seed:31,light:L_SUNRISE,rec:36.0,
   path:spline([[28,205],[62,178],[48,140],[86,112],[128,138],[160,182],[204,168],[196,120],[152,90],[168,48],[214,30]],2.5),h:(x,z)=>2.4*Math.sin(x*.07+1)+2*Math.cos(z*.06)+.8*Math.sin((x+z)*.11)}),
- stage({n:'SARRIOJÄRVI',wx:'clear',surf:'ice',bump:.15,jumps:0,fishers:8,fishR:[.3,.74],ch:'ALL THE WAY ROUND THE LAKE SHORE ON SHEET ICE.',w:'FIRST LIGHT, -26°C',seed:51,light:L_DAWN,rec:41.5,lake:[98,92],shore:[226,228,238],road:[124,152,188],road2:[134,162,198],trees:.3,
+ stage({n:'SARRIOJÄRVI',wx:'clear',surf:'ice',bump:.15,jumps:0,fishers:8,fishR:[.3,.74],ch:'ALL THE WAY ROUND THE LAKE SHORE ON SHEET ICE.',w:'FIRST LIGHT, -26°C',seed:51,light:L_DAWN,rec:35.1,lake:[98,92],shore:[226,228,238],road:[124,152,188],road2:[134,162,198],trees:.3,
   path:t=>{const a=Math.PI*.6+t*Math.PI*1.75,r=80+7*Math.sin(5*a)+3*Math.sin(11*a);return[C0+Math.cos(a)*r,C0+Math.sin(a)*r*.94]},h:(x,z)=>{const d=Math.hypot((x-C0)/98,(z-C0)/92);return d<1?0:Math.min(10,(d-1)*40)}}),
- stage({n:'OUNINPOHJA',wx:'storm',surf:'gravel',bump:.7,jumps:4,asph:[[.6,.74]],ads:4,tunnel:1,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:62.4,
+ stage({n:'OUNINPOHJA',wx:'storm',surf:'gravel',bump:.7,jumps:4,asph:[[.6,.74]],ads:4,tunnel:1,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:49.0,
   path:spline([[24,58],[108,50],[132,72],[214,64],[212,112],[132,118],[106,140],[28,134],[26,188],[118,204],[214,192]],3),h:(x,z)=>1.6*Math.sin(x*.045)+1.2*Math.cos(z*.05)+.3*Math.pow(Math.max(0,Math.sin((x+z)*.25)),6)}),
- stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,tunnel:1,lake:[56,48],iceCol:[[200,216,234],[178,200,226]],fishers:7,fishR:[.25,.85],ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:29.9,
+ stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,tunnel:1,lake:[56,48],iceCol:[[200,216,234],[178,200,226]],fishers:7,fishR:[.25,.85],ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:25.6,
   path:spline([[28,46],[92,30],[164,58],[206,118],[176,182],[104,204],[54,168],[72,118]],2),h:(x,z)=>{const b=3*Math.sin(x*.045+1)+2.5*Math.cos(z*.04)+.8*Math.cos(x*.15+z*.12),d=Math.hypot((x-C0)/56,(z-C0)/48);if(d>=1.35)return b;if(d<1)return -1.4;const w=(d-1)/.35;return -1.4+(b+1.4)*w*w*(3-2*w)}}),
- stage({n:'HIMOS',wx:'snow',surf:'snow',bump:.55,jumps:2,ads:4,tunnel:1,ch:'SWITCHBACKS ACROSS THE SKI HILL. HAIRPIN AFTER HAIRPIN.',w:'CLEAR MORNING, -17°C',seed:101,light:L_CLEAR,rec:73.0,
+ stage({n:'HIMOS',wx:'snow',surf:'snow',bump:.55,jumps:2,ads:4,tunnel:1,ch:'SWITCHBACKS ACROSS THE SKI HILL. HAIRPIN AFTER HAIRPIN.',w:'CLEAR MORNING, -17°C',seed:101,light:L_CLEAR,rec:62.2,
   path:spline([[30,36],[208,48],[206,76],[40,84],[44,110],[208,120],[206,146],[40,154],[44,182],[212,198]],1.5),h:(x,z)=>4.5*Math.sin(z*.03)+2*Math.cos(x*.04+1)+.8*Math.sin((x+z)*.09)}),
- stage({n:'MÖKKIPERÄ',wx:'clear',surf:'gravel',jumps:2,bump:.45,asph:[[.3,.56]],ads:6,mill:1,ch:'VILLAGE ROADS, SQUARE JUNCTIONS AND FAST GRAVEL BETWEEN. TARMAC THROUGH THE VILLAGE, PAST THE OLD WINDMILL.',w:'SUMMER MORNING, +16°C',seed:61,light:L_SUMMER,rec:35.8,
+ stage({n:'MÖKKIPERÄ',wx:'clear',surf:'gravel',jumps:2,bump:.45,asph:[[.3,.56]],ads:6,mill:1,ch:'VILLAGE ROADS, SQUARE JUNCTIONS AND FAST GRAVEL BETWEEN. TARMAC THROUGH THE VILLAGE, PAST THE OLD WINDMILL.',w:'SUMMER MORNING, +16°C',seed:61,light:L_SUMMER,rec:30.5,
   path:spline([[26,28],[112,30],[116,92],[202,98],[206,170],[120,176],[116,214]],2),h:(x,z)=>2.2*Math.sin(x*.06+2)+2*Math.cos(z*.05)+.9*Math.sin((x-z)*.08)}),
- stage({n:'MONACO',wx:'clear',surf:'tarmac',bump:.1,jumps:0,ads:10,lighthouse:1,tunnel:1,ch:'SUMMER ON THE FRENCH RIVIERA. CITY STREETS ROUND THE HARBOUR, BARRIERS AND A HAIRPIN.',w:'SUNNY RIVIERA SUMMER, +27°C',seed:121,light:L_RIVIERA,rec:41.7,lake:[58,48],
+ stage({n:'MONACO',wx:'clear',surf:'tarmac',bump:.1,jumps:0,ads:10,lighthouse:1,tunnel:1,ch:'SUMMER ON THE FRENCH RIVIERA. CITY STREETS ROUND THE HARBOUR, BARRIERS AND A HAIRPIN.',w:'SUNNY RIVIERA SUMMER, +27°C',seed:121,light:L_RIVIERA,rec:38.2,lake:[58,48],
   path:spline([[34,206],[62,182],[118,176],[168,178],[196,158],[206,120],[208,74],[204,40],[184,24],[168,34],[172,58],[146,64],[112,50],[78,56],[52,76],[40,104],[34,140],[30,176],[44,214]]),
   h:(x,z)=>{const d=Math.hypot((x-C0)/58,(z-C0)/48);return d<1?-.4:Math.min(6,(d-1)*6)*(.7+.3*Math.sin(x*.03))}}),
- stage({n:'KAAMOS',wx:'clear',surf:'packed',bump:.4,ch:'POLAR NIGHT IN THE FOREST. YOU SEE ONLY AS FAR AS YOUR LIGHTS REACH.',w:'MIDNIGHT, -28°C',seed:141,light:L_NIGHT,rec:44.3,trees:.3,
+ stage({n:'KAAMOS',wx:'clear',surf:'packed',bump:.4,ch:'POLAR NIGHT IN THE FOREST. YOU SEE ONLY AS FAR AS YOUR LIGHTS REACH.',w:'MIDNIGHT, -28°C',seed:141,light:L_NIGHT,rec:37.8,trees:.3,
   path:spline([[30,30],[90,40],[120,80],[90,120],[50,150],[80,196],[140,200],[170,160],[150,110],[190,80],[214,120],[210,200]],2.2),h:(x,z)=>2.6*Math.sin(x*.05+2)+2.2*Math.cos(z*.045)+.7*Math.sin((x+z)*.1)}),
- stage(Object.assign({},AIRFIELD_C,{n:'VESIVEHMAA',wx:'clear',surf:'tarmac',bump:.05,flat:1,ads:10,ch:'AN OLD AIR FORCE FIELD. DEAD FLAT TARMAC: A LONG RUNWAY, THEN TIGHT TAXIWAY CORNERS.',w:'SUMMER EVENING, +19°C',seed:161,light:L_SUMMER,rec:43.6,
+ stage(Object.assign({},AIRFIELD_C,{n:'VESIVEHMAA',wx:'clear',surf:'tarmac',bump:.05,flat:1,ads:10,ch:'AN OLD AIR FORCE FIELD. DEAD FLAT TARMAC: A LONG RUNWAY, THEN TIGHT TAXIWAY CORNERS.',w:'SUMMER EVENING, +19°C',seed:161,light:L_SUMMER,rec:38.6,
   path:spline([[30,200],[30,60],[50,36],[90,40],[100,70],[80,100],[96,128],[140,130],[200,128],[214,110],[204,90],[150,84],[140,60],[160,36],[214,40]]),h:()=>0})));
 for(const tr of TRACKS){const f=tr.path;tr.path=t=>f(t*.8)}
 /* the figure-8 test area right outside the garage: a lopsided, slightly wobbly eight rather than a perfect one. Kept at index -1 so no stage list, trophy or record loop ever sees it. */

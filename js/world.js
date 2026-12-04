@@ -93,12 +93,12 @@ function build(ti){TI=ti;T=TRACKS[ti];const R=rng(T.seed);OPEN=T.open?1:0;SIDX=O
      const w=.9+RP()*.35,dp=.9+RP()*.35,hg=2.2+RP()*3;clearT(x,z,1);addP({x,z,k:26,rot:Math.atan2(TZ[kk],TX[kk]),s:1,r:Math.min(w,dp)*1.1,w,dp,hg,col:BC[(RP()*BC.length)|0],rc:RP()<.55?[178,94,66]:[132,128,124],seed:(RP()*1000)|0})}
     for(let k=SIDX;k<FIDX;k+=26){const kk=pi(k),side=(k/26|0)%2?1:-1,x=PX[kk]-TZ[kk]*side*3.8,z=PZ[kk]+TX[kk]*side*3.8;if(far(x,z,3.5)&&!TUN[kk])addP({x,z,k:27,s:1,r:.2})}}
    placeExtras(addP,clearT,far);
-   HAZ=[];const nh=T.city||T.flat?0:Math.random()<.35?0:Math.random()<.75?1:2;
-   for(let n=0;n<200&&HAZ.length<nh;n++){const k=SIDX+70+((Math.random()*(FIDX-SIDX-120))|0);let ok=true;for(let j=-18;j<=4;j++)if(CURV[pi(k+j)]>1/40){ok=false;break}
+   HAZ=[];const HR=rng(T.seed*31+17),nh=T.city||T.flat?0:HR()<.35?0:HR()<.75?1:2;
+   for(let n=0;n<200&&HAZ.length<nh;n++){const k=SIDX+70+((HR()*(FIDX-SIDX-120))|0);let ok=true;for(let j=-18;j<=4;j++)if(CURV[pi(k+j)]>1/40){ok=false;break}
     if(!ok||TUN[pi(k-12)]||TUN[k]||TUN[pi(k+12)]||HAZ.some(h=>Math.abs(h.k-k)<60)||NOTES.some(nn=>nn.type=='jump'&&Math.abs(nn.s-k)<20))continue;
-    const side=Math.random()<.5?-1:1,nx=-TZ[k]*side,nz=TX[k]*side;if(T.lake&&lakeD(PX[k],PZ[k])<1.12)continue;
-    if(Math.random()<.5){const L=1.1,x=PX[k]+nx*L,z=PZ[k]+nz*L;addP({x,z,k:1,s:1,r:.5});HAZ.push({k,side,t:'rock'})}
-    else{const L=2.2,x=PX[k]+nx*L,z=PZ[k]+nz*L,rot=Math.atan2(TZ[k],TX[k])-side*(1.15+Math.random()*.25),co=Math.cos(rot),si=Math.sin(rot);
+    const side=HR()<.5?-1:1,nx=-TZ[k]*side,nz=TX[k]*side;if(T.lake&&lakeD(PX[k],PZ[k])<1.12)continue;
+    if(HR()<.5){const L=1.1,x=PX[k]+nx*L,z=PZ[k]+nz*L;addP({x,z,k:1,s:1,r:.5});HAZ.push({k,side,t:'rock'})}
+    else{const L=2.2,x=PX[k]+nx*L,z=PZ[k]+nz*L,rot=Math.atan2(TZ[k],TX[k])-side*(1.15+HR()*.25),co=Math.cos(rot),si=Math.sin(rot);
      addP({x,z,k:8,rot,s:.95,r:.4,snow:!T.summer});for(const e of[-1.2,-.6,0,.6,1.2])addP({x:x+co*e,z:z+si*e,k:9,s:1,r:.38});HAZ.push({k,side,t:'log'})}}}}
  MMAP={pts:[],x0:1e9,x1:-1e9,z0:1e9,z1:-1e9};for(let k=0;k<PN;k+=6){MMAP.pts.push([PX[k],PZ[k]]);MMAP.x0=Math.min(MMAP.x0,PX[k]);MMAP.x1=Math.max(MMAP.x1,PX[k]);MMAP.z0=Math.min(MMAP.z0,PZ[k]);MMAP.z1=Math.max(MMAP.z1,PZ[k])}
  poles=[];if(!T.city)for(let k=4;k<PN;k+=9)if(!TUN[k])for(const sd of[-1,1]){const x=PX[k]-TZ[k]*sd*2.9,z=PZ[k]+TX[k]*sd*2.9;poles.push({x,z,y:hAt(x,z)})}

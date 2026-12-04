@@ -1,8 +1,18 @@
 {
   "name": "sisurally",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-04",
   "previews": {},
   "assets": {
-    "directory": "./"
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
   }
+  // World leaderboard database. Create it once and paste its id here:
+  //   npx wrangler d1 create sisurally-lb
+  //   npx wrangler d1 execute sisurally-lb --remote --file=worker/schema.sql
+  // Until then the game runs normally and the leaderboard says it is offline.
+  // ,"d1_databases": [
+  //   { "binding": "DB", "database_name": "sisurally-lb", "database_id": "PASTE-THE-ID-HERE" }
+  // ]
 }
