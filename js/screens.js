@@ -184,15 +184,15 @@ function drawGarage(lookOv){garLk=lookOv||null;const look=Object.assign({},lookO
  g.strokeStyle='rgba(20,22,26,.55)';g.lineWidth=.5;for(let x=-240;x<=560;x+=46){g.beginPath();g.moveTo(200+(x-200)*.35,127);g.lineTo(x,200);g.stroke()}
  g.beginPath();g.moveTo(0,158);g.lineTo(LW,158);g.stroke();
  for(const [x,y,rx,ry] of OIL){g.fillStyle='rgba(8,8,10,.45)';g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()}
- g.fillStyle='#1c1e22';g.fillRect(150,184,22,6);g.fillStyle='#2e3036';for(let i=0;i<5;i++)g.fillRect(151+i*4.3,185,2,4);
+ /* floor drain: a square cast-iron grate seen at an angle, with a damp patch round it */{const cx=161,cy=187;g.fillStyle='rgba(14,20,30,.22)';g.beginPath();g.ellipse(cx,cy+.5,21,6,0,0,TAU);g.fill();g.fillStyle='rgba(14,20,30,.18)';g.beginPath();g.ellipse(cx+3,cy+1,13,3.6,0,0,TAU);g.fill();const q=(x0,x1,y0,y1,k)=>{g.beginPath();g.moveTo(cx+x0-k,y0);g.lineTo(cx+x1+k,y0);g.lineTo(cx+x1+k+2,y1);g.lineTo(cx+x0-k-2,y1);g.closePath();g.fill()};g.fillStyle='#7c8089';q(-11,11,cy-4,cy+4,0);g.fillStyle='#55595f';q(-11,11,cy+2.6,cy+4,0);g.fillStyle='#121418';q(-9,9,cy-2.6,cy+2.4,0);g.fillStyle='#5c6068';for(let i=-7;i<=7;i+=2.8){g.beginPath();g.moveTo(cx+i-.45,cy-2.6);g.lineTo(cx+i+.45,cy-2.6);g.lineTo(cx+i*1.1+.5,cy+2.4);g.lineTo(cx+i*1.1-.5,cy+2.4);g.closePath();g.fill()}g.fillStyle='rgba(150,156,166,.55)';g.fillRect(cx-9,cy-2.6,18,.5);g.fillStyle='#a4a9b2';g.fillRect(cx-11,cy-4,22,.6);g.fillStyle='rgba(190,205,225,.35)';g.fillRect(cx+4,cy+5,5,.7);g.fillRect(cx-14,cy+3.5,4,.6)}
  const wx=254,wy=22,ww=56,wh=42;g.fillStyle='#46372a';g.fillRect(wx-3,wy-3,ww+6,wh+6);
  g.save();g.beginPath();g.rect(wx,wy,ww,wh);g.clip();
  /* the day's weather outside: same as on the test area behind the door */
- {const dw=dayWx().wx,eve=dayWx().sky=='sunset',SK={clear:eve?['#3c3c78','#a06890','#e8806a','#ffb070']:['#6a86c0','#b49cc0','#f0b090','#ffd8a0'],snow:['#8a94a8','#a2aabb','#b8bfcc','#c8ced8'],blizzard:['#a8afbc','#b8bec8','#c6cbd3','#d2d6dc'],fog:['#c4c7cd','#cacdd2','#d0d2d6','#d6d8dc'],thundersnow:['#262a3a','#323648','#404456','#4e5264']}[dw]||['#6a86c0','#b49cc0','#f0b090','#ffd8a0'];
+ {const dw=dayWx().wx,eve=dayWx().sky=='sunset',SK=wxSky(dw,eve);
   SK.forEach((cl,i)=>{g.fillStyle=cl;g.fillRect(wx,wy+i*11,ww,11)});
   let lf=0;if(dw=='thundersnow'){lf=ltnTick();if(lf>.02){g.fillStyle='rgba(220,228,255,'+(lf*.7).toFixed(2)+')';g.fillRect(wx,wy,ww,wh);if(lf>.55)drawBolt(wx+8+LTN.x*(ww-16),wy,wy+20+LTN.d*8,.7,Math.min(1,lf))}}
   if(dw=='clear'){const sx=eve?wx+40:wx+18,sy=eve?wy+36:wy+34;g.fillStyle=eve?'rgba(255,150,90,.45)':'rgba(255,220,160,.4)';g.beginPath();g.arc(sx,sy,9,0,TAU);g.fill();g.fillStyle=eve?'#ffd0a0':'#fff3d8';g.beginPath();g.arc(sx,sy,4.5,0,TAU);g.fill()}
-  g.fillStyle={clear:'#3e4c72',snow:'#5a667e',blizzard:'#8a93a4',fog:'#a8aeba',thundersnow:lf>.3?'#5a6278':'#1c2130'}[dw]||'#3e4c72';for(let i=0;i<7;i++){const tx=wx+4+i*9,th=14+(i*7)%9;tri(tx,wy+wh-th,tx-4,wy+wh,tx+4,wy+wh)}
+  g.fillStyle=wxTree(dw,lf);for(let i=0;i<7;i++){const tx=wx+4+i*9,th=14+(i*7)%9;tri(tx,wy+wh-th,tx-4,wy+wh,tx+4,wy+wh)}
   g.fillStyle=dw=='thundersnow'?'#8c92a6':'#f4e2da';g.fillRect(wx,wy+wh-4,ww,4);
   if(dw=='fog'){g.fillStyle='rgba(214,216,222,.55)';g.fillRect(wx,wy,ww,wh)}
   const nF=dw=='clear'?12:dw=='fog'?0:40;for(let i=0;i<nF;i++){const f=FLAKES[i];g.fillStyle='rgba(220,230,245,.85)';
@@ -272,6 +272,9 @@ function drawPeek(wx,wy,ww,wh){/* nobody at the window while the car drives in; 
  g.restore();
  /* breath fog on the glass */if(who!='owl'&&e>.8){g.fillStyle='rgba(235,240,248,'+(.25*Math.max(0,Math.sin(p*.05))).toFixed(3)+')';g.beginPath();g.ellipse(cx+look,by-e*20+12,5,3,0,0,TAU);g.fill()}}
 function floorAt(cx,cy,sc,x,y){const a=(x-cx)/sc,b=-(y-cy)/sc,dir=[MF[0]+MR[0]*a+MU[0]*b,MF[1]+MR[1]*a+MU[1]*b,MF[2]+MR[2]*a+MU[2]*b],t=-ME[1]/dir[1];return[ME[0]+dir[0]*t,ME[2]+dir[2]*t]}
+/* the day's sky outside, shared by the window and the open door */
+function wxSky(dw,eve){return {clear:eve?['#3c3c78','#a06890','#e8806a','#ffb070']:['#6a86c0','#b49cc0','#f0b090','#ffd8a0'],snow:['#8a94a8','#a2aabb','#b8bfcc','#c8ced8'],blizzard:['#a8afbc','#b8bec8','#c6cbd3','#d2d6dc'],fog:['#c4c7cd','#cacdd2','#d0d2d6','#d6d8dc'],thundersnow:['#262a3a','#323648','#404456','#4e5264']}[dw]||['#6a86c0','#b49cc0','#f0b090','#ffd8a0']}
+function wxTree(dw,lf){return {clear:'#3e4c72',snow:'#5a667e',blizzard:'#8a93a4',fog:'#a8aeba',thundersnow:lf>.3?'#5a6278':'#1c2130'}[dw]||'#3e4c72'}
 function doorOpen(){const p=driveIn;if(p>=1)return 0;return p<.18?p/.18:p<.82?1:Math.max(0,1-(p-.82)/.14)}
 let trackSeed=1;
 function drawSnowTracks(pj,sx,sz,ox,oz,wa,wb){wa=wa||.64;wb=wb||.415;const L=Math.hypot(sx,sz)||1,dx=-sx/L,dz=-sz/L,nx=-dz,nz=dx,R=rng(trackSeed),done=(scr=='depart'?1:1-Math.hypot(ox,oz)/L)+(wa-.2)/L;/* driving out leaves the tracks on the floor */
@@ -280,9 +283,9 @@ function drawSnowTracks(pj,sx,sz,ox,oz,wa,wb){wa=wa||.64;wb=wb||.415;const L=Mat
   g.beginPath();c.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()}
 }
 const DOG_X=268,DOG_Y=146;
-function drawDog(){const x=DOG_X,y=DOG_Y,b=1+.05*Math.sin(fr*.045);g.fillStyle='#4a5a7a';g.beginPath();g.ellipse(x,y+3,22,6,0,0,TAU);g.fill();g.fillStyle='#5a6a8a';g.beginPath();g.ellipse(x,y+2,20,4.5,0,0,TAU);g.fill();
+function drawDog(){const x=DOG_X,y=DOG_Y,b=1+.05*Math.sin(fr*.045);g.fillStyle='#4a5a7a';g.beginPath();g.ellipse(x,y+3,22,6,0,0,TAU);g.fill();g.fillStyle='#5a6a8a';g.beginPath();g.ellipse(x,y+2,20,4.5,0,0,TAU);g.fill();g.fillStyle='rgba(16,20,34,.38)';g.beginPath();g.ellipse(x+3,y+3.2,17,3.6,0,0,TAU);g.fill();g.beginPath();g.ellipse(x+17.5,y+3.4,4.2,1.6,0,0,TAU);g.fill();
  g.fillStyle='#c86a24';g.beginPath();g.ellipse(x+2,y-3*b,13,6*b,0,0,TAU);g.fill();g.fillStyle='#e08a3c';g.beginPath();g.ellipse(x+3,y-4*b,11,4.6*b,0,0,TAU);g.fill();
- g.strokeStyle='#c86a24';g.lineWidth=3;g.beginPath();g.arc(x+4,y-1,11,.15,1.3);g.stroke();g.fillStyle='#f6e2c8';g.beginPath();g.ellipse(x-7,y+.5,4,2.4,0,0,TAU);g.fill();
+ /* curly tail coiled up beside him */g.strokeStyle='#c86a24';g.lineWidth=3;g.beginPath();g.moveTo(x+13,y-3*b);g.arc(x+17.5,y-.2,3.2,Math.PI*1.1,Math.PI*1.1+Math.PI*1.85);g.stroke();g.strokeStyle='#f6c890';g.lineWidth=1.1;g.beginPath();g.arc(x+17.5,y-.2,3.2,Math.PI*.1,Math.PI*.85);g.stroke();g.fillStyle='#f6e2c8';g.beginPath();g.ellipse(x-7,y+.5,4,2.4,0,0,TAU);g.fill();
  g.fillStyle='#d47830';g.beginPath();g.ellipse(x-10,y-2,6,4.4,-.2,0,TAU);g.fill();g.fillStyle='#f0b070';g.beginPath();g.ellipse(x-15,y-.5,3.2,2.2,0,0,TAU);g.fill();g.fillStyle='#2a1a10';g.fillRect(x-18,y-1.2,1.4,1.2);
  g.fillStyle='#9a4a18';tri(x-11,y-6,x-6,y-6.5,x-7,y-1.5);g.strokeStyle='#2a1a10';g.lineWidth=.6;g.beginPath();g.moveTo(x-13,y-3);g.lineTo(x-11,y-2.6);g.stroke();
  for(let i=0;i<3;i++){const t=((fr*.006)+i/3)%1;g.globalAlpha=1-t;txt('z',x-14+t*8+i,y-8-t*16,'#e8eef8',4+t*3,'center',0);g.globalAlpha=1}}
@@ -293,8 +296,14 @@ function drawLeftWall(){
  {const o=doorOpen(),D=gc('gd');g.fillStyle=rgbs(...gc('gw').map(v=>v*.79));g.beginPath();g.moveTo(0,0);g.lineTo(30,6);g.lineTo(30,127);g.lineTo(0,142);g.closePath();g.fill();
   const X0=0,X1=28,top=t=>17+t*9,bot=t=>142-t*14;/* wide door: the car's whole width fits through */
   g.save();g.beginPath();g.moveTo(X0,top(0));g.lineTo(X1,top(1));g.lineTo(X1,bot(1));g.lineTo(X0,bot(0));g.closePath();g.clip();
-  const sg=g.createLinearGradient(0,20,0,140);sg.addColorStop(0,'#9cc0e8');sg.addColorStop(.55,'#f6d2b0');sg.addColorStop(.56,'#f2f0f6');sg.addColorStop(1,'#dcdce8');g.fillStyle=sg;g.fillRect(0,0,30,142);
-  g.fillStyle='#2e3a5a';for(let i=0;i<4;i++)tri(6+i*6,88-i*2,2+i*6,96,10+i*6,96);
+  {const DW=dayWx(),dw=DW.wx,eve=DW.sky=='sunset',SK=wxSky(dw,eve),lf=dw=='thundersnow'?LTN.f:0,sg=g.createLinearGradient(0,20,0,92);SK.forEach((cl,i)=>sg.addColorStop(i/3,cl));g.fillStyle=sg;g.fillRect(0,0,30,92);
+   g.fillStyle=dw=='thundersnow'?'#8c92a6':'#f2f0f6';g.fillRect(0,92,30,50);g.fillStyle='rgba(0,0,0,.06)';g.fillRect(0,110,30,32);
+   if(dw=='clear'){const sx=eve?22:9;g.fillStyle=eve?'rgba(255,150,90,.45)':'rgba(255,220,160,.4)';g.beginPath();g.arc(sx,84,6,0,TAU);g.fill();g.fillStyle=eve?'#ffd0a0':'#fff3d8';g.beginPath();g.arc(sx,84,3,0,TAU);g.fill()}
+   g.fillStyle=wxTree(dw,lf);for(let i=0;i<4;i++)tri(6+i*6,84-i*2,2+i*6,96,10+i*6,96);
+   if(lf>.02){g.fillStyle='rgba(220,228,255,'+(lf*.6).toFixed(2)+')';g.fillRect(0,0,30,142)}
+   if(dw=='fog'){g.fillStyle='rgba(214,216,222,.55)';g.fillRect(0,0,30,142)}
+   const nF=dw=='clear'?4:dw=='fog'?0:dw=='blizzard'?26:14;for(let i=0;i<nF;i++){const f=FLAKES[i+60];g.fillStyle='rgba(230,236,248,.85)';
+    if(dw=='blizzard'){const x=(f.x*30/LW+fr*(1.2+(i%3)*.4)+i*7)%30,y=(f.y*142/LH+fr*.25+i*9)%142;g.fillRect(30-x,y,1.8,.7)}else g.fillRect((f.x*30/LW+Math.sin(fr*.02+i)*1.5+30)%30,(f.y*142/LH+fr*.3+i*11)%142,.9,.9)}}
   const hh=1-o;for(let i=0;i<14;i++){const f0=i/14,f1=(i+1)/14;if(f0>=hh)break;const yA=t=>top(t)+(bot(t)-top(t))*f0,yB=t=>top(t)+(bot(t)-top(t))*Math.min(f1,hh);
    g.fillStyle=i%2?rgbs(D[0]-10,D[1]-10,D[2]-10):rgbs(...D);g.beginPath();g.moveTo(X0,yA(0));g.lineTo(X1,yA(1));g.lineTo(X1,yB(1));g.lineTo(X0,yB(0));g.closePath();g.fill()}
   g.restore();g.strokeStyle='#1e1812';g.lineWidth=1.4;g.beginPath();g.moveTo(X0,top(0));g.lineTo(X1,top(1));g.lineTo(X1,bot(1));g.lineTo(X0,bot(0));g.stroke();
@@ -310,7 +319,7 @@ function drawLeftWall(){
 const GSPOTS=[
  {id:'race',x:164,y:38,w:28,h:38,tip:'GO RACING - THE RACE CALENDAR',act:()=>go('events',evSel)},
  {id:'tune',x:56,y:82,w:54,h:46,tip:'TUNE THE CAR - TOOL CHEST',act:()=>{tuneTrack=0;go('tune')}},
- {id:'records',x:117,y:38,w:44,h:38,tip:'TIMO MÄKINEN - THE STAGE RECORDS',act:()=>go('records')},
+ {id:'records',x:117,y:38,w:44,h:38,tip:'WORLD LEADERBOARD',act:()=>go('records',evSel||0)},
  {id:'trophies',x:210,y:43,w:35,h:39,tip:'TROPHY CABINET',act:()=>go('trophies')},
  {id:'shelf',x:210,y:82,w:35,h:46,tip:'BOOKSHELF - PARTS, CARS, STATS, TIPS & STORY',act:()=>{shelfRet=false;go('shelf')}},
  {id:'paint',x:68,y:46,w:48,h:24,tip:'PAINT & BODY SHOP',act:()=>{draft=paintBase();go('paint')}},
@@ -392,18 +401,21 @@ function setAct(i){const o=setOpts()[i]||'';if(o.startsWith('SOUND')){muted=!mut
 function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls];let y=33;const kv=(k,v,x,col)=>{txt(k,x,y,PAL.lab,6);txt(v,x+138,y,col||PAL.txt,6.5,'right')};
  kv('CLASS',C.id+' - '+C.n,16,PAL.warm);kv('CASH',mk(save.money),164,PAL.warm);y+=10;
  kv('STAGES DRIVEN',''+(save.raceN||0),16);kv('CARS OWNED',''+Object.keys(save.owned).length,164);y+=10;
- kv('SPONSORS',''+(save.sponsors||[]).length,16);kv('TIMO MÄKINEN RECORDS',save.beat.filter(Boolean).length+' / '+TRACKS.length,164,PAL.grn);y+=15;
- txt('STAGE',16,y,PAL.lab,6);txt('RECORD',150,y,PAL.lab,6,'right');txt('YOUR BEST',204,y,PAL.lab,6,'right');txt('BEST FINISH',266,y-8,PAL.lab,5,'center');CLASSES.forEach((c,i)=>txt(c.id,227+i*26,y,PAL.lab,6,'center'));
+ kv('SPONSORS',''+(save.sponsors||[]).length,16);kv('WORLD LEADERBOARD',save.lbName||'NO NAME YET',164,PAL.grn);y+=15;
+ txt('STAGE',16,y,PAL.lab,6);txt('WORLD #1',150,y,PAL.lab,6,'right');txt('YOUR BEST',204,y,PAL.lab,6,'right');txt('BEST FINISH',266,y-8,PAL.lab,5,'center');CLASSES.forEach((c,i)=>txt(c.id,227+i*26,y,PAL.lab,6,'center'));
  y+=3;g.fillStyle=PAL.bd;g.fillRect(14,y,292,.6);y+=10;const UL=unlockedStages();
- TRACKS.forEach((tr,ti)=>{const un=UL.includes(ti),b=save.best[ti];txt(un?tr.n:'? ? ?',16,y,un?PAL.txt:'#4a5470',6.5);txt(fmt(tr.rec),150,y,PAL.dim,6.5,'right');txt(b?fmt(b):'-',204,y,save.beat[ti]?PAL.grn:PAL.txt,6.5,'right');
+ TRACKS.forEach((tr,ti)=>{const un=UL.includes(ti),b=save.best[ti];txt(un?tr.n:'? ? ?',16,y,un?PAL.txt:'#4a5470',6.5);if(un)lbLoad(ti);{const tp=lbTop1(ti);txt(tp?fmt(tp.t):'-',150,y,PAL.dim,6.5,'right')}txt(b?fmt(b):'-',204,y,PAL.txt,6.5,'right');
   CLASSES.forEach((c,ci)=>{const r=save.results[ti+'_'+ci];txt(r?(r==1?'1ST':r==2?'2ND':r==3?'3RD':r+'TH'):'-',227+ci*26,y,r==1?PAL.warm:r?PAL.txt:'#4a5470',6,'center')});y+=12});
- txt('GREEN = TIMO MÄKINEN\'S STAGE RECORD BEATEN',16,y+4,PAL.lab,5.5)}
+ txt('WORLD #1 = THE FASTEST TIME ON THE WORLD LEADERBOARD',16,y+4,PAL.lab,5.5)}
 function garageSpots(){hot(85,80,180,90,{drag:1,tip:'DRAG TO TURN THE CAR'});for(const sp of GSPOTS)hot(sp.x,sp.y,sp.w,sp.h,{click:()=>{if(driveIn<1)return;sfxOk();msgBox=sp.id=='coffee'?msgBox:null;sp.act()},tip:sp.tip,gid:sp.id});
  let h=hotAt(MX,MY);if(lastInput=='key'){const id=GORDER[gsel%GORDER.length];h=HOT.find(q=>q.gid==id)}
  if(!h||!h.tip)return;const pc=pulseCol();g.lineWidth=1;g.strokeStyle=pc;if(!h.drag)g.strokeRect(h.x+.5,h.y+.5,h.w-1,h.h-1);
  const tw=h.tip.length*4.3+10,tx=clamp((lastInput=='key'?h.x+h.w/2:MX)-tw/2,2,LW-tw-2),ty=clamp((lastInput=='key'?h.y:MY)-16,12,LH-14);
  g.fillStyle='rgba(6,8,14,.92)';g.fillRect(tx,ty,tw,11);g.strokeRect(tx+.5,ty+.5,tw-1,10);txt(h.tip,tx+tw/2,ty+8,'#fff0d0',7,'center',0)}
-function backBtn(){const x=LW-48,y=186,w=44,h=11,on=hot(x,y,w,h,{click:()=>SCREENS[scr].key('esc')});g.fillStyle=on?PAL.sel:'rgba(6,10,20,.9)';g.fillRect(x,y,w,h);g.strokeStyle=on?pulseCol():PAL.bd;g.lineWidth=.8;g.strokeRect(x+.5,y+.5,w-1,h-1);txt('< BACK',x+w/2,y+8,PAL.txt,7,'center',0)}
+/* close: a cross in the top right corner of the screen's panel (Esc does the same) */
+function backBtn(){const P=BIGP&&BIGP.f===fr?BIGP:{x:8,y:14,w:304},s=11,x=P.x+P.w-s-3,y=P.y+3,on=hot(x-2,y-2,s+4,s+4,{click:()=>SCREENS[scr].key('esc'),tip:'CLOSE'});
+ g.fillStyle=on?'#8a2a24':'#3a1c22';g.fillRect(x,y,s,s);g.strokeStyle=on?pulseCol():'#7a4a50';g.lineWidth=.8;g.strokeRect(x+.5,y+.5,s-1,s-1);
+ g.strokeStyle=on?'#fff':'#e8d0d0';g.lineWidth=1.4;g.beginPath();g.moveTo(x+3,y+3);g.lineTo(x+s-3,y+s-3);g.moveTo(x+s-3,y+3);g.lineTo(x+3,y+s-3);g.stroke()}
 function btn(label,x,y,w,cb,lit){const on=hot(x,y,w,11,{click:cb});g.fillStyle=on?PAL.sel:lit?'rgba(190,120,30,'+(.45+.2*Math.sin(fr*.12)).toFixed(2)+')':'rgba(6,10,20,.9)';g.fillRect(x,y,w,11);g.strokeStyle=on||lit?pulseCol():PAL.bd;g.lineWidth=.8;g.strokeRect(x+.5,y+.5,w-1,10);txt(label,x+w/2,y+8,PAL.txt,7,'center',0)}
 function keycap(x,y,lab,w){w=w||Math.max(12,lab.length*4.6+6);g.fillStyle='#d8d4c8';g.fillRect(x,y,w,11);g.fillStyle='#a8a498';g.fillRect(x,y+9,w,2);g.strokeStyle='#4a4840';g.lineWidth=.6;g.strokeRect(x+.3,y+.3,w-.6,10.4);txt(lab,x+w/2,y+7.6,'#222',6.5,'center',0);return w}
 function briefState(){const P=pending,tr=TRACKS[P.ti],own=curOwn(),su=getSetup(P.ti),rec=recTyre(tr),hasRec=own.tyres.includes(rec),part=PARTS.find(q=>q.tyre==rec),cost=part?partCost(part,curDef()):0;
@@ -544,9 +556,9 @@ function noteSign(R,p){const n=R.note;if(!n||R.phase!='go'||p.fin!=null||p.idx>n
  txt(dm<12?'NOW':Math.round(dm/10)*10+' M',x+w-3,y+44.5,dm<12?PAL.warm:PAL.dim,5.4,'right',0);
  if(R.noteT<50&&(R.noteT>>2)&1){g.fillStyle='#ff5030';g.beginPath();g.arc(x+w-5,y+5,1.6,0,TAU);g.fill()}}
 function cupIcon(x,y){g.fillStyle='#efe6d6';g.fillRect(x,y,5,5);g.fillStyle='#5a3218';g.fillRect(x+.8,y+.6,3.4,1.4);g.strokeStyle='#efe6d6';g.lineWidth=.8;g.strokeRect(x+5,y+1,1.6,2.4);g.fillStyle='rgba(255,255,255,.55)';const t=(fr*.05)%1;g.fillRect(x+1.5+Math.sin(fr*.1),y-1-t*3,.8,.8);g.fillRect(x+3+Math.sin(fr*.1+2),y-2-t*2,.8,.8)}
-function topBar(){g.fillStyle='rgba(4,6,12,.9)';g.fillRect(0,0,LW,10);const d=curDef();txt(mk(save.money),4,7.5,PAL.warm,7);if(save.coffee)cupIcon(46,3);if(scr!='garage')txt('CLASS '+CLASSES[save.cls].id+'  ·  '+d.n,LW/2,7.5,PAL.txt,7,'center');txt('SPONSORS: '+(save.sponsors||[]).length+(save.beat.some(Boolean)?'  RECORDS '+save.beat.filter(Boolean).length+'/'+TRACKS.length:''),LW-4,7.5,PAL.dim,7,'right')}
+function topBar(){g.fillStyle='rgba(4,6,12,.9)';g.fillRect(0,0,LW,10);const d=curDef();txt(mk(save.money),4,7.5,PAL.warm,7);if(save.coffee)cupIcon(46,3);if(scr!='garage')txt('CLASS '+CLASSES[save.cls].id+'  ·  '+d.n,LW/2,7.5,PAL.txt,7,'center');txt('SPONSORS: '+(save.sponsors||[]).length,LW-4,7.5,PAL.dim,7,'right')}
 function penaTip(){if(save.callQ&&save.callQ.length)return 'The phone is ringing. Better answer it.';if(!LAST&&save.raceN==0)return '';if(!save.coffee&&tipIdx%3==0)return 'No coffee yet. My eyes feel heavy.';
- return PENA_TIPS[tipIdx%PENA_TIPS.length]}
+ return ''}
 function penaBox(s){g.fillStyle='rgba(6,8,14,.9)';g.fillRect(6,172,308,25);g.strokeStyle='#4a3c2a';g.lineWidth=.8;g.strokeRect(6.5,172.5,307,24);para(s,12,181,296,'#d6dde9',8,7)}
 function dim(){g.fillStyle='rgba(2,4,8,.6)';g.fillRect(0,0,LW,LH)}
 
@@ -580,12 +592,12 @@ const SCREENS={
    else if(k=='esc'){writeSave();go('title')}}},
  events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  CLASS '+C.id+': '+C.n);
   TRACKS.forEach((tr,i)=>{const y=37+i*11.6;selRow(12,y-8.3,152,11,sel==i);hot(12,y-8.3,152,11,{i,act:1});g.fillStyle=tr.surf=='tarmac'?'#70747e':tr.surf=='gravel'?'#b08a5a':tr.surf=='ice'?'#7a9ac8':tr.surf=='packed'?'#c8d0dc':'#ffffff';g.fillRect(16,y-6,4,4);
-   txt(tr.n,24,y,sel==i?PAL.txt:PAL.dim,7);const res=save.results[i+'_'+save.cls];txt((res?['1ST','2ND','3RD','4TH'][res-1]:'')+(save.beat[i]?' REC':''),160,y,res==1||save.beat[i]?PAL.grn:PAL.dim,6,'right')});
-  {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=Math.max(114,37+TRACKS.length*11.6+4);txt('CLASS '+C.id+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO CLASS '+CLASSES[save.cls+1].id+' - '+CLASSES[save.cls+1].n+'.':'TOP CLASS. NOW GO FOR THE TIMO MÄKINEN RECORDS.',16,yy,148,PAL.dim,7.5,6)+4;
+   txt(tr.n,24,y,sel==i?PAL.txt:PAL.dim,7);const res=save.results[i+'_'+save.cls];txt(res?['1ST','2ND','3RD','4TH'][res-1]:'',160,y,res==1?PAL.grn:PAL.dim,6,'right')});
+  {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=Math.max(114,37+TRACKS.length*11.6+4);txt('CLASS '+C.id+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO CLASS '+CLASSES[save.cls+1].id+' - '+CLASSES[save.cls+1].n+'.':'TOP CLASS. WIN EVERY STAGE TO BECOME THE FLYING FINN.',16,yy,148,PAL.dim,7.5,6)+4;
    if(d.cls<save.cls)para('YOUR '+d.n+' IS ONLY A CLASS '+CLASSES[d.cls].id+' CAR. TOUGH FIGHT AHEAD.',16,yy,148,PAL.red,7.5,6)}
   evSel=sel;const tr=TRACKS[sel];panel(168,30,140,150,null);stageMap(sel,173,35,130,56);let y=100;
   txt(tr.n,174,y,PAL.txt,8);y+=9;txt(surfName(tr)+' · '+tr.bumpTxt,174,y,PAL.warm,6);y+=8;txt(stageKm(sel)+' KM · '+(tr.open?'POINT TO POINT':'CIRCUIT'),174,y,PAL.dim,6);y+=8;y+=para(tr.ch,174,y,130,PAL.dim,7,6)+1;
-  txt('RECORD '+fmt(tr.rec)+' TIMO MÄKINEN',174,145,save.beat[sel]?PAL.dim:PAL.warm,6);txt('YOUR BEST '+fmt(save.best[sel])+(save.beat[sel]?'  RECORD TAKEN!':''),174,152,save.beat[sel]?PAL.grn:PAL.dim,6);
+  lbLoad(sel);{const tp=lbTop1(sel),me=lbMine(sel);txt('WORLD #1 '+(tp?fmt(tp.t)+'  '+tp.name:'-'),174,145,PAL.warm,6);txt('YOUR BEST '+(save.best[sel]?fmt(save.best[sel]):'-')+(me?'  WORLD #'+me.rank:''),174,152,me&&me.rank==1?PAL.grn:PAL.dim,6)}
   btn('START RACE',196,157,84,()=>SCREENS.events.key('enter'));txt('PRIZES '+C.prize.slice(0,3).map(q=>(q/1000)+'K').join(' / ')+' MK',238,178,PAL.lab,5.5,'center');
   txt('CLICK A STAGE TO START THE RACE',LW/2-20,195,PAL.lab,6,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+TRACKS.length-1)%TRACKS.length;sfxSel()}else if(k=='down'){sel=(sel+1)%TRACKS.length;sfxSel()}
@@ -598,9 +610,9 @@ const SCREENS={
   txt('WEATHER',16,y,PAL.lab,6);txt(wx.n+(P.night?' · NIGHT':''),54,y,wx.k=='clear'&&!P.night?PAL.grn:PAL.warm,7);y+=9;y+=para(P.night?'Night stage. You see only as far as your headlights reach. Rally lights help.':WXTIP[wx.id||wx.k],16,y,132,PAL.dim,7,6)+5;
   /* records strip */
   {const by=106;g.fillStyle='rgba(22,32,58,.7)';g.fillRect(16,by,288,15);g.strokeStyle=PAL.bd;g.lineWidth=.6;g.strokeRect(16.5,by+.5,287,14);
-   txt('STAGE RECORD',22,by+10,PAL.lab,5.5);txt(fmt(tr.rec)+'  TIMO MÄKINEN',154,by+10,save.beat[P.ti]?PAL.dim:PAL.warm,6.5,'right');
+   lbLoad(P.ti);const tp=lbTop1(P.ti),me=lbMine(P.ti);txt('WORLD #1',22,by+10,PAL.lab,5.5);txt(tp?fmt(tp.t)+'  '+tp.name:'-',154,by+10,PAL.warm,6.5,'right');
    g.fillStyle=PAL.bd;g.fillRect(160,by+3,.6,9);
-   txt('YOUR BEST',166,by+10,PAL.lab,5.5);txt(save.best[P.ti]?fmt(save.best[P.ti])+(save.beat[P.ti]?'  RECORD!':''):'-',298,by+10,save.beat[P.ti]?PAL.grn:PAL.txt,6.5,'right')}
+   txt('YOUR BEST',166,by+10,PAL.lab,5.5);txt(save.best[P.ti]?fmt(save.best[P.ti])+(me?'  #'+me.rank:''):'-',298,by+10,me&&me.rank==1?PAL.grn:PAL.txt,6.5,'right')}
   /* controls */
   {const by=126;g.fillStyle='rgba(22,32,58,.7)';g.fillRect(16,by,288,28);g.strokeStyle=PAL.bd;g.lineWidth=.6;g.strokeRect(16.5,by+.5,287,27);txt('CONTROLS',22,by+8,PAL.lab,5.2);txt('PAD: RT GAS · LT BRAKE · A HANDBRAKE',298,by+8,PAL.lab,4.6,'right');
    [['↑ W','GAS'],['↓ S','BRAKE'],['← →','STEER'],['SPACE','HANDBRAKE'],['E','WIPERS'],['C','CAMERA'],['R','RESET'],['ESC','PAUSE']].forEach(([k_,l_],i)=>{const xx=22+(i&3)*71,yy=by+17+(i>>2)*7.5;txt(k_,xx,yy,PAL.warm,5);txt(l_,xx+24,yy,PAL.dim,5)})}
@@ -703,19 +715,24 @@ const SCREENS={
     g.fillStyle=patchY>0?(up?PAL.warm:PAL.txt):PAL.lab;tri(294,26,289,33,299,33);g.fillStyle=patchY<max?(dn?PAL.warm:PAL.txt):PAL.lab;tri(294,168,289,161,299,161)}
    backBtn()},
   key(k){if(k=='up'){patchY=Math.max(0,patchY-24);sfxSel()}else if(k=='down'){patchY+=24;sfxSel()}else if(k=='esc'||k=='enter')back(6,2)}},
- records:{draw(){drawGarage();dim();panel(8,14,304,172,'THE FLYING FINN - STAGE RECORDS');
+ records:{draw(){drawGarage();dim();panel(8,14,304,172,'WORLD LEADERBOARD');
   if(save.flyin){const on=hot(14,29,128,104,{click:()=>{sfxOk();startCrown(false,true)},tip:'WATCH THE CROWNING AGAIN'});g.fillStyle=on?'#fff6d8':'#f0ead8';g.fillRect(14,29,128,104);drawJumpPhoto(17,32,122,97.6,1,finnParts());txt('FLYING FINN',78,129,'#4a4640',5,'center',0);
    para('YOUR OWN POSTER: THE FLYING FINN. CLICK IT TO WATCH THE CROWNING AGAIN.',16,142,124,on?PAL.warm:PAL.dim,7.5,6)}
   else{g.fillStyle='#f0ead8';g.fillRect(14,29,128,104);drawJumpPhoto(17,32,122,97.6,1);
-  para('GRANDPA\'S OLD POSTER: TIMO MÄKINEN IN THE AIR, 1965. HIS STAGE TIMES ON THESE ROADS HAVE NEVER BEEN BEATEN... YET.',16,142,124,PAL.dim,7.5,6)}
-  const UL=unlockedStages();let y=35;txt('STAGE',150,y,PAL.lab,5.5);txt('TIMO MÄKINEN',262,y,PAL.lab,5.5,'right');txt('YOU',304,y,PAL.lab,5.5,'right');y+=3;g.fillStyle=PAL.bd;g.fillRect(148,y,158,.6);y+=10;
-  /* rows shrink to fit every stage above the summary lines; beaten stages get a green tick instead of a second line */
-  const rh=Math.min(15,(158-y)/TRACKS.length);
-  TRACKS.forEach((tr,ti)=>{const un=UL.includes(ti),b=save.best[ti],bt=save.beat[ti];txt(un?tr.n:'? ? ?',150,y,un?(bt?PAL.grn:PAL.txt):'#4a5470',6.5);txt(fmt(tr.rec),262,y,bt?PAL.dim:PAL.warm,6.5,'right');txt(b?fmt(b):'-',304,y,bt?PAL.grn:PAL.txt,6.5,'right');
-   if(bt){g.strokeStyle=PAL.grn;g.lineWidth=1;g.beginPath();g.moveTo(213,y-3);g.lineTo(215,y-1);g.lineTo(219,y-5.5);g.stroke()}y+=rh});
-  const n=save.beat.filter(Boolean).length,all=n==TRACKS.length;g.fillStyle=PAL.bd;g.fillRect(148,all?159:164,158,.6);txt('RECORDS TAKEN: '+n+' / '+TRACKS.length,150,all?168:173,all?PAL.grn:PAL.warm,7);
-  if(all)txt('YOU ARE THE NEW FLYING FINN.',150,178,PAL.grn,6);btn('WORLD TOP 10  >',16,172,96,()=>{sfxOk();lbOpen()});backBtn()},
-  key(k){if(k=='right'){sfxOk();lbOpen()}else if(k=='esc'||k=='enter')go('garage',5)}},
+  para('GRANDPA\'S OLD POSTER: TIMO MÄKINEN IN THE AIR, 1965. THEY SAY NOBODY HAS DRIVEN THESE ROADS FASTER. NOBODY WROTE THE TIMES DOWN.',16,142,124,PAL.dim,7.5,6)}
+  /* every stage and the test area: the fastest time in the world, your own best and your place */
+  const L=lbIds(),UL=unlockedStages();let y=35,off=false;txt('STAGE',150,y,PAL.lab,5.5);txt('WORLD #1',252,y,PAL.lab,5.5,'right');txt('YOU',304,y,PAL.lab,5.5,'right');y+=3;g.fillStyle=PAL.bd;g.fillRect(148,y,158,.6);y+=10;
+  const rh=Math.min(14,(160-y)/L.length);
+  L.forEach(ti=>{const un=ti==LB_TEST||UL.includes(ti),c=LB.cache[ti]||{},tp=lbTop1(ti),me=lbMine(ti),b=lbBest(ti),on=sel==ti;if(un)lbLoad(ti);if(c.err)off=true;
+   if(un){selRow(148,y-7.5,158,rh-.6,on);hot(148,y-7.5,158,rh-.6,{i:ti,act:1})}
+   txt(un?lbName(ti):'? ? ?',150,y,un?(on?PAL.txt:'#c8cce0'):'#4a5470',6.2);txt(tp?fmt(tp.t):'-',252,y,tp&&tp.me?PAL.grn:PAL.warm,6.2,'right');
+   txt(b?fmt(b):'-',304,y,me&&me.rank==1?PAL.grn:PAL.txt,6.2,'right');if(me)txt('#'+me.rank,264,y,PAL.dim,4.8);y+=rh});
+  g.fillStyle=PAL.bd;g.fillRect(148,164,158,.6);
+  const rk=L.map(lbMine).filter(Boolean).map(m=>m.rank),br=rk.length?Math.min(...rk):0;
+  txt(br?'YOUR BEST WORLD RANK: #'+br:off?'THE WORLD LEADERBOARD IS OFFLINE.':'PICK A STAGE FOR ITS TOP 10.',150,173,br==1?PAL.grn:off?PAL.dim:PAL.warm,6);
+  btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',16,172,112,()=>{sfxOk();lbNameOpen()},!save.lbName);backBtn()},
+  key(k){const L=lbIds(),i=Math.max(0,L.indexOf(sel));if(k=='up'){sel=L[(i+L.length-1)%L.length];sfxSel()}else if(k=='down'){sel=L[(i+1)%L.length];sfxSel()}
+   else if(k=='enter'){if(sel==LB_TEST||unlockedStages().includes(sel)){sfxOk();LBW=sel;lbOpen()}}else if(k=='esc')go('garage',5)}},
  trophies:{draw(){drawGarage();dim();panel(4,14,312,172,'TROPHY CABINET');const UL=unlockedStages(),cnt=[0,0,0],CX0=74,CW=(310-CX0)/TRACKS.length,cX=ti=>CX0+CW*(ti+.5);
   TRACKS.forEach((tr,ti)=>txt(tr.n,cX(ti),ti&1?36.5:31,UL.includes(ti)?PAL.lab:'#4a5470',4.4,'center'));
   CLASSES.forEach((c,ci)=>{const y=40+ci*30,lock=ci>save.cls;g.fillStyle='rgba(22,32,58,.6)';g.fillRect(8,y,304,27);
@@ -725,7 +742,7 @@ const SCREENS={
   const y=40+4*30+8;txt('GOLD '+cnt[0]+'    SILVER '+cnt[1]+'    BRONZE '+cnt[2],LW/2,y,PAL.warm,7,'center');txt('ONE TROPHY FOR YOUR BEST PODIUM ON EACH STAGE, IN EVERY CLASS',LW/2,y+10,PAL.lab,5.5,'center');backBtn()},
   key(k){if(k=='esc'||k=='enter')go('garage',6)}},
  results:{draw(){drawGarage();dim();drawResults();const rp=!!REPLAY;btn('CONTINUE',LW/2-(rp?102:70),172,64,()=>SCREENS.results.key('enter'));btn('RUN DATA',LW/2-(rp?32:-6),172,64,()=>SCREENS.results.key('d'));if(rp)btn('REPLAY',LW/2+38,172,64,()=>SCREENS.results.key('p'))},
-  key(k){if(k=='enter'||k=='esc'){if(RES&&RES.all&&!save.flyin)startCrown(false);else if(RES&&RES.all&&!save.ended){storyT=0;go('ending')}else go('garage',0)}else if(k=='d')go('data');else if(k=='p'&&REPLAY)startReplay('results')}},
+  key(k){if(k=='enter'||k=='esc'){if(RES&&save.legend&&!save.flyin)startCrown(false);else if(RES&&save.legend&&!save.ended){storyT=0;go('ending')}else go('garage',0)}else if(k=='d')go('data');else if(k=='p'&&REPLAY)startReplay('results')}},
  replay:{draw(){drawReplay()},key(k){if(k=='esc'||k=='enter'){fadeTo(()=>{scr=REPLAY.ret||'results';sel=0})}else if(k=='c'){REPLAY.cam=(REPLAY.cam+1)%3;REPLAY.camP=null;sfxSel()}else if(k=='left'){REPLAY.spd=Math.max(.25,REPLAY.spd/2);sfxSel()}else if(k=='right'){REPLAY.spd=Math.min(4,REPLAY.spd*2);sfxSel()}else if(k=='up'||k=='down'){REPLAY.f=0;sfxSel()}}},
  race:{draw(){const R=RS,cp=camMode==2&&R.phase!='done';HIDECAR=cp?R.player:null;
   if(cp&&R.rearP&&(fr%(DET<.6?6:3)==0||!MIR.ok)){const g0=g;g=MC.getContext('2d');FOGOV=[Math.min(7,T.fogD[0]),Math.min(24,T.fogD[1])];try{renderWorld(R.rearP,R.rearT,R.cars,R.player,0,[])}finally{g=g0}MIR.ok=1}else if(!cp)MIR.ok=0;
@@ -740,7 +757,7 @@ function go(s,sl){picked=false;if(s=='title'){titleT=0;SLOTC=null;tSlot=-1;wipeA
 function evRows(){const d=curDef(),C=CLASSES[d.cls],rows=[],UL=unlockedStages();if(!UL.includes(evTrack))evTrack=UL[0];
  C.stages.forEach((st,t)=>{const res=save.results[d.cls*3+t];rows.push({type:'race',ti:st,slot:t,label:'RACE '+(t+1)+'  '+TRACKS[st].n,right:res?['1ST','2ND','3RD','4TH'][res-1]:'-',rc:res==1?PAL.grn:PAL.dim})});
  rows.push({type:'prac',ti:evTrack,label:'PRACTICE  < '+TRACKS[evTrack].n+' >'});
- rows.push({type:'rec',ti:evTrack,label:'RECORD  < '+TRACKS[evTrack].n+' >',right:save.beat[evTrack]?'TAKEN':'',rc:PAL.grn});return rows}
+ rows.push({type:'rec',ti:evTrack,label:'RECORD  < '+TRACKS[evTrack].n+' >'});return rows}
 const TUNE=[
  {k:'tyre',n:'TIRES',f:v=>tyreBy(v).n,info:'The tires fitted for this track. Different compounds suit different surfaces. Buy more sets in BUY PARTS.'},
  {k:'p',n:'TIRE PRESSURE',min:1,max:2.8,st:.1,f:v=>v.toFixed(1)+' BAR',info:'Lower pressure gives a bigger, softer footprint. Higher pressure gives a narrow, sharp one. Every surface has its own sweet spot.'},
@@ -809,7 +826,7 @@ function garSaved(){const s=(save&&save.garage)||{},o={};for(const k in GAR)o[k]
 function gc(k){const v=(garLk&&garLk[k]!=null?garLk[k]:garSaved()[k])||0;return(GAR[k].o[v]||GAR[k].o[0])[1]}
 function paintBase(){return Object.assign({},curOwn().look,garSaved())}
 
-/* ---------- THE FLYING FINN: crowned when every Timo Mäkinen record is yours ---------- */
+/* ---------- THE FLYING FINN: crowned when the Group B championship is won ---------- */
 let crownT=0,crownPrev=false,crownRet='garage',CONF=[],finnKey='',finnP=null;
 /* the player's car in black and white for the photo on the wall */
 function finnParts(){if(!garageParts)return null;if(finnKey!==garageKey){finnKey=garageKey;const gy=c=>{if(!Array.isArray(c))return c;const l=c[0]*.3+c[1]*.59+c[2]*.11;return[l,l,l]},
@@ -832,16 +849,16 @@ function crownDone(){CONF=[];if(crownPrev||crownAgain){go(crownRet=='crown'?'gar
  save.flyin=true;writeSave();if(!save.ended){storyT=0;go('ending')}else go('garage')}
 /* "what it took": the career in numbers, and the photos taken along the way dropping onto a pile */
 function recapCards(){if(!PHOTOS){PHOTOS=loadPhotos().slice(-8).map(p=>{const im=new Image();im.src=p.d;return{img:im,c:p.c}});
-  if(PHOTOS.length<4)TRACKS.forEach((tr,i)=>{if(PHOTOS.length<6&&save.beat[i]&&save.best[i])PHOTOS.push({c:tr.n,rec:[save.best[i],tr.rec]})})}return PHOTOS}
+  if(PHOTOS.length<4)TRACKS.forEach((tr,i)=>{if(PHOTOS.length<6&&save.results[i+'_3']==1&&save.best[i])PHOTOS.push({c:tr.n+' - GROUP B WIN',rec:[save.best[i]]})})}return PHOTOS}
 function drawRecap(t){drawGarage();g.fillStyle='rgba(4,6,12,.86)';g.fillRect(0,0,LW,LH);const a=q=>clamp(q,0,1),fade=1-a((t-RECAP_L+30)/30);g.globalAlpha=fade;
  g.globalAlpha=fade*a((t-5)/25);txt('WHAT IT TOOK',LW/2,22,'#f0c440',11,'center');g.globalAlpha=fade;
- const wins=Object.values(save.results||{}).filter(v=>v==1).length,ST=[['STAGES DRIVEN',save.raceN||0],['STAGE WINS',wins],['CARS OWNED',Object.keys(save.owned||{}).length],['RECORDS TAKEN',save.beat.filter(Boolean).length+' / '+TRACKS.length]];
+ const wins=Object.values(save.results||{}).filter(v=>v==1).length,ST=[['STAGES DRIVEN',save.raceN||0],['STAGE WINS',wins],['CARS OWNED',Object.keys(save.owned||{}).length],['BEST WORLD RANK',(()=>{const r=TRACKS.map((t,i)=>lbMine(i)).filter(Boolean).map(m=>m.rank);return r.length?'#'+Math.min(...r):'-'})()]];
  ST.forEach(([k,v],i)=>{const t0=40+i*45;if(t<t0)return;g.globalAlpha=fade*a((t-t0)/20);const y=56+i*26;txt(k,18,y,PAL.lab,6);
   const num=typeof v=='number'?Math.round(v*a((t-t0)/50)):v;txt(''+num,18,y+12,i==3?PAL.grn:PAL.txt,11)});g.globalAlpha=fade;
  const C=recapCards(),slots=[[150,58],[214,50],[278,60],[166,116],[232,112],[290,122],[198,84],[258,92]];
  C.forEach((p,i)=>{const t0=60+i*55;if(t<t0)return;const R=rng(i*31+7),dr=1-Math.pow(1-a((t-t0)/26),3),[sx,sy]=slots[i%slots.length],x=sx,y=sy-(1-dr)*60,rot=(R()-.5)*.36;
   g.save();g.translate(x,y);g.rotate(rot*dr+(1-dr)*.6);g.globalAlpha=fade*a((t-t0)/10);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(-29,-21,62,50);g.fillStyle='#f2efe6';g.fillRect(-31,-23,62,50);
-  if(p.img&&p.img.complete&&p.img.naturalWidth)g.drawImage(p.img,-28,-20,56,35);else if(p.rec){g.fillStyle='#d9d1b9';g.fillRect(-28,-20,56,35);txt('YOU '+fmt(p.rec[0]),0,-6,'#2a6a2a',5,'center',0);txt('TIMO '+fmt(p.rec[1]),0,3,'#5a5a64',5,'center',0)}else{g.fillStyle='#3a4050';g.fillRect(-28,-20,56,35)}
+  if(p.img&&p.img.complete&&p.img.naturalWidth)g.drawImage(p.img,-28,-20,56,35);else if(p.rec){g.fillStyle='#d9d1b9';g.fillRect(-28,-20,56,35);txt('BEST TIME',0,-6,'#5a5a64',4.4,'center',0);txt(fmt(p.rec[0]),0,3,'#2a6a2a',6,'center',0)}else{g.fillStyle='#3a4050';g.fillRect(-28,-20,56,35)}
   const cp=p.c.split(' - ');txt(cp[0],0,20,'#2a2a34',4.4,'center',0);if(cp[1])txt(cp[1],0,25,'#7a4030',3.8,'center',0);g.restore()});
  g.globalAlpha=1;if(t>RECAP_L-120&&(fr>>4)&1)txt('PRESS ENTER',LW/2,192,PAL.lab,5.5,'center');hot(0,0,LW,LH,{click:()=>SCREENS.crown.key('enter')})}
 function drawCrown(){if(++crownT<=RECAP_L){drawRecap(crownT);return}const t=crownT-RECAP_L,ez=q=>{q=clamp(q,0,1);return q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2},big={x:85,y:30,w:150,h:117},wall=REC_BOARD;
@@ -856,7 +873,7 @@ function drawCrown(){if(++crownT<=RECAP_L){drawRecap(crownT);return}const t=crow
  if(t>=140&&t<150){g.fillStyle='rgba(255,240,200,'+((150-t)/10*.5).toFixed(2)+')';g.fillRect(0,0,LW,LH)}
  for(const p of CONF){p.x+=p.vx+Math.sin(fr*.05+p.a)*.3;p.y+=p.vy;p.a+=.15;g.fillStyle=p.c;g.fillRect(p.x,p.y,1.6,Math.abs(Math.sin(p.a))*1.6+.4)}CONF=CONF.filter(p=>p.y<LH+4);
  const ta=1-ez((t-300)/30);if(t>140&&ta>0){g.globalAlpha=ta;const T_='THE FLYING FINN',n=Math.min(T_.length,Math.floor((t-140)/5));txt(T_.slice(0,n),LW/2,168,'#f0c440',14,'center');
-  if(t>230)txt('EVERY TIMO MÄKINEN RECORD IS YOURS',LW/2,181,'#e4eaf4',6.5,'center');g.globalAlpha=1}
+  if(t>230)txt('GROUP B CHAMPION OF FINLAND',LW/2,181,'#e4eaf4',6.5,'center');g.globalAlpha=1}
  if(t>385){panel(60,150,200,30,null);txt(crownPrev?'PREVIEW - THE TITLE IS EARNED ON THE ROAD':crownAgain?'THE DAY YOU BECAME THE FLYING FINN':'YOUR OWN POSTER IS ON THE GARAGE WALL',LW/2,162,PAL.warm,6.5,'center');if((fr>>4)&1)txt('PRESS ENTER',LW/2,174,PAL.lab,6,'center')}
  hot(0,0,LW,LH,{click:()=>SCREENS.crown.key('enter')})}
 
@@ -903,9 +920,9 @@ function nbDiff(){ntxt('DIFFERENTIAL, TORQUE SPLIT AND BRAKES',44,38,INK,6.5);
  ntxt('TRACTION',160,56,INK,5.5,'right');ntxt('TURN-IN',160,100,RED,5.5,'right');ntxt('0%',56,118,INK2,5.5,'center');ntxt('DIFF LOCK 100%',168,118,INK2,5.5,'right');
  npara('Open diff: the inside wheel spins away power in tight corners. Locked: power goes down but the car wants to go straight.',184,58,112,INK,6);
  npara('4WD: more torque to the rear makes the car rotate on the throttle. More to the front pulls it straight but pushes wide.\nBRAKES: more front bias is stable. More rear bias rotates the car into corners, but lock the rears and you are a passenger.',44,132,250,INK,6)}
-function nbMakinen(){g.fillStyle='#e8dfc0';g.fillRect(46,36,110,74);g.fillStyle='#bdb293';for(let y=58;y<106;y+=4)g.fillRect(50,y,102,1);ntxt('TIMO MÄKINEN',101,46,INK,7,'center');ntxt('STILL UNBEATEN',101,54,INK,5,'center');
- npara('Everyone in the village says the same thing. The stage records at Mustalampi, Sarriojärvi and Ouninpohja belong to Timo Mäkinen. He set them in a MINI: light, nimble and flat out everywhere. Nobody has come close since.',166,40,130,INK,6);
- npara('My list for the impossible:\n- a Group B car with every part fitted\n- the right tires for every surface\n- pressure right for every surface\n- gearing right for every track\n- springs and height to suit the bumps\n- and you need to be brave on the lake.',46,118,250,RED,6)}
+function nbMakinen(){g.fillStyle='#e8dfc0';g.fillRect(46,36,110,74);g.fillStyle='#bdb293';for(let y=58;y<106;y+=4)g.fillRect(50,y,102,1);ntxt('TIMO MÄKINEN',101,46,INK,7,'center');ntxt('A VILLAGE LEGEND',101,54,INK,5,'center');
+ npara('Everyone in the village tells it a bit differently. One winter in the sixties Timo Mäkinen drove these roads in a MINI faster than anyone before or since. Nobody wrote the times down. Grandpa swore he saw it.',166,40,130,INK,6);
+ npara('My list for the fastest time in the world:\n- a Group B car with every part fitted\n- the right tires for every surface\n- pressure right for every surface\n- gearing right for every track\n- springs and height to suit the bumps\n- and you need to be brave on the lake.',46,118,250,RED,6)}
 
 /* ---------- data / results ---------- */
 function analyse(L){const t=L.tele,n=Math.max(1,t.n),lim=t.lim/n,spin=t.spin/n,off=t.off/n,us=t.usN>40?t.us/t.usN:0,tr=TRACKS[L.ti],su=L.su,pr=L.pr,F=L.F,sf=SURF[tr.surf],out=[];
@@ -940,14 +957,13 @@ function drawResults(){const r=RES;if(!r){go('garage');return}
  if(r.mode=='race'){panel(20,18,280,160,'RESULTS - '+TRACKS[r.ti].n);r.rows.forEach((w,i)=>{const y=40+i*12;if(w.me){g.fillStyle=PAL.sel;g.fillRect(26,y-8,268,11)}txt((i+1)+'.',30,y,w.me?PAL.warm:PAL.txt,7);txt(w.name,44,y,w.me?PAL.warm:PAL.txt,7);txt(w.car,150,y,PAL.dim,6);txt(w.time!=null?fmt(w.time):w.dnf?'DNF':'--:--.--',290,y,w.dnf?PAL.red:PAL.txt,7,'right')});
   let y=100;txt('PRIZE MONEY: '+mk(r.prize),LW/2,y,r.prize?PAL.warm:PAL.dim,8,'center');y+=14;
   if(r.promo){txt('ALL STAGES WON! CLASS BONUS '+mk(r.promo.bonus),LW/2,y,PAL.grn,7,'center');y+=10;txt('PROMOTED TO '+r.promo.to,LW/2,y,PAL.grn,7,'center');y+=10;txt('NEW CARS AND NOTEBOOK PAGES UNLOCKED',LW/2,y,PAL.dim,6.5,'center');y+=10}
-  if(r.legend){txt('GROUP B CHAMPION.',LW/2,y,PAL.grn,7,'center');y+=10;txt('NOW GO AND TAKE THE TIMO MÄKINEN RECORDS.',LW/2,y,PAL.warm,7,'center')}
+  if(r.legend){txt('GROUP B CHAMPION.',LW/2,y,PAL.grn,7,'center');y+=10;txt('THE WHOLE VILLAGE IS TALKING ABOUT IT.',LW/2,y,PAL.warm,7,'center');y+=10}
   if(r.spon&&r.spon.length){const tot=r.spon.reduce((a,q)=>a+q[1],0);txt(r.spon.length+' SPONSOR'+(r.spon.length>1?'S':'')+' PAID  +'+mk(tot),LW/2,y,PAL.grn,6.5,'center')}else txt('NO SPONSORS YET - ANSWER THE PHONE IN THE GARAGE',LW/2,y,PAL.dim,6.5,'center');y+=9;
   if(r.repair){txt('CRASH REPAIRS  -'+mk(r.repair),LW/2,y,PAL.red,6.5,'center');y+=9}
   if(!r.promo&&save.cls==r.cls&&r.cls<3){const wins=TRACKS.filter((t,i)=>save.results[i+'_'+r.cls]==1).length;txt('CLASS WINS '+wins+' / '+TRACKS.length,LW/2,y,PAL.lab,6.5,'center')}
-  if(r.beatNew)txt('NEW STAGE RECORD - FASTER THAN TIMO MÄKINEN!',LW/2,y+16,PAL.warm,7,'center')}
- else{panel(30,30,260,130,'RECORD RUN - '+TRACKS[r.ti].n);txt('YOUR BEST LAP',LW/2,58,PAL.lab,7,'center');txt(fmt(r.best),LW/2,74,PAL.txt,12,'center');txt('RECORD  '+fmt(r.rec)+'  TIMO MÄKINEN',LW/2,92,PAL.warm,7,'center');
-  if(r.best!=null&&r.best<r.rec){txt(r.beatNew?'THE RECORD IS YOURS!':'STILL YOURS.',LW/2,112,PAL.grn,9,'center');if(r.all)txt('ALL RECORDS TAKEN.',LW/2,126,PAL.grn,7,'center')}
-  else if(r.best!=null)txt('+'+(r.best-r.rec).toFixed(2)+' S. NOT YET.',LW/2,112,PAL.red,8,'center');else txt('NO COMPLETE LAP.',LW/2,112,PAL.red,8,'center')}
+  if(r.pb){const me=lbMine(r.ti);txt('NEW PERSONAL BEST'+(me?'  -  WORLD #'+me.rank:''),LW/2,y+16,me&&me.rank==1?PAL.grn:PAL.warm,7,'center')}}
+ else{panel(30,30,260,130,'RECORD RUN - '+TRACKS[r.ti].n);txt('YOUR BEST LAP',LW/2,58,PAL.lab,7,'center');txt(fmt(r.best),LW/2,74,PAL.txt,12,'center');{const me=lbMine(r.ti);if(me)txt('WORLD #'+me.rank,LW/2,92,PAL.warm,7,'center')}
+  if(r.best==null)txt('NO COMPLETE LAP.',LW/2,112,PAL.red,8,'center');else if(r.pb)txt('NEW PERSONAL BEST!',LW/2,112,PAL.grn,9,'center')}
  txt('ENTER: CONTINUE   D: RUN DATA'+(REPLAY?'   P: REPLAY':''),LW/2,192,PAL.lab,6,'center')}
 
 /* ---------- HUD & pause ---------- */
@@ -1068,8 +1084,8 @@ function hud(){const R=RS,p=R.player,cp=camMode==2&&R.phase!='done';if(cp)cockpi
  nowPlaying(4,36);
  txt(fmt(p.fin!=null?p.fin:R.test?R.time-(p.lapStart||0):R.time),LW/2,8,p.fin!=null&&(fr>>4)&1?PAL.warm:'#eef2f8',8,'center');
  if(R.mode=='race'){const ord=raceOrd(R.cars);txt('POS '+(ord.indexOf(p)+1)+'/'+R.cars.length,LW-4,8,PAL.txt,7,'right')}
- else if(R.test){if(p.lapT.length)txt('LAST '+fmt(p.lapT[p.lapT.length-1]),LW-4,8,PAL.txt,7,'right')}else{txt('RECORD '+fmt(TRACKS[R.ti].rec),LW-4,8,PAL.warm,7,'right')}
- if(p.lapT.length){const b=Math.min(...p.lapT);txt('BEST '+fmt(b),LW-4,19,!R.test&&b<TRACKS[R.ti].rec?PAL.grn:PAL.dim,6.5,'right')}
+ else if(R.test){if(p.lapT.length)txt('LAST '+fmt(p.lapT[p.lapT.length-1]),LW-4,8,PAL.txt,7,'right')}else{const tp=lbTop1(R.ti);if(tp)txt('WORLD #1 '+fmt(tp.t),LW-4,8,PAL.warm,7,'right')}
+ if(p.lapT.length){const b=Math.min(...p.lapT),tp=lbTop1(R.ti);txt('BEST '+fmt(b),LW-4,19,!R.test&&tp&&b<tp.t?PAL.grn:PAL.dim,6.5,'right')}
  const kmh=Math.round(p.spd*3.6),ratio=clamp(p.u/p.vmax,0,1),gear=Math.min(5,1+Math.floor(ratio*5)),cnt=R.phase=='count',rev=cnt?.15+(p.lrpm||0)*.85:ratio>=.999?1:(ratio*5)%1*.85+.15;
  if(!cp){txt(String(kmh),36,LH-4,'#eef2f8',11,'right');txt('KM/H',39,LH-4,PAL.lab,6);txt(String(gear),72,LH-4,PAL.warm,10);
  for(let i=0;i<16;i++){const on=i/16<rev,f=i/16,band=cnt&&f>=.56&&f<.84,red=cnt?f>=.9:i>=13;g.fillStyle=on?(red?(p.lim&&(fr>>2)&1?'#ff6050':PAL.red):band?'#5ae06a':'#c8d2e4'):band?'#1d4a2a':'#1c2640';g.fillRect(84+i*5,LH-11,4,7)}
@@ -1089,19 +1105,19 @@ function hud(){const R=RS,p=R.player,cp=camMode==2&&R.phase!='done';if(cp)cockpi
  if(R.splitShow&&R.splitShow.T>0&&R.phase!='done'){const S_=R.splitShow;S_.T--;const x0=LW-96,y0=26;g.fillStyle='rgba(4,7,14,.72)';g.fillRect(x0,y0,92,S_.db!=null?30:21);g.fillStyle=PAL.warm;g.fillRect(x0,y0,92,1);
   txt('SPLIT '+(S_.i+1)+'   '+fmt(S_.t),x0+4,y0+8,PAL.txt,6);const sg=d=>(d<0?'-':'+')+Math.abs(d).toFixed(2);let yy=y0+17;
   if(S_.db!=null){txt('YOUR BEST',x0+4,yy,PAL.lab,5.5);txt(sg(S_.db),x0+88,yy,S_.db<0?PAL.grn:PAL.red,6.5,'right');yy+=9}
-  if(S_.dm!=null){txt('TIMO',x0+4,yy,PAL.lab,5.5);txt(sg(S_.dm),x0+88,yy,S_.dm<0?PAL.grn:PAL.red,6.5,'right')}}
+  if(S_.dm!=null){txt('REF',x0+4,yy,PAL.lab,5.5);txt(sg(S_.dm),x0+88,yy,S_.dm<0?PAL.grn:PAL.red,6.5,'right')}}
  if(R.msgT>0&&R.phase!='done'){txt(R.msg,LW/2,36,'#eef2f8',9,'center');if(R.msg2)txt(R.msg2,LW/2,48,PAL.warm,8,'center')}
  if(R.phase!='done'&&p.fin==null&&p.wrong>60&&(fr>>4)&1)txt('WRONG WAY',LW/2,70,PAL.red,10,'center');
  if(R.phase=='done')finishPanel(R,p)}
 /* big stopped clock at the finish, compared with your previous best and the stage record */
 function finishPanel(R,p){const t=R.doneT,tm=p.fin;if(tm==null){txt('FINISHED',LW/2,46,'#eef2f8',16,'center');return}
- const rec=TRACKS[R.ti].rec,pb=save.best[R.ti],k=Math.min(1,t/14),w=190,h=86,x0=LW/2-w/2,y0=24;
+ const tp=lbTop1(R.ti),pb=save.best[R.ti],k=Math.min(1,t/14),w=190,h=86,x0=LW/2-w/2,y0=24;
  g.save();g.globalAlpha=k;g.fillStyle='rgba(4,7,14,.78)';g.fillRect(x0,y0,w,h);g.fillStyle=PAL.warm;g.fillRect(x0,y0,w,1.5);g.fillRect(x0,y0+h-1.5,w,1.5);
  txt('FINISH',LW/2,y0+11,PAL.lab,7,'center');
  const sc=1+Math.max(0,1-t/10)*.6;g.save();g.translate(LW/2,y0+38);g.scale(sc,sc);txt(fmt(tm),0,0,t<40&&(t>>3)&1?'#ffffff':PAL.warm,24,'center');g.restore();
  const row=(i,lab,ref,y)=>{if(t<26+i*16)return;const d=ref==null?null:tm-ref,c=d==null?PAL.dim:d<0?PAL.grn:d==0?PAL.txt:PAL.red;
   txt(lab,x0+10,y,PAL.lab,6.5);txt(ref==null?'-:--.--':fmt(ref),x0+128,y,PAL.txt,6.5,'right');
   txt(d==null?'FIRST RUN':(d<0?'-':'+')+Math.abs(d).toFixed(2),x0+w-10,y,c,7,'right')};
- row(0,'YOUR BEST',pb||null,y0+58);row(1,'TIMO MÄKINEN',rec,y0+70);
- if(t>64){const nb=!pb||tm<pb,nr=tm<rec,m=nr?'FASTER THAN TIMO MÄKINEN!':nb?'NEW PERSONAL BEST!':'';if(m&&(t<80||(t>>4)&1))txt(m,LW/2,y0+h+10,nr?PAL.grn:PAL.warm,8,'center')}
+ row(0,'YOUR BEST',pb||null,y0+58);if(tp)row(1,'WORLD #1',tp.t,y0+70);
+ if(t>64){const nb=!pb||tm<pb,nr=tp&&tm<tp.t,m=nr?'FASTEST IN THE WORLD!':nb?'NEW PERSONAL BEST!':'';if(m&&(t<80||(t>>4)&1))txt(m,LW/2,y0+h+10,nr?PAL.grn:PAL.warm,8,'center')}
  g.restore()}
