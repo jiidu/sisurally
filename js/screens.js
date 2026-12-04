@@ -714,8 +714,8 @@ const SCREENS={
   TRACKS.forEach((tr,ti)=>{const un=UL.includes(ti),b=save.best[ti],bt=save.beat[ti];txt(un?tr.n:'? ? ?',150,y,un?(bt?PAL.grn:PAL.txt):'#4a5470',6.5);txt(fmt(tr.rec),262,y,bt?PAL.dim:PAL.warm,6.5,'right');txt(b?fmt(b):'-',304,y,bt?PAL.grn:PAL.txt,6.5,'right');
    if(bt){g.strokeStyle=PAL.grn;g.lineWidth=1;g.beginPath();g.moveTo(213,y-3);g.lineTo(215,y-1);g.lineTo(219,y-5.5);g.stroke()}y+=rh});
   const n=save.beat.filter(Boolean).length,all=n==TRACKS.length;g.fillStyle=PAL.bd;g.fillRect(148,all?159:164,158,.6);txt('RECORDS TAKEN: '+n+' / '+TRACKS.length,150,all?168:173,all?PAL.grn:PAL.warm,7);
-  if(all)txt('YOU ARE THE NEW FLYING FINN.',150,178,PAL.grn,6);backBtn()},
-  key(k){if(k=='esc'||k=='enter')go('garage',5)}},
+  if(all)txt('YOU ARE THE NEW FLYING FINN.',150,178,PAL.grn,6);btn('WORLD TOP 10  >',16,172,96,()=>{sfxOk();lbOpen()});backBtn()},
+  key(k){if(k=='right'){sfxOk();lbOpen()}else if(k=='esc'||k=='enter')go('garage',5)}},
  trophies:{draw(){drawGarage();dim();panel(4,14,312,172,'TROPHY CABINET');const UL=unlockedStages(),cnt=[0,0,0],CX0=74,CW=(310-CX0)/TRACKS.length,cX=ti=>CX0+CW*(ti+.5);
   TRACKS.forEach((tr,ti)=>txt(tr.n,cX(ti),ti&1?36.5:31,UL.includes(ti)?PAL.lab:'#4a5470',4.4,'center'));
   CLASSES.forEach((c,ci)=>{const y=40+ci*30,lock=ci>save.cls;g.fillStyle='rgba(22,32,58,.6)';g.fillRect(8,y,304,27);
