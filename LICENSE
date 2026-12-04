@@ -1,7 +1,7 @@
 Sisu Rally
 Copyright (C) 2026 JP Hakoluoto. All rights reserved.
 
-This software, including its source code, graphics, music, sounds, text
+This software, including its code, graphics, music, sounds, text
 and other content (together "the Game"), is the property of JP Hakoluoto
 and is protected by copyright law.
 
@@ -11,12 +11,9 @@ Unless JP Hakoluoto has given you prior written permission, you may not:
 
   1. copy, publish, host or distribute the Game or any part of it;
   2. modify, translate, adapt or create works based on the Game;
-  3. reuse its source code, graphics, music, sounds or text in other works;
+  3. reuse its code, graphics, music, sounds or text in other works;
   4. sell, rent, license or otherwise use the Game commercially;
   5. remove or alter this notice or any copyright notice in the Game.
-
-The source code is visible on GitHub for viewing only. Being able to see,
-download or fork the repository does not grant any of the rights above.
 
 THE GAME IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -24,5 +21,4 @@ FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL
 THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE GAME OR ITS USE.
 
-For permission requests, contact the author through GitHub:
-https://github.com/jiidu
+For permission requests, contact the author.
