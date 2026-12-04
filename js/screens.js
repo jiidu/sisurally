@@ -1,6 +1,6 @@
 'use strict';
 /* Screens: title, story, garage, events, tuning, parts, dealer, notebook, data, results, ending, HUD. */
-let lokiLast=-1,scr='title',sel=0,callOpen=null,evMode=0,evSel=0,tuneRet=null,pending=null,briefT=0,driveIn=1,carRot=0,gsel=0,cameFromRace=false,RES=null,storyT=0,tuneTrack=0,nbPage=0,evTrack=0,wipeAsk=false,tipIdx=0,msgBox=null,loadT=0,camMode=(()=>{try{const v=localStorage.getItem('sunrise_cam2');return v==null?2:+v}catch(e){return 2}})();
+let loadPick=0,lokiLast=-1,scr='title',sel=0,callOpen=null,evMode=0,evSel=0,tuneRet=null,pending=null,driveIn=1,carRot=0,gsel=0,cameFromRace=false,RES=null,storyT=0,tuneTrack=0,nbPage=0,evTrack=0,wipeAsk=false,tipIdx=0,msgBox=null,loadT=0,camMode=(()=>{try{const v=localStorage.getItem('sunrise_cam2');return v==null?2:+v}catch(e){return 2}})();
 const FLAKES=[];for(let i=0;i<520;i++)FLAKES.push({x:Math.random()*LW,y:Math.random()*LH,z:Math.random()});
 
 /* ---------- save ---------- */
@@ -419,21 +419,6 @@ function backBtn(){const P=BIGP&&BIGP.f===fr?BIGP:{x:8,y:14,w:304},s=11,x=P.x+P.
  g.strokeStyle=on?'#fff':'#e8d0d0';g.lineWidth=1.4;g.beginPath();g.moveTo(x+3,y+3);g.lineTo(x+s-3,y+s-3);g.moveTo(x+s-3,y+3);g.lineTo(x+3,y+s-3);g.stroke()}
 function btn(label,x,y,w,cb,lit){const on=hot(x,y,w,11,{click:cb});g.fillStyle=on?PAL.sel:lit?'rgba(190,120,30,'+(.45+.2*Math.sin(fr*.12)).toFixed(2)+')':'rgba(6,10,20,.9)';g.fillRect(x,y,w,11);g.strokeStyle=on||lit?pulseCol():PAL.bd;g.lineWidth=.8;g.strokeRect(x+.5,y+.5,w-1,10);txt(label,x+w/2,y+8,PAL.txt,7,'center',0)}
 function keycap(x,y,lab,w){w=w||Math.max(12,lab.length*4.6+6);g.fillStyle='#d8d4c8';g.fillRect(x,y,w,11);g.fillStyle='#a8a498';g.fillRect(x,y+9,w,2);g.strokeStyle='#4a4840';g.lineWidth=.6;g.strokeRect(x+.3,y+.3,w-.6,10.4);txt(lab,x+w/2,y+7.6,'#222',6.5,'center',0);return w}
-function briefState(){const P=pending,tr=TRACKS[P.ti],own=curOwn(),su=getSetup(P.ti),rec=recTyre(tr),hasRec=own.tyres.includes(rec),part=PARTS.find(q=>q.tyre==rec),cost=part?partCost(part,curDef()):0;
- return{P,tr,own,su,rec,hasRec,cost,canStart:hasRec||save.money<cost}}
-function drawBrief(){briefT++;drawNight();dim();const B=briefState(),P=B.P,tr=B.tr;panel(10,10,300,186,'STAGE  -  '+tr.n);
- stageMap(P.ti,16,26,112,62);let y=98;
- txt(P.mode=='race'?'RACE · 4 CARS':P.mode=='attack'?'TIME ATTACK · ALONE · CLEAR WEATHER':P.mode=='practice'?'PRACTICE':'RECORD RUN',16,y,PAL.warm,7.5);y+=9;txt(surfName(tr)+' · '+tr.bumpTxt,16,y,PAL.txt,6);y+=8;txt(tr.w,16,y,PAL.dim,6);y+=8;txt('WEATHER: '+(WXS[P.wx]||WXS.clear).n+(P.night?' · NIGHT':P.sky&&(!P.wx||P.wx=='clear')?' · '+P.sky.toUpperCase():''),16,y,(P.wx&&P.wx!='clear')||P.night?PAL.warm:PAL.dim,6);y+=8;{const tp=lbTop1(P.ti);txt(stageKm(P.ti)+' KM · WORLD RECORD '+(tp?fmt(tp.t)+' '+tp.name:'-'),16,y,PAL.dim,6)}
- para(tr.ch,136,32,164,PAL.txt,10,7);
- if(!B.hasRec)cashTag(306,119);g.fillStyle='rgba(22,32,58,.95)';g.fillRect(14,132,292,30);g.strokeStyle=PAL.bd;g.lineWidth=.8;g.strokeRect(14.5,132.5,291,29);
- txt('TIRES',20,142,PAL.warm,7.5);txt('RECOMMENDED FOR '+SURF[tr.surf].n+':',56,142,PAL.lab,6);txt(tyreBy(B.rec).n,202,142,B.hasRec?PAL.grn:PAL.red,6.5);
- txt('FITTED',20,155,PAL.lab,6.5);{const on=hot(54,147,118,11,{click:()=>SCREENS.brief.key(MX<113?'left':'right')});if(on){g.fillStyle=PAL.sel;g.fillRect(54,147,118,11)}txt('<  '+tyreBy(B.su.tyre).n+'  >',113,155,PAL.txt,6.5,'center')}
- if(!B.hasRec)btn('BUY '+tyreBy(B.rec).n.split(' ')[0]+' '+mk(B.cost),180,147,120,()=>SCREENS.brief.key('b'));
- else txt(B.su.tyre==B.rec?'GOOD CHOICE':'NOT THE RECOMMENDED TIRES',240,155,B.su.tyre==B.rec?PAL.grn:PAL.red,6,'center');
- const pr=1;
- btn('TUNE CAR (T)',136,168,72,()=>SCREENS.brief.key('t'));
- if(pr>=1){if(B.canStart)btn(B.hasRec?'START (ENTER)':'START ANYWAY',214,168,88,()=>SCREENS.brief.key('enter'));else txt('BUY THE TIRES FIRST',258,176,PAL.red,6.5,'center')}
- backBtn()}
 function stageKm(ti){const t=TRACKS[ti];if(t._km)return t._km;let L=0,p0=null;const n=240;for(let i=0;i<=n;i++){const p=t.open?t.path(i/n):t.path(i/n*TAU);if(p0)L+=Math.hypot(p[0]-p0[0],p[1]-p0[1]);p0=p}if(t.open)L*=(PN-114)/PN;t._km=(L*2.3/1000).toFixed(1);return t._km}
 const S3D={};
 function stage3D(ti){if(S3D[ti])return S3D[ti];const t=TRACKS[ti],G=44,st=N/G,H=new Float32Array((G+1)*(G+1));let lo=1e9,hi=-1e9;
@@ -599,16 +584,17 @@ const SCREENS={
   evSel=sel;const tr=TRACKS[sel];panel(168,30,140,150,null);stageMap(sel,173,35,130,56);let y=100;
   txt(tr.n,174,y,PAL.txt,8);y+=9;txt(surfName(tr)+' · '+tr.bumpTxt,174,y,PAL.warm,6);y+=8;txt(stageKm(sel)+' KM · '+(tr.open?'POINT TO POINT':'CIRCUIT'),174,y,PAL.dim,6);y+=8;y+=para(tr.ch,174,y,130,PAL.dim,7,6)+1;
   lbLoad(sel);{const tp=lbTop1(sel),me=lbMine(sel);txt('WORLD #1 '+(tp?fmt(tp.t)+'  '+tp.name:'-'),174,145,PAL.warm,6);txt('YOUR BEST '+(save.best[sel]?fmt(save.best[sel]):'-')+(me?'  WORLD #'+me.rank:''),174,152,me&&me.rank==1?PAL.grn:PAL.dim,6)}
-  btn('START RACE',172,157,66,()=>SCREENS.events.key('enter'));btn('TIME ATTACK',241,157,66,()=>SCREENS.events.key('t'),true);txt('PRIZES '+C.prize.slice(0,3).map(q=>(q/1000)+'K').join(' / ')+' MK',238,178,PAL.lab,5.5,'center');
-  txt('RACE FOR PRIZE MONEY, OR TIME ATTACK ALONE FOR THE WORLD RECORD (T)',LW/2,195,PAL.lab,5.5,'center');backBtn()},
+  txt('PRIZES '+C.prize.slice(0,3).map(q=>(q/1000)+'K').join(' / ')+' MK',238,170,PAL.lab,5.5,'center');
+  txt('CLICK A STAGE TO GO TO THE START',LW/2,195,PAL.lab,5.5,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+TRACKS.length-1)%TRACKS.length;sfxSel()}else if(k=='down'){sel=(sel+1)%TRACKS.length;sfxSel()}
    else if(k=='esc'){go('garage',0)}
-   else if(k=='enter'||k=='t'){sfxOk();evSel=sel;if(k=='t')pending={mode:'attack',ti:sel,cls:save.cls,slot:0,wx:'clear',night:false,sky:null};else{const cd=pickCond(TRACKS[sel]);pending={mode:'race',ti:sel,cls:save.cls,slot:0,wx:cd.wx,night:cd.night,sky:cd.sky}}
-    const su=getSetup(sel),rt=recTyre(TRACKS[sel]);if(curOwn().tyres.includes(rt))su.tyre=rt;briefT=0;fadeTo(()=>go('brief'))}}},
+   else if(k=='enter'){sfxOk();evSel=sel;const cd=pickCond(TRACKS[sel]);pending={mode:'race',ti:sel,cls:save.cls,slot:0,wx:cd.wx,night:cd.night,sky:cd.sky};
+    /* the recommended tires go on when you have them */const su=getSetup(sel),rt=recTyre(TRACKS[sel]);if(curOwn().tyres.includes(rt))su.tyre=rt;loadT=0;loadPick=0;fadeTo(()=>go('loading'))}}},
  loading:{draw(){loadT++;const P=pending,tr=TRACKS[P.ti],wx=WXS[P.wx]||WXS.clear,ready=loadT>=110;drawNight();dim();panel(10,10,300,186,'NEXT STAGE  -  '+tr.n);
   stageMap(P.ti,160,24,144,76);let y=32;
-  txt(surfName(tr)+' · '+tr.bumpTxt,16,y,PAL.txt,6.5);y+=9;txt(stageKm(P.ti)+' KM · '+tr.w,16,y,PAL.dim,6);y+=13;
-  txt('WEATHER',16,y,PAL.lab,6);txt(wx.n+(P.night?' · NIGHT':''),54,y,wx.k=='clear'&&!P.night?PAL.grn:PAL.warm,7);y+=9;y+=para(P.night?'Night stage. You see only as far as your headlights reach. Rally lights help.':WXTIP[wx.id||wx.k],16,y,132,PAL.dim,7,6)+5;
+  txt(surfName(tr)+' · '+tr.bumpTxt,16,y,PAL.txt,6.5);y+=9;txt(stageKm(P.ti)+' KM · '+tr.w,16,y,PAL.dim,6);y+=11;
+  {const su=getSetup(P.ti),rt=recTyre(tr);txt('TIRES',16,y,PAL.lab,6);txt(tyreBy(su.tyre).n,54,y,su.tyre==rt?PAL.grn:PAL.red,6.5);if(su.tyre!=rt)txt('BEST: '+tyreBy(rt).n,148,y,PAL.lab,5,'right');y+=10}
+  txt('RACE',16,y,PAL.lab,6);txt(wx.n+(P.night?' · NIGHT':''),54,y,wx.k=='clear'&&!P.night?PAL.grn:PAL.warm,7);y+=8;txt('SOLO',16,y,PAL.lab,6);txt('CLEAR · DAY',54,y,PAL.grn,6.5);y+=9;y+=para(P.night?'Night stage. You see only as far as your headlights reach. Rally lights help.':WXTIP[wx.id||wx.k],16,y,132,PAL.dim,7,6)+5;
   /* records strip */
   {const by=106;g.fillStyle='rgba(22,32,58,.7)';g.fillRect(16,by,288,15);g.strokeStyle=PAL.bd;g.lineWidth=.6;g.strokeRect(16.5,by+.5,287,14);
    lbLoad(P.ti);const tp=lbTop1(P.ti),me=lbMine(P.ti);txt('WORLD #1',22,by+10,PAL.lab,5.5);txt(tp?fmt(tp.t)+'  '+tp.name:'-',154,by+10,PAL.warm,6.5,'right');
@@ -618,14 +604,10 @@ const SCREENS={
   {const by=126;g.fillStyle='rgba(22,32,58,.7)';g.fillRect(16,by,288,28);g.strokeStyle=PAL.bd;g.lineWidth=.6;g.strokeRect(16.5,by+.5,287,27);txt('CONTROLS',22,by+8,PAL.lab,5.2);txt('PAD: RT GAS · LT BRAKE · A HANDBRAKE',298,by+8,PAL.lab,4.6,'right');
    [['↑ W','GAS'],['↓ S','BRAKE'],['← →','STEER'],['SPACE','HANDBRAKE'],['E','WIPERS'],['C','CAMERA'],['R','RESET'],['ESC','PAUSE']].forEach(([k_,l_],i)=>{const xx=22+(i&3)*71,yy=by+17+(i>>2)*7.5;txt(k_,xx,yy,PAL.warm,5);txt(l_,xx+24,yy,PAL.dim,5)})}
   if(!ready){const pr=loadT/110;g.fillStyle='#1c2640';g.fillRect(LW/2-64,165,128,6);g.fillStyle=PAL.warm;g.fillRect(LW/2-64,165,128*pr,6);txt('LOADING...',LW/2,184,PAL.lab,6.5,'center')}
-  else{btn('START',LW/2-48,161,96,()=>SCREENS.loading.key('enter'));txt('PRESS ENTER WHEN YOU ARE READY',LW/2,186,(fr>>4)&1?PAL.warm:PAL.lab,5.8,'center')}},
-  key(k){if(k=='enter'){if(loadT>=110&&!fade){const Q=pending;sfxOk();fadeTo(()=>{WX=WXS[Q.wx]||WXS.clear;NIGHT=!!Q.night;DAWN=Q.sky||false;startSession(Q.mode,Q.ti,Q.cls,Q.slot)})}}else if(k=='esc'&&!fade){go('brief')}}},
- brief:{draw(){drawBrief()},key(k){const B=briefState();
-  if(k=='esc'){pending=null;go('events',evSel)}
-  else if(k=='enter'){if(B.canStart){sfxOk();loadT=0;departThen(()=>go('loading'))}else sfxNo()}
-  else if(k=='t'){tuneTrack=pending.ti;tuneRet='brief';go('tune',1)}
-  else if(k=='b'){if(!B.hasRec&&save.money>=B.cost){save.money-=B.cost;curOwn().tyres.push(B.rec);B.su.tyre=B.rec;autoSave();sfxCash()}else sfxNo()}
-  else if(k=='left'||k=='right'){const T_=curOwn().tyres,i=T_.indexOf(B.su.tyre);B.su.tyre=T_[(i+(k=='left'?-1:1)+T_.length)%T_.length];sfxSel()}}},
+  else{btn('START RACE',LW/2-102,161,98,()=>{loadPick=0;SCREENS.loading.key('enter')},loadPick==0);btn('START SOLO',LW/2+4,161,98,()=>{loadPick=1;SCREENS.loading.key('enter')},loadPick==1);
+   txt(loadPick?'ALONE, CLEAR WEATHER: A RUN AT THE WORLD RECORD':'4 CARS, PRIZE MONEY AND TROPHIES',LW/2,186,(fr>>4)&1?PAL.warm:PAL.lab,5.8,'center')}backBtn()},
+  key(k){if(k=='left'||k=='right'){loadPick=loadPick?0:1;sfxSel()}
+   else if(k=='enter'){if(loadT>=110&&!fade){const Q=pending;if(loadPick)Object.assign(Q,{mode:'attack',wx:'clear',night:false,sky:null});else Q.mode='race';sfxOk();/* the car drives out of the garage only now */departThen(()=>{WX=WXS[Q.wx]||WXS.clear;NIGHT=!!Q.night;DAWN=Q.sky||false;startSession(Q.mode,Q.ti,Q.cls,Q.slot)})}}else if(k=='esc'&&!fade){fadeTo(()=>{pending=null;go('garage',0)})}}},
  tune:{draw(){drawGarage();dim();const d=curDef(),own=curOwn(),su=getSetup(tuneTrack),tr=TRACKS[tuneTrack];panel(8,14,304,172,'TUNE - '+d.n);
   const rows=tuneRows();rows.forEach((r,i)=>{const y=39+i*12.5;selRow(12,y-8.5,160,11.5,sel==i);hot(12,y-8.5,160,11.5,{i,lr:112,noEnter:1});if(sel==i&&r.k!='track'){txt('<',114,y,PAL.lab,7,'left',0)}
    if(r.k=='track'){txt('SETUP FOR',16,y,sel==i?PAL.txt:PAL.dim,7);txt('< '+tr.n+' >',168,y,PAL.warm,7,'right');return}
