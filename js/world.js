@@ -88,13 +88,13 @@ function build(ti){TI=ti;T=TRACKS[ti];GARAGE_XZ=null;const R=rng(T.seed);OPEN=T.
    {let np=T.city?2:0;for(let n=0;n<60&&np<2;n++){const k0=SIDX+20+((RP()*(FIDX-SIDX-200))|0),side=RP()<.5?-1:1;let px=null,pz=0;
      for(let j=0;j<=150;j+=10){const k=pi(k0+j),x=PX[k]-TZ[k]*side*7.5,z=PZ[k]+TX[k]*side*7.5;if((T.lake&&lakeD(x,z)<1.12)||!far(x,z,6.5)){px=null;continue}clearT(x,z,1);addP({x,z,k:25,x2:px,z2:pz,y2:px==null?0:hAt(px,pz),s:1,r:.3});px=x;pz=z}np++}}
    /* street stage: armco both sides, a row of houses behind, street lamps */
-   if(T.garageAt){const k0=PN-6,dx=PX[k0]-C0,dz=PZ[k0]-C0,l=Math.hypot(dx,dz)||1,x=PX[k0]+dx/l*6.5,z=PZ[k0]+dz/l*6.5;GARAGE_XZ={x,z};clearT(x,z,2.4);
+   if(T.garageAt){/* just past the finish line, ahead of the car at the start */const k0=12,dx=PX[k0]-C0,dz=PZ[k0]-C0,l=Math.hypot(dx,dz)||1,x=PX[k0]+dx/l*6.5,z=PZ[k0]+dz/l*6.5;GARAGE_XZ={x,z};clearT(x,z,2.4);
     /* a low wooden garage with its door to the road, and a driveway from the road up to the door */
     const rot=Math.atan2(TZ[k0],TX[k0]),co=Math.cos(rot),si=Math.sin(rot),fs=(dx/l*si-dz/l*co)>0?1:-1,GD=1.3,fx=x-si*fs*GD,fz=z+co*fs*GD;
     addP({x,z,k:29,rot,fs,s:1,r:1.9,seed:7});
     {const ax=PX[k0],az=PZ[k0],vx=fx-ax,vz=fz-az,L2=vx*vx+vz*vz||1;for(let i=Math.floor(Math.min(ax,fx))-2;i<=Math.ceil(Math.max(ax,fx))+2;i++)for(let j=Math.floor(Math.min(az,fz))-2;j<=Math.ceil(Math.max(az,fz))+2;j++){if(i<0||j<0||i>=N||j>=N)continue;
-     const px=i+.5,pz=j+.5,u=clamp(((px-ax)*vx+(pz-az)*vz)/L2,0,1),dd=Math.hypot(px-ax-u*vx,pz-az-u*vz);if(dd>1.15||qs[i*N+j]==1)continue;
-     const col=((i+j)&1)?T.road:T.road2,q=(i*N+j)*3,dk=.76;qs[i*N+j]=1;for(let k=0;k<3;k++){qDay[q+k]=col[k]*dk;qBase[q+k]=col[k]*dk*T.amb*T.tint[k]}}}}
+     const px=i+.5,pz=j+.5,u=clamp(((px-ax)*vx+(pz-az)*vz)/L2,0,1),dd=Math.hypot(px-ax-u*vx,pz-az-u*vz);if(dd>1.5||qs[i*N+j]==1)continue;
+     /* an asphalt driveway, dark grey against the snow */const col=((i+j)&1)?[64,66,70]:[72,74,78],q=(i*N+j)*3;qs[i*N+j]=1;for(let k=0;k<3;k++){qDay[q+k]=col[k];qBase[q+k]=col[k]*T.amb*T.tint[k]}}}}
    if(T.city){const BC=[[226,196,150],[232,214,178],[214,160,130],[236,226,206],[204,180,152],[222,186,170],[240,232,214],[206,206,196]];
     for(const side of[-1,1]){let px=null,pz=0;for(let k=SIDX-12;k<=FIDX+30;k+=3){const kk=pi(k),x=PX[kk]-TZ[kk]*side*3.3,z=PZ[kk]+TX[kk]*side*3.3;if(!far(x,z,3.05)||TUN[kk]){px=null;continue}clearT(x,z,0);if(px!=null)addP({x:px,z:pz,k:24,x2:x,z2:z,y2:hAt(x,z),s:1,r:.45,ca:[150,154,160],cb:[226,228,232]});px=x;pz=z}}
     for(let k=SIDX-16;k<FIDX+40;k+=7)for(const side of[-1,1]){const kk=pi(k),nx=-TZ[kk]*side,nz=TX[kk]*side,L=7.6+RP()*1.4,x=PX[kk]+nx*L,z=PZ[kk]+nz*L;if(T.lake&&(lakeD(x,z)<1.2||lakeD(x,z)<lakeD(PX[kk],PZ[kk])))continue;if(!far(x,z,6.6))continue;
