@@ -1,17 +1,17 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.3.0';
+const VERSION='0.3.1';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.3.0',d:['World leaderboard: pick a name and your best stage times go online. The old records board on the garage wall shows it now.',
-  'The stage records are gone: the world leaderboard is the record now, and the test area has its own best-lap list. Timo M\u00e4kinen is a village legend.',
+ {v:'0.3.1',d:['The stage records are gone: the world leaderboard is the record now, and the test area has its own best-lap list. Timo M\u00e4kinen is a village legend.',
   'Win the Group B championship to become the Flying Finn.',
   'Close any screen with the cross in its top right corner.',
-  'No dice in the driving: rocks and fallen trees always lie in the same places, and the same driving always gives the same time.',
-  'Three save slots on the title screen.',
   'New songs on the radio: SAUNA THUNDER on Rock Sauna and TALVI FLOW on RÄPPI FM. No song plays twice in a row.',
   'The open garage door shows the same weather as the window.',
   'Loki has a proper curly tail and a shadow.']},
+ {v:'0.3.0',d:['World leaderboard: pick a name and your best stage times go online. The old records board on the garage wall shows it now.',
+  'No dice in the driving: rocks and fallen trees always lie in the same places, and the same driving always gives the same time.',
+  'Three save slots on the title screen.']},
  {v:'0.2.9',d:['The weather builds up over the career: the first stages run at a clear sunrise, blizzards, downpours and night stages come later.',
   'Thunderstorms and thundersnow, now and then, with lightning and rolling thunder.',
   'The garage window shows the day\u2019s weather, and the test area behind the door has the same weather.',
