@@ -25,3 +25,15 @@ CREATE TABLE IF NOT EXISTS hits (
   ts INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS hits_ip ON hits (ip, ts);
+
+-- who has the game open, and counters such as runs driven (the worker also makes these itself)
+CREATE TABLE IF NOT EXISTS seen (
+  pid   TEXT PRIMARY KEY,
+  ts    INTEGER NOT NULL,
+  first INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS seen_ts ON seen (ts);
+CREATE TABLE IF NOT EXISTS counters (
+  k TEXT PRIMARY KEY,
+  v INTEGER NOT NULL
+);

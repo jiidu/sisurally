@@ -1,8 +1,15 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.3.1';
+const VERSION='0.3.2';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.3.2',d:['Time attack: drive any stage alone, in clear weather, and go for the world record.',
+  'Every run is measured against the world record. Beat it and the whole screen celebrates.',
+  'World ranking: every stage and the test area give points, 1000 x world record / your time. See it from the leaderboard.',
+  'The world leaderboard got gold, silver and bronze trophies.',
+  'The Flying Finn is now crowned only when every gold trophy is in the cabinet: every stage won in every class.',
+  'See how many drivers are online right now in the garage. Players ever, players today and runs driven are in the career stats.',
+  'More 80s synth on NEON 88.8 (POLAR NIGHT DRIVE, KAAMOS LASER, VHS SUNSET) and a new station, DISCO 79.0 (SAUNA DISCO 1979, MIRRORBALL MIDNIGHT, ITALO NIGHTS).']},
  {v:'0.3.1',d:['The stage records are gone: the world leaderboard is the record now, and the test area has its own best-lap list. Timo M\u00e4kinen is a village legend.',
   'Win the Group B championship to become the Flying Finn.',
   'Close any screen with the cross in its top right corner.',
@@ -242,7 +249,7 @@ const NOTEBOOK=[
  {t:'THE LEGEND OF TIMO MÄKINEN',cls:3}];
 
 const STORY='FINLAND, JANUARY 1996. THE SUN IS FINALLY COMING BACK.\n\nYou were six the first time you stood in the snow by a forest road and heard them coming. First the engine, far away in the trees. Then the spray of snow, the headlights, and a car flying past sideways.\n\nYou never forgot that sound.\n\nOn your bedroom wall hung a faded poster of TIMO MÄKINEN flying through the air in his little MINI. Grandpa gave it to you. He had stood by those same roads in the sixties and never stopped talking about it.\n\nThe poster hangs in the garage now. In the village they still say nobody has ever driven these roads faster than Timo did.\n\nNow it is your turn.';
-const ENDING='YOU DID IT.\n\nGroup B champion. In the village they have started calling you the Flying Finn, and the old men say even Timo would have tipped his cap.\n\nYour own photo goes up on the garage wall. Grandpa would have liked that. You pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
+const ENDING='YOU DID IT.\n\nEvery gold trophy in the cabinet is yours. In the village they have started calling you the Flying Finn, and the old men say even Timo would have tipped his cap.\n\nYour own photo goes up on the garage wall. Grandpa would have liked that. You pour a cup of coffee and just listen to the quiet for a while.\n\nThe sun is up. See you tomorrow morning.';
 
 /* ---- sponsors: they phone the garage ---- */
 const SPONSORS=[
