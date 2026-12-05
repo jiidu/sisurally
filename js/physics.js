@@ -238,6 +238,8 @@ function startSession(mode,ti,cls,slot){build(ti);applyWeather();wsReset();const
   for(let i=0;i<3;i++){const d=pool[(i+(R()*3|0))%pool.length];cars.push(mkCar(d,C.aiParts,aiSetup(cls,tr),tr,{look:natFlag(aiLook(cls,R,i+1+(R()*20|0)),names[i],R),ai:{skill:C.skill*(.96+R()*.06),line:.8,ph:R()*6},name:names[i]}))}
   const order=[cars[1],cars[2],cars[3],pl];order.forEach((cr,i)=>placeCar(cr,(OPEN?SIDX-3:PN-10)-Math.floor(i/2)*7,i%2?1:-1));
   order.forEach(cr=>cr.prog=OPEN?cr.idx-SIDX:-(PN-cr.idx));
+  /* the player's car corners on the arcade assist, far past its tyres' grip; the rivals get grip of their own to match (aiGrip in CLASSES) */
+  for(const cr of cars)if(cr.ai){const gm=C.aiGrip||1;cr.muF*=gm;cr.muR*=gm;cr.muOff*=gm}
   for(const cr of cars)if(cr.ai){cr.errNext=(20+R()*35)*Math.pow(cr.ai.skill/.8,2);if(R()<C.dnf)cr.dnfAt=25+R()*55}}
  else{placeCar(pl,OPEN?SIDX-3:PN-10,0);pl.prog=OPEN?pl.idx-SIDX:-(PN-pl.idx)}
  for(const n of NOTES)n.called=false;

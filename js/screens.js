@@ -1060,7 +1060,7 @@ function drawCrown(){if(++crownT<=RECAP_L){drawRecap(crownT);return}const t=crow
 /* ---------- HOT STUFF: a computer magazine on top of the trophy cabinet that takes the game apart ---------- */
 let magPage=0;const MAG={files:null},MAG_N=5;
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
-const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',303,45403],['world.js',685,94064],['physics.js',364,43741],['screens.js',1376,201619],['online.js',145,17742],['main.js',644,85835],['favicon.svg',24,1171]];
+const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',331,49530],['world.js',764,104483],['physics.js',371,45547],['screens.js',1440,213302],['online.js',154,18978],['main.js',683,93049],['favicon.svg',24,1195]];
 function magLoad(){if(!MAG.files)MAG.files=MAG_FILES.map(([n,l,b])=>({n,l,b}));if(typeof lbStats=='function')lbStats()}
 const kb=b=>(b/1024).toFixed(0)+' KB',INKM='#24242c',GREYM='#6a6458',REDM='#c01810';
 /* an open magazine: two printed pages side by side, the fold down the middle, the other pages' edges at the sides */
