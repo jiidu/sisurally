@@ -1271,7 +1271,6 @@ function drawResults(){const r=RES;if(!r){go('garage');return}
   if(r.pb&&!(r.judge&&r.judge.wr))N.push(['NEW PERSONAL BEST',PAL.warm,6.5]);
   if(r.promo){N.push(['ALL STAGES WON! PROMOTED TO '+r.promo.to,PAL.grn,7]);N.push(['NEW CARS AND NOTEBOOK PAGES UNLOCKED',PAL.grn,6.5])}
   if(r.legend)N.push(['EVERY GOLD TROPHY IS YOURS. THE WHOLE VILLAGE IS TALKING.',PAL.grn,6.5]);
-  if(!sp&&!(save.sponsors||[]).length)N.push(['NO SPONSORS YET - ANSWER THE PHONE IN THE GARAGE',PAL.dim,6]);
   const gap=Math.min(10,(166-y)/N.length),k=Math.min(1,gap/9);y+=2;for(const[t,c,sz]of N){txt(t,LW/2,y+gap*.6,c,Math.max(5,sz*k),'center');y+=gap}}
  else{panel(24,20,272,150,null);goldBar(27,23,266,'TIME ATTACK - '+TRACKS[r.ti].n);
   txt(r.time!=null?fmt(r.time):'NO TIME',LW/2,64,r.judge&&r.judge.wr?'#f6d050':PAL.txt,18,'center');let y=84;
