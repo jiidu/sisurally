@@ -155,7 +155,7 @@ const PD=[
   ch:['Am','Am','C','Em'],
   mel:[[71,1],[69,1],[68,1],[69,1],[72,4],[74,1],[72,1],[71,1],[72,1],[76,4],[77,1],[76,1],[75,1],[76,1],[83,1],[81,1],[80,1],[81,1],[83,1],[81,1],[80,1],[81,1],[84,4],
    [81,2],[84,2],[83,2],[81,2],[79,2],[81,2],[83,2],[81,2],[79,2],[81,2],[83,2],[81,2],[79,2],[78,2],[76,4]]},
- {n:'FUR ELISE',by:'L. VAN BEETHOVEN 1810',sty:'piano',bpm:104,per:12,bt:6,cpb:2,ld:'pno',ld2:'pno',
+ {n:'FUR ELISE',by:'L. VAN BEETHOVEN 1810',sty:'piano',bpm:84,per:12,bt:6,cpb:2,ld:'pno',ld2:'pno',lh:[0,1,1,1,0,1,1,1],
   ch:['Am','Am','E','Am','Am','Am','E','Am'],
   mel:[[88,1],[87,1],[88,1],[83,1],[86,1],[84,1],[81,2],[0,1],[72,1],[76,1],[81,1],[83,2],[0,1],[76,1],[80,1],[83,1],[84,2],[0,1],[76,1],[88,1],[87,1],
    [88,1],[87,1],[88,1],[83,1],[86,1],[84,1],[81,2],[0,1],[72,1],[76,1],[81,1],[83,2],[0,1],[76,1],[84,1],[83,1],[81,4],[88,1],[87,1]]},
@@ -298,7 +298,9 @@ const STY={
  /* church organ: the chord held over a pedal note */
  hymn(c,t){const{e,ch,r,sd,per}=c;if(e==0){Pad('organ',ch,t,sd*per*.98,1);Bs('sub',r-12,t,sd*per*.95,.7)}},
  /* solo piano: the left hand plays broken chords */
- piano(c,t){const{e,ch,r,sd,per}=c,L=[r,...ch.map(m=>m-12)];if(per==12){const q=e%6;if(q%2==0)I('pno',[r,r+7,r+12][q/2],t,sd*2,.42)}else if(e%2==0)I('pno',e==0?r:[L[1],L[3],L[2],L[3]][(e/2)%4],t,sd*(e==0?4:1.8),.38)},
+ /* in 3/8 (per 12, two bars of six sixteenths) the left hand breaks the chord in the first three sixteenths, as in Fur Elise;
+    S.lh can leave a bar out (0) where the right hand plays alone */
+ piano(c,t){const{e,ch,r,sd,per}=c,L=[r,...ch.map(m=>m-12)];if(per==12){const q=e%6;if(q<3&&!(c.part=='p'&&c.S.lh&&!c.S.lh[c.ci%c.S.lh.length])){const mi=ch.some(m=>(m-r)%12==3);I('pno',(mi?[r,r+7,r+12]:[r,r+12,r+16])[q],t,sd*(q==2?4:3),.42)}}else if(e%2==0)I('pno',e==0?r:[L[1],L[3],L[2],L[3]][(e/2)%4],t,sd*(e==0?4:1.8),.38)},
  /* a galop: brisk two-beat, strings on the off-beats, snare and cymbals */
  galop(c,t){const{e,ch,r,sd}=c;if(e==0||e==8){Bs('up',r+(e?7:0),t,sd*2.5,.9);Dk(t,.35);if(e==0)Dhh(t,.45,1)}if(e==4||e==12){Stab('str',ch,t,sd*1.2,.9);Dsn(t,.5)}if(c.part=='p'&&e>=12&&c.n%4==3)Dsn(t,.22)},
  /* a brass band march: bass drum and cymbals together, snare, a tuba oom-pah */
@@ -335,7 +337,7 @@ function pdStep(st,t0,sd){const S=PD[pdSong];if(S.own=='ave')return aveStep(st,t
  let part,mb=0,pass=0;if(k<0)part='in';else if(k<H){part='p';pass=(k/B)|0;mb=k%B}else if(k<H+2)part='br';else if(k-2<S.P*B){part='p';pass=((k-2)/B)|0;mb=(k-2)%B}else part='end';
  const role=part!='p'?'':pass==S.P-1?'ab':['a','b','ab'][pass%3],ci=part=='p'?mb*S.cpb+(S.cpb>1&&e>=per/2?1:0):n%2?S.C.length-1:0,C=S.C[ci%S.C.length];
  if(part=='end'){if(e==0){Dk(t0,.6);Dcr(t0,1);Pad('str',C.t,t0,sd*per,1);Bs('up',C.r,t0,sd*per*.9,.8)}return}
- STY[S.sty]({S,e,per,bt:S.bt,ch:C.t,r:C.r,sd,part,role,n},t0);
+ STY[S.sty]({S,e,per,bt:S.bt,ch:C.t,r:C.r,sd,part,role,n,ci},t0);
  if(part=='p'){const w=S.M[mb*per+e];if(w){const m=w[0]+(S.oct||0),d=sd*w[1]*.95;
   pdTo=pdLd;if(role=='a'||role=='ab')I(S.ld,m,t0,d);if(role=='b')I(S.ld2||S.ld,m+(S.ld2=='glock'?12:0),t0,d);if(role=='ab'&&S.ld2)I(S.ld2,under(m,C.t),t0,d,.6);
   const L3=S.keep?null:S.ld3||LD3[S.sty];if(role=='ab'&&L3&&L3!=S.ld&&L3!=S.ld2)I(L3,m+12,t0,d,.3);pdTo=pdOut}
@@ -425,7 +427,7 @@ let wasInG=false;
 /* every visit to the garage starts with the radio on, on a random music station: never on the talk station and never
    switched off - those happen only when the player tunes there by hand during the visit */
 function garageRadioIn(){radioOn=true;rCh=0;if(mGenre=='radio')rReset=true}
-function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','shelf','stats','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','credits','loading'].includes(scr),genre=!musicOn?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='results'?'win':scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
+function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','shelf','stats','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','credits','loading'].includes(scr),genre=!musicOn||scr=='lbname'?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='results'?'win':scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
  if(inG&&!wasInG&&musicOn){wasInG=true;garageRadioIn();return}wasInG=inG;
  if(genre=='radio'&&mGenre=='radio'&&rReset){mNext=t+.15;mStep=0;radioTune();if(rTalk)djStart(t+.25)}rReset=false;rTalk=0;
  if(genre!=mGenre){adStop();if(genre=='radio')radioTune();mGenre=genre;mNext=t+.15;mStep=0;if(genre=='ps1')raceNext();if(genre=='theme'){if(!acG)initAcid();acDly.delayTime.setValueAtTime(60/TH_BPM*.75,t);psNow={n:'SISU RALLY THEME',f:fr}}
