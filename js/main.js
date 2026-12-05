@@ -112,10 +112,11 @@ const TH_BPM=140,TH_ROOT=[45,41,48,43],TH_CH=[[57,60,64],[53,57,60],[55,60,64],[
    break in the middle, one bar of ending. HOPPIPÄÄ and JUNPUTUS are the station's own tracks; HOPPIPÄÄ is, played by rapStep. */
 const PD=[
  {n:'THE BLUE DANUBE',by:'J. STRAUSS II 1866',sty:'waltz',bpm:170,per:12,ld:'str',ld2:'flute',comp:'pluck',
-  ch:['D','D','D','D','D','D','D','D','D','A7','A7','A7','A7','A7','A7','A7','A7','A7','A7','D','D','D','D','D'],
-  mel:[[0,8],[62,4],[62,4],[66,4],[69,4],[69,12],[0,4],[81,4],[81,4],[0,4],[78,4],[78,4],[0,8],[62,4],[62,4],[66,4],[69,4],[69,12],[0,4],[81,4],[81,4],[0,4],[79,4],[79,4],
-   [0,8],[61,4],[61,4],[64,4],[71,4],[71,12],[0,4],[83,4],[83,4],[0,4],[79,4],[79,4],[0,8],[61,4],[61,4],[64,4],[71,4],[71,12],[0,4],[83,4],[83,4],[0,4],[78,4],[78,4],
-   [0,8],[62,4],[62,4],[66,4],[69,4],[74,12],[74,12]]},
+  /* four-bar phrases: D F# A, the long note, then the two high notes on beat three and the next downbeat; the next phrase's pick-up ends each one */
+  ch:['D','D','D','D','D','D','A7','A7','A7','A7','A7','A7','A7','A7','A7','D','D','D','D','D'],
+  mel:[[62,4],[66,4],[69,4],[69,8],[81,4],[81,8],[78,4],[78,8],[62,4],[62,4],[66,4],[69,4],[69,8],[81,4],[81,8],[79,4],[79,8],[61,4],
+   [61,4],[64,4],[71,4],[71,8],[83,4],[83,8],[79,4],[79,8],[61,4],[61,4],[64,4],[71,4],[71,8],[83,4],[83,8],[78,4],[78,8],[62,4],
+   [62,4],[66,4],[69,4],[74,8],[86,4],[86,8],[81,4],[81,8],[62,4]]},
  {n:'OH! SUSANNA',by:'S. FOSTER 1848',sty:'polka',bpm:132,per:16,ld:'banjo',ld2:'fiddle',comp:'banjo',race:1,
   ch:['C','C','G','C','C','F','C','C','C'],
   mel:[[0,12],[72,2],[74,2],[76,2],[79,2],[79,3],[81,1],[79,2],[76,2],[72,3],[74,1],[76,2],[76,2],[74,2],[72,2],[74,6],[72,1],[74,1],
@@ -194,9 +195,10 @@ const PD=[
   ch:['C','C','F','C'],
   mel:[[79,2],[76,2],[74,2],[72,2],[74,2],[76,2],[79,2],[76,2],[74,2],[72,2],[74,2],[76,2],[74,2],[76,2],[79,2],[76,2],[79,2],[81,2],[76,2],[81,2],[79,2],[76,2],[74,2],[72,2]]},
  {n:'THE ENTERTAINER',s:'ENTERTAINER',by:'S. JOPLIN 1902',sty:'rag',bpm:80,per:16,cpb:2,ld:'pno',ld2:'glock',
-  ch:['C','C','C','G7','C','C','D7','G7'],
-  mel:[[76,1],[84,2],[76,1],[84,2],[76,1],[84,7],[84,1],[86,1],[87,1],[88,1],[84,1],[86,1],[88,2],[83,1],[86,2],[84,5],[74,1],[75,1],
-   [76,1],[84,2],[76,1],[84,2],[76,1],[84,7],[81,1],[79,1],[78,1],[81,1],[84,1],[88,2],[86,1],[84,1],[81,1],[86,6],[74,1],[75,1]]},
+  /* two 2/4 bars to a step-bar: the long C is held to the second beat, a sixteenth rest, then the run in from the upbeat */
+  ch:['C','C','G7','C','C','C','D7','G7'],
+  mel:[[76,1],[84,2],[76,1],[84,2],[76,1],[84,5],[0,1],[84,1],[86,1],[87,1],[88,1],[84,1],[86,1],[88,2],[83,1],[86,2],[84,4],[0,2],[74,1],[75,1],
+   [76,1],[84,2],[76,1],[84,2],[76,1],[84,5],[0,1],[81,1],[79,1],[78,1],[81,1],[84,1],[88,2],[86,1],[84,1],[81,1],[86,5],[0,2],[74,1],[75,1]]},
  {n:'GYMNOPEDIE NO. 1',s:'GYMNOPEDIE',keep:1,by:'E. SATIE 1888',sty:'ballad',bpm:72,per:12,ld:'pno',ld2:'flute',
   ch:['Gmaj7','Dmaj7','Gmaj7','Dmaj7','Gmaj7','Dmaj7','Gmaj7','Dmaj7','Gmaj7','Dmaj7','Gmaj7','Dmaj7'],
   mel:[[0,4],[78,4],[81,4],[79,4],[78,4],[73,4],[71,4],[73,4],[74,4],[69,12],[66,12],[66,12],[0,4],[78,4],[81,4],[79,4],[78,4],[73,4],[71,4],[73,4],[74,4],[69,12],[66,12],[66,12]]},
@@ -315,7 +317,7 @@ const STY={
  /* techno: a kick on every beat, open hats and the bass between them, claps on two and four; the kick drops out in the break */
  techno(c,t){const{e,ch,r,sd,part,n}=c,brk=part=='br';if(e%4==0&&!brk)Dk(t,.6);if(e%4==2){Dhh(t,.6,1);if(!brk)Bs('sub',r,t,sd*1.6,.7)}else Dhh(t,.22);
   if((e==4||e==12)&&part!='in')Dcl(t,.6);if(e==0&&n%8==0)Dcr(t,.5);if(brk&&e==0)Pad('str',ch,t,sd*c.per,.8);if(part=='p'&&(e==6||e==14)&&c.role!='a')Stab('syn',ch,t,sd,.6)},
- rag(c,t){const{e,ch,r,sd}=c;if(e==0||e==8)I('pno',r+(e?19:12),t,sd*2.5,.6),I('pno',r+(e?7:0),t,sd*2.5,.5);if(e==4||e==12)Stab('pno',ch.map(m=>m-12),t,sd*2,1.2)}};
+ /* stride left hand on the eighths: bass (root, then the fifth) and the chord in turn */rag(c,t){const{e,ch,r,sd}=c;if(e%4==0){const b=e%8?r+7:r;I('pno',b+12,t,sd*1.8,.5),I('pno',b,t,sd*1.8,.45)}else if(e%4==2)Stab('pno',ch.map(m=>m-12),t,sd*1.4,1.05)}};
 /* one step of the current song */
 /* AVE MARIA: Gounod's tune over Bach's first prelude in C. Every bar of the prelude is five notes, the first two held,
    the top three broken twice over; the last bars and the final cadence are written out */
