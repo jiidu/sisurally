@@ -14,6 +14,7 @@ const PATCH=[
   'The garage door at the test area stands open, with the lamp on inside.',
   'The theme on the start screen is louder, and START drives off the screen when you press it.',
   'The thickest fog and the worst blizzards leave more of the road in sight.',
+  'A CREDITS & FEEDBACK book on the bookshelf, which also has a new order: settings, patch notes and credits stand a little apart.',
   'AVE MARIA on PASIRADIO: Gounod\'s tune over Bach\'s first prelude.']},
  {v:'0.3.8',date:'2026-12-04',d:['PASIRADIO 107.0 MHZ in the garage: 31 free tunes in their own styles, Pasi the host, ad breaks and quiet spells. Click the radio for the next song, but not too hard.',
   'Races are quiet by default. Race music can be turned on in the settings.',
