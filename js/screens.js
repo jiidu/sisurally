@@ -665,7 +665,9 @@ let profOpen=false,profFoc=0,profDel=-1,delSel=1;
 function deleteProfile(n){try{localStorage.removeItem(slotKey(n));localStorage.removeItem('sisurally_photos'+(n?'_'+(n+1):''))}catch(e){}SLOTC=null;if(n==SLOT)PHOTOS=null}
 function drawTrash(x,y,on){const c=on?'#ff7060':'#9a9ab8';g.fillStyle=c;g.fillRect(x+1,y+1.6,7,1);g.fillRect(x+3,y+.6,3,1);g.beginPath();g.moveTo(x+1.6,y+3);g.lineTo(x+7.4,y+3);g.lineTo(x+6.8,y+9);g.lineTo(x+2.2,y+9);g.closePath();g.fill();
  g.fillStyle='rgba(14,18,40,.9)';for(let i=0;i<3;i++)g.fillRect(x+2.9+i*1.3,y+4,.55,4)}
-function startCareer(n){setSlot(n);save=newSave();/* a new career starts with the chase camera */camMode=1;try{localStorage.setItem('sunrise_cam2',1)}catch(e){}writeSave();try{localStorage.removeItem(photoKey())}catch(e){}PHOTOS=null;wipeAsk=false;tSlot=-1;storyT=0;go('story')}
+function startCareer(n){setSlot(n);save=newSave();/* a new career starts with the chase camera */camMode=1;try{localStorage.setItem('sunrise_cam2',1)}catch(e){}writeSave();try{localStorage.removeItem(photoKey())}catch(e){}PHOTOS=null;wipeAsk=false;tSlot=-1;storyT=0;
+ /* the first thing a new career asks is the driver's name (it goes on the world leaderboard); Esc leaves it for later, and offline there is nothing to ask */
+ if(typeof LB!='undefined'&&!LB.off){LBN.mode='name';LBN.txt='';LBN.msg='';LBN.busy=false;LBN.ret='story';LBN.first=true;go('lbname',0)}else go('story')}
 
 const SCREENS={
  title:{draw(){drawNight(1);titleLogo();
