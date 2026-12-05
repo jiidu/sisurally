@@ -1,11 +1,11 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.10';
+const VERSION='0.4.11';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.10',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+ {v:'0.4.11',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'A new career asks your name for the world leaderboard right after the story. Esc leaves it for later. The radio keeps quiet while you think of a name, and the recovery code can wait: LATER.',
-  'The other drivers are much quicker now, most of all in the RUST BUCKET CUP and the CLUBMAN TROPHY: they carry far more speed through the corners, and they crash and retire far less often.',
+  'The other drivers are much quicker now and brave in the corners, most of all in the RUST BUCKET CUP and the CLUBMAN TROPHY: they carry far more speed through the corners, and they crash and retire far less often.',
   'HOT STUFF magazine has counted the game again.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
   'Every car has wings over the wheels and mud flaps front and rear.',
@@ -110,10 +110,10 @@ const surfName=tr=>SURF[tr.surf].n+(tr.asph?' + TARMAC':'');
 const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel',tarmac:'gravel'})[tr.surf];
 
 const CLASSES=[
- {id:'D',n:'RUST BUCKET CUP',prize:[3000,1500,750,0],dnf:.07,bonus:6000,mult:1,skill:.9,aiGrip:1.5,liv:'rust',aiParts:{},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'winter',ice:'studded'}},
- {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.05,bonus:15000,mult:2.5,skill:.92,aiGrip:1.45,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.03,bonus:40000,mult:6,skill:.94,aiGrip:1.35,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1,tq1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.02,bonus:0,mult:14,skill:.97,aiGrip:1.25,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1,tq1:1,tq2:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
+ {id:'D',n:'RUST BUCKET CUP',prize:[3000,1500,750,0],dnf:.07,bonus:6000,mult:1,skill:1,aiGrip:1.5,aiMu:1,liv:'rust',aiParts:{},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'winter',ice:'studded'}},
+ {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.05,bonus:15000,mult:2.5,skill:1,aiGrip:1.45,aiMu:.95,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.03,bonus:40000,mult:6,skill:.96,aiGrip:1.35,aiMu:.88,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1,tq1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.02,bonus:0,mult:14,skill:.97,aiGrip:1.25,aiMu:.82,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1,tq1:1,tq2:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
 
 /* K = top speed (m/s) x final drive ratio. wf = share of weight on front axle. */
 const CARS=[
