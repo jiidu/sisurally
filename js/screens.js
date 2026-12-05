@@ -16,6 +16,8 @@ function callOf(e){return typeof e=='string'?{t:'offer',id:e}:e}
 function queueMisc(){save.callQ=save.callQ||[];let i;do{i=(Math.random()*MISC.length)|0}while(i==save.lastMisc&&MISC.length>1);save.lastMisc=i;save.callQ.push({t:'misc',i})}
 function sponsorMood(pos){const ch=pos>=4?.25:pos==3?.1:pos==2?.04:0;for(const id of (save.sponsors||[]).slice())if(Math.random()<ch){save.sponsors.splice(save.sponsors.indexOf(id),1);save.called.push(id);save.callQ.push({t:'quit',id,why:'lose'});return}}
 function answerCall(yes){const e=callOf(save.callQ.shift());callOpen=null;
+ /* the new version call: restart now, or it waits for the next start */
+ if(e.t=='update'){if(yes){sfxOk();writeSave();setTimeout(()=>location.reload(),150)}else{sfxSel();msgBox='The new version is waiting. It comes in the next time the game starts.'}return}
  if(e.t=='offer'){const sp=SPONSORS.find(q=>q.id==e.id);save.called.push(e.id);
   if(yes){const rv=save.sponsors.filter(id=>{const q=SPONSORS.find(z=>z.id==id);return q&&q.cat==sp.cat});save.sponsors.push(e.id);msgBox=sp.n+' is now on your car. They pay '+mk(sp.per)+' every race.';
    for(const r of rv)if(Math.random()<.6){save.sponsors.splice(save.sponsors.indexOf(r),1);save.callQ.push({t:'quit',id:r,why:'rival',rival:e.id})}
@@ -25,7 +27,7 @@ function answerCall(yes){const e=callOf(save.callQ.shift());callOpen=null;
  autoSave()}
 function newOwn(){return{parts:{},tyres:TYRES.map(t=>t.id),setups:{}}}
 function hasSave(n){try{return !!localStorage.getItem(slotKey(n==null?SLOT:n))}catch(e){return false}}
-function loadSave(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n==null?SLOT:n)));if(s&&s.owned){s.sponsors=s.sponsors||[];s.callQ=s.callQ||[];s.called=s.called||[];s.visitQ=s.visitQ||[];if(!s.raceN)s.callQ=[];
+function loadSave(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n==null?SLOT:n)));if(s&&s.owned){s.sponsors=s.sponsors||[];s.callQ=(s.callQ||[]).filter(c=>!(c&&c.t=='update'));s.called=s.called||[];s.visitQ=s.visitQ||[];if(!s.raceN)s.callQ=[];
   /* 0.3.4 added rally numbers: old saves stored the place in the shorter list */if(!s.numV){const OLD=['','1','7','11','23','37','55','69','99'];for(const k in s.owned){const L=s.owned[k]&&s.owned[k].look;if(L&&L.number)L.number=Math.max(0,KIT.number.o.indexOf(OLD[L.number]||''))}s.numV=1}return s}}catch(e){}return null}
 function writeSave(){SLOTC=null;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(save))}catch(e){}}
 /* autosave at sensible moments (after a race, a purchase, a deal, leaving the tuning bench) with a small note in the corner */
@@ -616,6 +618,9 @@ function drawCall(){const e=callOf(save.callQ[0]||'');g.fillStyle='rgba(2,4,8,.5
  else if(e.t=='quit'){const sp=SPONSORS.find(q=>q.id==e.id)||SPONSORS[0],rv=e.rival?SPONSORS.find(q=>q.id==e.rival):null;txt(sp.n,LW/2,52,PAL.red,9,'center');sponPlate(sp,LW/2,56);y=78;
   const t=(e.why=='rival'&&rv?QUIT_RIVAL:QUIT_LOSE[sp.id.length%QUIT_LOSE.length]).replace('{N}',sp.n).replace('{R}',rv?rv.n:'');y+=para('"'+t+'"',52,y,216,PAL.txt,9,6.8)+6;
   txt('SPONSOR DEAL ENDED',LW/2,y,PAL.red,7,'center');btn('HANG UP',125,152,70,()=>answerCall(true))}
+ else if(e.t=='update'){txt('THE SISU RALLY WORKSHOP',LW/2,54,PAL.warm,9,'center');y=70;
+  y+=para('"Hello! A new version of Sisu Rally is ready. It comes in when the game starts again. Your garage, cars and times stay just as they are."',52,y,216,PAL.txt,9,6.8)+6;
+  txt('VERSION '+VERSION+'  >  '+e.v,LW/2,y,PAL.grn,7.5,'center');btn('RESTART NOW',84,152,70,()=>answerCall(true));btn('LATER',166,152,70,()=>answerCall(false))}
  else{const m=MISC[e.i]||MISC[0];txt(m.who,LW/2,54,PAL.warm,9,'center');y=70;y+=para('"'+m.text+'"',52,y,216,PAL.txt,9,6.8)+6;
   if(m.mk)txt(m.mk>0?'+'+mk(m.mk):'-'+mk(-m.mk),LW/2,y,m.mk>0?PAL.grn:PAL.red,7.5,'center');btn('HANG UP',125,152,70,()=>answerCall(true))}}
 function noteIcon(cx,cy,n,col,sc){sc=sc||1;g.save();g.translate(cx,cy);g.scale(sc,sc);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=2;g.lineCap='round';
