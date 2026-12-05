@@ -1,12 +1,13 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.11';
+const VERSION='0.4.12';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.11',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+ {v:'0.4.12',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'A new career asks your name for the world leaderboard right after the story. Esc leaves it for later. The radio keeps quiet while you think of a name, and the recovery code can wait: LATER.',
   'The other drivers are much quicker now and brave in the corners, most of all in the RUST BUCKET CUP and the CLUBMAN TROPHY: they carry far more speed through the corners, and they crash and retire far less often.',
   'HOT STUFF magazine has counted the game again.',
+  'Coffee is cheap again, as it was in those days: still a lot cheaper than tires.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
   'Every car has wings over the wheels and mud flaps front and rear.',
   'In the garage the bonnet is up and you can see the engine. Hold the mouse on the car to start it and rev it, and point at it to see its make and model.',
@@ -285,7 +286,7 @@ const SPONSORS=[
  {id:'radio',cat:'media',s:'KAAMOS',logo:'radio',col:[230,120,30],tc:[20,20,30],n:'RADIO KAAMOS 94.2 FM',per:3000,win:6000,cls:2,text:'Gooooood morning, this is Radio Kaamos! Schlager and rally results all day long! Wear our logo: 3000 per race, and when you win we play your favourite song.'},
  {id:'poro',cat:'food',s:'PORO',logo:'deer',col:[90,50,30],tc:[240,220,180],n:'POROKUNINGAS JERKY',per:5000,win:10000,cls:2,text:'Porokuningas reindeer jerky. Strong taste, strong car. 5000 per race, 10000 per win. The reindeer was not available for comment.'},
  {id:'mobile',cat:'phone',s:'MEGA',logo:'phone',col:[30,30,120],tc:[120,220,255],n:'MEGA MOBILE 1996',per:8000,win:15000,cls:3,text:'Hello from the future! Mobile phones! Ours fits in a big pocket and the battery lasts almost an hour. 8000 per race, 15000 per win. Call us. From anywhere!'},
- {id:'kahvi',cat:'drink',s:'KAHVI',logo:'cup',col:[70,40,25],tc:[240,220,180],n:'KAFFE-KALLE COFFEE',per:300,win:900,cls:0,text:'Kalle here, I roast coffee. Rally drivers drink a lot of coffee, I have noticed. 300 a race, 900 a win, and a bag of coffee every week. At today’s coffee prices that is the better half of the deal.'},
+ {id:'kahvi',cat:'drink',s:'KAHVI',logo:'cup',col:[70,40,25],tc:[240,220,180],n:'KAFFE-KALLE COFFEE',per:300,win:900,cls:0,text:'Kalle here, I roast coffee. Rally drivers drink a lot of coffee, I have noticed. 300 a race, 900 a win, and a bag of coffee every week. Coffee is still cheaper than tires these days, but a bag every week adds up.'},
  {id:'hauki',cat:'outdoor',s:'HAUKI',logo:'fish',col:[40,90,120],tc:[230,240,250],n:'HAUKI-HANNU FISHING',per:280,win:1200,cls:0,text:'Hannu, fishing supplies. In winter we fish through the ice. You drive on the ice. We are basically colleagues. 280 per race, 1200 per win.'},
  {id:'raimo',cat:'hardware',s:'RAIMO',logo:'bolt',col:[240,200,30],tc:[20,20,20],n:'RAUTA-RAIMO TOOLS',per:1100,win:2200,cls:1,text:'Raimo from Rauta-Raimo. Better tools than Toivola, and cheaper, write that down. 1100 every race. Do not tell Toivola.'},
  {id:'kumi',cat:'tires',s:'KUMI',logo:'wheel',col:[20,20,20],tc:[240,240,240],n:'KUMI-KUSTI TIRES',per:1400,win:2600,cls:1,text:'Kusti, tire shop. You wear out tires faster than anyone in the county. That makes you my best customer AND my best advert. 1400 per race.'},
