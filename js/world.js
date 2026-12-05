@@ -160,7 +160,8 @@ function fisherParts(R){const coats=[[206,96,30],[44,96,62],[44,74,146],[156,34,
  if(R()<.55)p.push([-.42,-.37,.32,.37,0,1.05,[176,42,30]],[-.46,-.33,.28,.41,.96,1,[60,60,60]]);
  if(R()<.5)p.push([-1.05,-.45,-.24,.24,0,.13,[204,60,40]],[-1,-.55,-.19,.19,.13,.32,[96,74,52]]);
  if(R()<.25)p.push([-.6,.4,.55,1.45,0,1.15,R()<.5?[64,112,72]:[176,64,48]],[-.62,.42,.53,1.47,1.15,1.22,[60,60,64]]);
- return p}
+ /* a seated person: scaled down to stand beside the other people in the world */
+ return p.map(b=>[b[0]*.7,b[1]*.7,b[2]*.7,b[3]*.7,b[4]*.7,b[5]*.7,b[6]])}
 /* a person standing on a footbridge, out for a walk, with the dog */
 function walkerParts(b,h){const coat=[60,90,150];return[[-.08,.08,b-.12,b+.12,h,h+.45,[44,44,60]],[-.12,.12,b-.18,b+.18,h+.45,h+.95,coat],[-.09,.09,b-.09,b+.09,h+.95,h+1.13,[226,186,156]],[-.1,.1,b-.1,b+.1,h+1.1,h+1.2,[200,60,50]],
  [-.1,.1,b+.45,b+.95,h+.12,h+.32,[150,110,70]],[-.08,.08,b+.85,b+1.05,h+.25,h+.42,[150,110,70]],[-.08,-.04,b+.5,b+.54,h,h+.14,[150,110,70]],[.04,.08,b+.5,b+.54,h,h+.14,[150,110,70]],[-.08,-.04,b+.86,b+.9,h,h+.14,[150,110,70]],[.04,.08,b+.86,b+.9,h,h+.14,[150,110,70]]]}
@@ -182,7 +183,7 @@ function placeExtras(addP,clearT,far){const RA=rng(T.seed*13+5),face=(k,side)=>M
   {const k=pi(tu.s+2),foot=RA()<.5;for(const sd of[-1,1])for(let L=3;L<=14;L+=1.5)clearT(PX[k]-TZ[k]*sd*L,PZ[k]+TX[k]*sd*L,1);addP({x:PX[k],z:PZ[k],k:28,rot:Math.atan2(TZ[k],TX[k]),s:1,nc:1,parts:overpassParts(foot)})}}
  /* ice fishers out on the frozen lake, some in pairs */
  if(T.fishers&&T.lake){for(let n=0,c=0;n<800&&c<T.fishers;n++){const a=RA()*TAU,r=T.fishR[0]+RA()*(T.fishR[1]-T.fishR[0]),x=C0+Math.cos(a)*T.lake[0]*r,z=C0+Math.sin(a)*T.lake[1]*r;if(!far(x,z,6))continue;
-  const rot=RA()*TAU;clearT(x,z,1);addP({x,z,k:28,rot,s:1,r:.45,parts:fisherParts(RA)});if(RA()<.5){const x2=x+Math.cos(rot+1.6)*1.9,z2=z+Math.sin(rot+1.6)*1.9;if(far(x2,z2,6))addP({x:x2,z:z2,k:28,rot:rot+(RA()-.5),s:1,r:.45,parts:fisherParts(RA)})}c++}}
+  const rot=RA()*TAU;clearT(x,z,1);addP({x,z,k:28,rot,s:1,r:.32,parts:fisherParts(RA)});if(RA()<.5){const x2=x+Math.cos(rot+1.6)*1.4,z2=z+Math.sin(rot+1.6)*1.4;if(far(x2,z2,6))addP({x:x2,z:z2,k:28,rot:rot+(RA()-.5),s:1,r:.32,parts:fisherParts(RA)})}c++}}
  /* black-and-yellow chevrons round the outside of every sharp corner and hairpin */
  for(const n of NOTES){if(n.type!='turn'||(n.sev!='HAIRPIN'&&n.sev!='SHARP'))continue;const side=-n.dir,L=T.city?3.7:3.3,m=(n.s+n.e)>>1,ks=n.e-n.s>10?[n.s+3,m,n.e-3]:[m-3,m+3];
   for(const k0 of ks){const k=pi(k0),x=PX[k]-TZ[k]*side*L,z=PZ[k]+TX[k]*side*L;if(wet(x,z)||!far(x,z,L-.3))continue;clearT(x,z,0);addP({x,z,k:7,s:1.4,r:.25,dir:n.dir})}}
