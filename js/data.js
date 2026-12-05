@@ -1,8 +1,20 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.3.8';
+const VERSION='0.3.9';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.3.9',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+  'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
+  'Every car has wings over the wheels and mud flaps front and rear.',
+  'In the garage the bonnet is up and you can see the engine. Hold the mouse still on the car to start it and rev it.',
+  'A hard hit to the nose can tear the bonnet off. It flies over the roof, and the engine is open for the rest of the stage.',
+  'Every car now has all four tire types. The parts shop sells better tires instead: the stock DING DONG, KUMI-KUSTI SPORT and NICE YEAR RALLY.',
+  'Turbo cars hiss when you lift off the gas. The parts shop sells a HYBRID TURBO and a GROUP B TURBO, and they fit any car.',
+  'Dirt, mud and snow stay on the car after a stage, and keep building up, until you wash the car yourself with the bucket on the garage floor.',
+  'The garage door at the test area stands open, with the lamp on inside.',
+  'The theme on the start screen is louder, and START drives off the screen when you press it.',
+  'The thickest fog and the worst blizzards leave more of the road in sight.',
+  'AVE MARIA on PASIRADIO: Gounod\'s tune over Bach\'s first prelude.']},
  {v:'0.3.8',date:'2026-12-04',d:['PASIRADIO 107.0 MHZ in the garage: 31 free tunes in their own styles, Pasi the host, ad breaks and quiet spells. Click the radio for the next song, but not too hard.',
   'Races are quiet by default. Race music can be turned on in the settings.',
   'World leaderboard: pick a name, drive time attack against the world record, collect world ranking points and trophies. A recovery code brings your name back on another computer.',
@@ -90,31 +102,31 @@ const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel',
 const CLASSES=[
  {id:'D',n:'RUST BUCKET CUP',prize:[3000,1500,750,0],dnf:.14,bonus:6000,mult:1,skill:.72,liv:'rust',aiParts:{},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'winter',ice:'studded'}},
  {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.08,bonus:15000,mult:2.5,skill:.83,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.045,bonus:40000,mult:6,skill:.91,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.025,bonus:0,mult:14,skill:.97,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
+ {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.045,bonus:40000,mult:6,skill:.91,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1,tq1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.025,bonus:0,mult:14,skill:.97,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1,tq1:1,tq2:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
 
 /* K = top speed (m/s) x final drive ratio. wf = share of weight on front axle. */
 const CARS=[
- {id:'ladja',n:'PEUGOAT 504',cls:0,drive:'RWD',kw:58,kg:980,wf:.54,K:120,grip:0.9,price:0,sc:1.0,sh:{len:.94,wid:.41,cabF:.28,cabR:-.48,roof:.80,hood:.46,deck:.47},body:'sedan',col:[226,220,200],c2:[60,74,120],desc:'The French family saloon that won in Africa. Soft springs, big doors and a stubborn heart.'},
- {id:'skodja',n:'SKODJA RAPIT 130',cls:0,drive:'RWD',kw:52,kg:880,wf:.40,K:116,grip:0.9,price:3500,sc:0.92,sh:{len:.84,wid:.37,cabF:.18,cabR:-.34,roof:.64,hood:.40,deck:.50,wedge:1,fastback:1},body:'coupe',col:[200,170,70],c2:[60,60,64],desc:'Engine in the back, panic in the front.'},
- {id:'moskvits',n:'PEUGOAT 505 GTI',cls:0,drive:'RWD',kw:64,kg:1080,wf:.55,K:124,grip:0.9,price:5500,sc:1.07,sh:{len:.98,wid:.43,cabF:.26,cabR:-.50,roof:.82,hood:.48,deck:.49},body:'sedan',col:[40,58,104],c2:[200,200,196],desc:'Rear-wheel drive, long-travel suspension and seats like a sofa. Slides beautifully.'},
- {id:'sappo',n:'SAAP 96 V4',cls:0,drive:'FWD',kw:48,kg:900,wf:.6,K:118,grip:0.9,price:4500,sc:.95,sh:{len:.86,wid:.38,cabF:.18,cabR:-.30,roof:.72,hood:.42,deck:.42,fastback:1},body:'fastback',col:[70,110,70],c2:[220,220,210],desc:'Round fastback, free-wheeling gearbox, and a V4 that sounds like a sewing machine.'},
- {id:'nivva',n:'CITRONNE VISA 4X4',cls:0,drive:'AWD',kw:56,kg:960,wf:.6,K:116,grip:0.9,price:6500,sc:.9,sh:{len:.76,wid:.40,cabF:.22,roof:.80,hood:.46,hatch:1},body:'hatch',col:[206,44,40],c2:[236,232,220],desc:'A tiny French hatchback with four-wheel drive, built for a thousand gravel tracks. Odd, light and grippy.'},
- {id:'minni',n:'MINNI COOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.68,wid:.33,cabF:.3,cabR:-.5,roof:.63,hood:.43,deck:.43,roofC2:1,mini:1,wr:.24},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
+ {id:'sappo',n:'BAAS 96 V4',cls:0,drive:'FWD',kw:48,kg:900,wf:.6,K:118,grip:0.9,price:0,sc:.95,sh:{len:.86,wid:.38,cabF:.18,cabR:-.30,roof:.72,hood:.42,deck:.42,fastback:1},body:'fastback',col:[70,110,70],c2:[220,220,210],desc:'Round fastback, free-wheeling gearbox, and a V4 that sounds like a sewing machine.'},
+ {id:'ladja',n:'LE GOAT 504',cls:0,drive:'RWD',kw:58,kg:980,wf:.54,K:120,grip:0.9,price:4500,sc:1.0,sh:{len:.94,wid:.41,cabF:.28,cabR:-.48,roof:.80,hood:.46,deck:.47},body:'sedan',col:[226,220,200],c2:[60,74,120],desc:'The French family saloon that won in Africa. Soft springs, big doors and a stubborn heart.'},
+ {id:'skodja',n:'SKEIDA RAPIT 130',cls:0,drive:'RWD',kw:52,kg:880,wf:.40,K:116,grip:0.9,price:3500,sc:0.92,sh:{len:.84,wid:.37,cabF:.18,cabR:-.34,roof:.64,hood:.40,deck:.50,wedge:1,fastback:1},body:'coupe',col:[200,170,70],c2:[60,60,64],desc:'Engine in the back, panic in the front.'},
+ {id:'moskvits',n:'LE GOAT 505 GTI',cls:0,drive:'RWD',kw:64,kg:1080,wf:.55,K:124,grip:0.9,price:5500,sc:1.07,sh:{len:.98,wid:.43,cabF:.26,cabR:-.50,roof:.82,hood:.48,deck:.49},body:'sedan',col:[40,58,104],c2:[200,200,196],desc:'Rear-wheel drive, long-travel suspension and seats like a sofa. Slides beautifully.'},
+ {id:'nivva',n:'CITRON VISA 4X4',cls:0,drive:'AWD',kw:56,kg:960,wf:.6,K:116,grip:0.9,price:6500,sc:.9,sh:{len:.76,wid:.40,cabF:.22,roof:.80,hood:.46,hatch:1},body:'hatch',col:[206,44,40],c2:[236,232,220],desc:'A tiny French hatchback with four-wheel drive, built for a thousand gravel tracks. Odd, light and grippy.'},
+ {id:'minni',n:'JOHN KOOPA S',cls:1,drive:'FWD',kw:56,kg:650,wf:.62,K:128,grip:1.02,price:12000,sc:1.1,sh:{len:.68,wid:.33,cabF:.3,cabR:-.5,roof:.63,hood:.43,deck:.43,roofC2:1,mini:1,wr:.24},body:'hatch',col:[160,24,26],c2:[236,236,230],desc:'Tiny, red, white roof. The giant-killer of the sixties. The legend’s choice.'},
  {id:'opal',n:'OPAL KADETTI GT/E',cls:1,drive:'FWD',kw:85,kg:950,wf:.62,K:132,grip:0.98,price:14000,sc:0.95,sh:{len:.82,wid:.39,cabF:.26,roof:.72,hood:.44,hatch:1},body:'hatch',col:[220,198,64],c2:[30,30,34],desc:'Yellow, loud, front-wheel drive. Very German. Ish.'},
- {id:'fjord',n:'FJORD ESCORT RS',cls:1,drive:'RWD',kw:95,kg:960,wf:.53,K:136,grip:0.98,price:18000,sc:0.98,sh:{len:.88,wid:.40,cabF:.26,cabR:-.42,roof:.70,hood:.44,deck:.44,flare:1},body:'sedan',col:[230,232,236],c2:[40,70,150],desc:'The forest road classic. Tail-happy and proud of it.'},
- {id:'volva',n:'VOLVA 242 TURBO',cls:1,drive:'RWD',kw:115,kg:1250,wf:.56,K:140,grip:0.98,price:22000,sc:1.13,sh:{len:1.08,wid:.46,cabF:.24,cabR:-.60,roof:.84,hood:.50,deck:.50},body:'sedan',col:[150,42,40],c2:[30,30,30],desc:'A brick with a turbo. Safe, until it is not.'},
- {id:'alfa',n:'ALFO ROMULO GTV6',cls:1,drive:'RWD',kw:118,kg:1210,wf:.5,K:142,grip:0.98,price:26000,sc:1.02,sh:{len:.98,wid:.41,cabF:.14,cabR:-.30,roof:.64,hood:.42,deck:.44,wedge:1,fastback:1},body:'fastback',col:[170,30,30],c2:[220,220,220],desc:'Italian fastback. Gorgeous noise, emotional electrics.'},
- {id:'bmv',n:'BMV 2002 TURBO',cls:1,drive:'RWD',kw:125,kg:1080,wf:.53,K:142,grip:0.98,price:24000,sc:.98,sh:{len:.9,wid:.41,cabF:.24,cabR:-.40,roof:.80,hood:.44,deck:.44,flare:1},body:'sedan',col:[236,236,232],c2:[40,70,160],desc:'Germany’s first turbo road car. Nothing, nothing, then everything at once - usually mid-corner.'},
- {id:'subaroo',n:'SUBAROO LEONI 4WD',cls:1,drive:'AWD',kw:70,kg:980,wf:.6,K:128,grip:0.98,price:16000,sc:.98,sh:{len:.9,wid:.40,cabF:.22,cabR:-.42,roof:.72,hood:.44,deck:.46},body:'sedan',col:[90,130,190],c2:[230,230,230],desc:'A farmer\'s sedan with four driven wheels. Not fast, but it never lets go.'},
- {id:'saap',n:'SAAP 99 TURBO',cls:2,drive:'FWD',kw:130,kg:1120,wf:.63,K:146,grip:1.05,price:38000,sc:1.02,sh:{len:.94,wid:.41,cabF:.16,roof:.74,hood:.46,hatch:1,wedge:1,fastback:1},body:'hatch',col:[170,40,40],c2:[230,230,230],desc:'Built by aeroplane people. Ignition key in the floor.'},
- {id:'toyoda',n:'TOYODA CELIBRICA GT-4',cls:2,drive:'AWD',kw:150,kg:1250,wf:.58,K:150,grip:1.05,price:52000,sc:1.0,sh:{len:.94,wid:.41,cabF:.14,cabR:-.50,roof:.60,hood:.38,deck:.46,wedge:1,popups:1},body:'coupe',col:[222,222,226],c2:[196,40,40],desc:'Four-wheel drive, pop-up headlights, zero chill.'},
- {id:'mitsu',n:'MITSUBUSHI LANCELOT EVO',cls:2,drive:'AWD',kw:165,kg:1240,wf:.6,K:152,grip:1.05,price:64000,sc:1.04,sh:{len:.96,wid:.42,cabF:.26,cabR:-.48,roof:.76,hood:.46,deck:.48,flare:1,scoop:1},body:'sedan',col:[52,62,124],c2:[220,182,64],desc:'A family saloon that went to the gym.'},
- {id:'nissen',n:'NISSEN SILVANA 240RS',cls:2,drive:'RWD',kw:176,kg:1050,wf:.52,K:150,grip:1.05,price:58000,sc:1.03,sh:{len:.98,wid:.45,cabF:.12,cabR:-.34,roof:.62,hood:.42,deck:.45,flare:1,fastback:1},body:'fastback',col:[236,236,232],c2:[30,60,140],desc:'Long bonnet, wide hips, rear-wheel drive. A real handful.'},
- {id:'audit',n:'AUDIT KWATTRO S1',cls:3,drive:'AWD',kw:330,kg:1100,wf:.6,K:160,grip:1.12,price:110000,sc:1.04,sh:{len:.95,wid:.45,cabF:.22,cabR:-.46,roof:.70,hood:.46,deck:.48,flare:2},body:'coupe',col:[236,236,232],c2:[200,50,40],sp:1,desc:'Five cylinders, one enormous wing.'},
- {id:'peugoat',n:'PEUGOAT 205 T16',cls:3,drive:'AWD',kw:330,kg:930,wf:.45,K:158,grip:1.12,price:125000,sc:0.92,sh:{len:.74,wid:.46,cabF:.20,roof:.70,hood:.44,hatch:1,flare:2,intake:1},body:'hatch',col:[236,236,236],c2:[40,60,140],sp:1,desc:'A shopping hatchback with a race engine where the shopping goes.'},
- {id:'lancha',n:'LANCHA DELTA S5',cls:3,drive:'AWD',kw:350,kg:950,wf:.44,K:162,grip:1.12,price:140000,sc:0.96,sh:{len:.80,wid:.46,cabF:.24,roof:.72,hood:.45,hatch:1,flare:2,intake:1},body:'hatch',col:[230,232,236],c2:[180,40,40],sp:1,desc:'Supercharged AND turbocharged. Mildly unhinged.'},
- {id:'fort',n:'FORT RS-200 EVO',cls:3,drive:'AWD',kw:340,kg:1050,wf:.42,K:160,grip:1.12,price:132000,sc:.97,sp:1,sh:{len:.84,wid:.47,cabF:.16,roof:.66,hood:.40,hatch:1,fastback:1,flare:2,intake:1},body:'fastback',col:[236,236,236],c2:[30,40,110],desc:'Mid-engined, perfectly balanced, beautifully unfinished.'}];
+ {id:'fjord',n:'HENRY ESCORT RS',cls:1,drive:'RWD',kw:95,kg:960,wf:.53,K:136,grip:0.98,price:18000,sc:0.98,sh:{len:.88,wid:.40,cabF:.26,cabR:-.42,roof:.70,hood:.44,deck:.44,flare:1},body:'sedan',col:[230,232,236],c2:[40,70,150],desc:'The forest road classic. Tail-happy and proud of it.'},
+ {id:'volva',turbo:1,n:'VOLGA 242 TURBO',cls:1,drive:'RWD',kw:115,kg:1250,wf:.56,K:140,grip:0.98,price:22000,sc:1.13,sh:{len:1.08,wid:.46,cabF:.24,cabR:-.60,roof:.84,hood:.50,deck:.50},body:'sedan',col:[150,42,40],c2:[30,30,30],desc:'A brick with a turbo. Safe, until it is not.'},
+ {id:'alfa',n:'ALFIE ROMULO GTV6',cls:1,drive:'RWD',kw:118,kg:1210,wf:.5,K:142,grip:0.98,price:26000,sc:1.02,sh:{len:.98,wid:.41,cabF:.14,cabR:-.30,roof:.64,hood:.42,deck:.44,wedge:1,fastback:1},body:'fastback',col:[170,30,30],c2:[220,220,220],desc:'Italian fastback. Gorgeous noise, emotional electrics.'},
+ {id:'bmv',turbo:1,n:'MVB 2002 TURBO',cls:1,drive:'RWD',kw:125,kg:1080,wf:.53,K:142,grip:0.98,price:24000,sc:.98,sh:{len:.9,wid:.41,cabF:.24,cabR:-.40,roof:.80,hood:.44,deck:.44,flare:1},body:'sedan',col:[236,236,232],c2:[40,70,160],desc:'Germany’s first turbo road car. Nothing, nothing, then everything at once - usually mid-corner.'},
+ {id:'subaroo',n:'SUPIKKA LEONI 4WD',cls:1,drive:'AWD',kw:70,kg:980,wf:.6,K:128,grip:0.98,price:16000,sc:.98,sh:{len:.9,wid:.40,cabF:.22,cabR:-.42,roof:.72,hood:.44,deck:.46},body:'sedan',col:[90,130,190],c2:[230,230,230],desc:'A farmer\'s sedan with four driven wheels. Not fast, but it never lets go.'},
+ {id:'saap',turbo:1,n:'BAAS 99 TURBO',cls:2,drive:'FWD',kw:130,kg:1120,wf:.63,K:146,grip:1.05,price:38000,sc:1.02,sh:{len:.94,wid:.41,cabF:.16,roof:.74,hood:.46,hatch:1,wedge:1,fastback:1},body:'hatch',col:[170,40,40],c2:[230,230,230],desc:'Built by aeroplane people. Ignition key in the floor.'},
+ {id:'toyoda',turbo:1,n:'YODA CELIBRICA GT-4',cls:2,drive:'AWD',kw:150,kg:1250,wf:.58,K:150,grip:1.05,price:52000,sc:1.0,sh:{len:.94,wid:.41,cabF:.14,cabR:-.50,roof:.60,hood:.38,deck:.46,wedge:1,popups:1},body:'coupe',col:[222,222,226],c2:[196,40,40],desc:'Four-wheel drive, pop-up headlights, zero chill.'},
+ {id:'mitsu',turbo:1,n:'BUSHIDO LASER EVO',cls:2,drive:'AWD',kw:165,kg:1240,wf:.6,K:152,grip:1.05,price:64000,sc:1.04,sh:{len:.96,wid:.42,cabF:.26,cabR:-.48,roof:.76,hood:.46,deck:.48,flare:1,scoop:1},body:'sedan',col:[52,62,124],c2:[220,182,64],desc:'A family saloon that went to the gym.'},
+ {id:'nissen',n:'NISSE SILVANA 240RS',cls:2,drive:'RWD',kw:176,kg:1050,wf:.52,K:150,grip:1.05,price:58000,sc:1.03,sh:{len:.98,wid:.45,cabF:.12,cabR:-.34,roof:.62,hood:.42,deck:.45,flare:1,fastback:1},body:'fastback',col:[236,236,232],c2:[30,60,140],desc:'Long bonnet, wide hips, rear-wheel drive. A real handful.'},
+ {id:'audit',turbo:1,n:'UIDIO STAGIONI S1',cls:3,drive:'AWD',kw:330,kg:1100,wf:.6,K:160,grip:1.12,price:110000,sc:1.04,sh:{len:.95,wid:.45,cabF:.22,cabR:-.46,roof:.70,hood:.46,deck:.48,flare:2},body:'coupe',col:[236,236,232],c2:[200,50,40],sp:1,desc:'Five cylinders, one enormous wing.'},
+ {id:'peugoat',turbo:1,n:'LE GOAT 205 T16',cls:3,drive:'AWD',kw:330,kg:930,wf:.45,K:158,grip:1.12,price:125000,sc:0.92,sh:{len:.74,wid:.46,cabF:.20,roof:.70,hood:.44,hatch:1,flare:2,intake:1},body:'hatch',col:[236,236,236],c2:[40,60,140],sp:1,desc:'A shopping hatchback with a race engine where the shopping goes.'},
+ {id:'lancha',turbo:1,n:'LANCELOT DELTA S5',cls:3,drive:'AWD',kw:350,kg:950,wf:.44,K:162,grip:1.12,price:140000,sc:0.96,sh:{len:.80,wid:.46,cabF:.24,roof:.72,hood:.45,hatch:1,flare:2,intake:1},body:'hatch',col:[230,232,236],c2:[180,40,40],sp:1,desc:'Supercharged AND turbocharged. Mildly unhinged.'},
+ {id:'fort',turbo:1,n:'HENRY RS-200 EVO',cls:3,drive:'AWD',kw:340,kg:1050,wf:.42,K:160,grip:1.12,price:132000,sc:.97,sp:1,sh:{len:.84,wid:.47,cabF:.16,roof:.66,hood:.40,hatch:1,fastback:1,flare:2,intake:1},body:'fastback',col:[236,236,236],c2:[30,40,110],desc:'Mid-engined, perfectly balanced, beautifully unfinished.'}];
 const carBy=id=>CARS.find(c=>c.id==id);
 
 /* Paint & body shop */
@@ -159,7 +171,7 @@ function rollDay(){const lv=wxLevel(),r=Math.random(),wx=lv==0||r<(lv==1?.82:.74
 function dayWx(){if(!save.day||!WXS[save.day.wx])rollDay();return save.day}
 const WXTIP={wet:'Rain on the tarmac: the grip goes and the barriers come closer. Brake early.',clear:'Good grip and a long view. No excuses.',snow:'Heavy snowfall: short view and less grip. The wipers will be busy.',rain:'Rain and mud: slippery gravel and mud on the windscreen.',fog:'Thick fog: you see the next corner late. Know the stage.',blizzard:'Blizzard: the snow comes sideways and you can barely see the next marker. Grip is poor. Wipers on, brave pills in.',storm:'Downpour: water everywhere, the gravel turns to soup and the screen goes brown in seconds. Gentle on the throttle.',thunder:'Thunderstorm: heavy rain, mud and lightning. The flashes light up the stage for a moment.',thundersnow:'Thundersnow: snow, and thunder rolling over the forest. Rare, and a bit eerie.'};
 const PAINT_COST=300,PAINT2_COST=150,PAINT3_COST=150,TEXT_COST=200,TEXTC_COST=100;
-function fixLook(l){if(l.pi3==null)l.pi3=l.pi2;if(l.txt==null)l.txt='';if(l.pt==null)l.pt=0;if(l.tint==null)l.tint=0;if(l.bonnet==null)l.bonnet=0;return l}
+function fixLook(l){if(l.pi3==null)l.pi3=l.pi2;if(l.txt==null)l.txt='';if(l.pt==null)l.pt=0;if(l.tint==null)l.tint=0;if(l.bonnet==null)l.bonnet=0;/* 0.3.9: mud flaps come with every car */if(!l.flapsV){l.flapsV=1;if(!l.flaps)l.flaps=1}return l}
 function nearPaint(c){let b=0,bd=1e9;PAINTS.forEach(([,p],i)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bd){bd=d;b=i}});return b}
 /* each car leaves the factory in a look of its own, after the cars and the rally colours of the time
    (paint indices: 0 white 1 cream 2 silver 3 black 4 red 5 dark red 7 yellow 9 green 11 blue 12 navy 15 sky blue 18 gold) */
@@ -184,17 +196,21 @@ const CAR_LOOK={
  peugoat:{stripes:6,pi2:7,pi3:12,txt:'T16',pt:0,num:'5',lights:3,rim:6,wheels:1},
  lancha:{stripes:6,pi2:4,pi3:12,txt:'S5',pt:0,num:'4',lights:3,rim:6,wheels:0},
  fort:{stripes:2,pi2:12,txt:'RS200',pt:12,num:'3',lights:2,rim:5,wheels:1}};
-function defLook(def){const p2=nearPaint(def.c2),L={pi:nearPaint(def.col),pi2:p2,pi3:p2,txt:'',pt:0,tint:0,bonnet:0,stripes:1,bumper:0,spoiler:def.sp?2:0,lights:0,roof:0,flaps:0,wheels:0};
+function defLook(def){const p2=nearPaint(def.c2),L={pi:nearPaint(def.col),pi2:p2,pi3:p2,txt:'',pt:0,tint:0,bonnet:0,stripes:1,bumper:0,spoiler:def.sp?2:0,lights:0,roof:0,flaps:1,wheels:0};
  const c=CAR_LOOK[def.id];if(c){Object.assign(L,c);if(c.pi3==null)L.pi3=L.pi2;if(c.num){L.number=Math.max(0,KIT.number.o.indexOf(c.num));delete L.num}if(def.sp&&c.spoiler==null)L.spoiler=2}return L}
 function aiLook(cls,R,seed){const pk=n=>Math.floor(R()*n),L={pi:pk(PAINTS.length),pi2:pk(PAINTS.length),pi3:pk(PAINTS.length),txt:'',pt:0,tint:pk(3)==2?1+pk(3):0,bonnet:0,seed};
- if(cls==0)Object.assign(L,{rust:1,stripes:0,bumper:0,spoiler:0,lights:0,roof:pk(3)==2?2:0,flaps:pk(2),wheels:0,decal:pk(4)==3?1+pk(6):0});
+ if(cls==0)Object.assign(L,{rust:1,stripes:0,bumper:0,spoiler:0,lights:0,roof:pk(3)==2?2:0,flaps:1+pk(2),wheels:0,decal:pk(4)==3?1+pk(6):0});
  else Object.assign(L,{decal:pk(2)?1+pk(6):0,livery:pk(3)?1+pk(5):0,flag:pk(6)==5?1+pk(KIT.flag.o.length-1):0,flagpos:pk(5),stripes:1+pk(6),bonnet:pk(4)==3?1+pk(3):0,bumper:pk(3),spoiler:Math.min(3,cls-1+pk(2)+(cls==3?1:0)),lights:cls==1?pk(3):cls==2?1+pk(3):3,roof:pk(3),flaps:1+pk(11),wheels:pk(11),rim:pk(10),tyrewall:pk(3)==2?1+pk(5):0,number:1+pk(KIT.number.o.length-1),banner:pk(4),finish:cls>1?pk(4):pk(3)==2?2:0});
  if(L.pi2==L.pi)L.pi2=(L.pi+5)%PAINTS.length;if(cls>0||pk(2))L.spon=SPONSORS.filter(q=>Math.abs(q.cls-cls)<=1).sort(()=>R()-.5).slice(0,1+pk(cls>0?4:2)).map(q=>q.id);return L}
 
+/* every car has all four tire types; the shop sells better brands of them. Stock tires are DING DONG. */
+const TYRE_BRAND=pr=>pr&&pr.tq2?'NICE YEAR':pr&&pr.tq1?'KUMI-KUSTI':'DING DONG';
+const tyreQ=pr=>pr&&pr.tq2?1.1:pr&&pr.tq1?1.05:1;
+const powerMul=pr=>(1+(pr.eng3?.4:pr.eng2?.25:pr.eng1?.12:0))*(1+(pr.tb2?.2:pr.tb1?.1:0));
+const hasTurbo=(def,pr)=>!!(def&&def.turbo)||!!(pr&&(pr.tb1||pr.tb2));
 const PARTS=[
- {id:'t_winter',n:'WINTER FRICTION TIRES',base:600,tyre:'winter',d:'Soft, siped winter tires. Made for snow.'},
- {id:'t_studded',n:'STUDDED TIRES',base:900,tyre:'studded',d:'Steel studs that bite into hard surfaces.'},
- {id:'t_spikes',n:'RALLY SPIKE TIRES',base:2000,tyre:'spikes',d:'Long competition spikes. The best there is.'},
+ {id:'tq1',n:'KUMI-KUSTI SPORT TIRES',base:900,tq:1,d:'Kusti\'s own sport compound, a step up from the stock DING DONGs. +5% grip on every surface, with every tire type.'},
+ {id:'tq2',n:'NICE YEAR RALLY TIRES',base:2400,tq:2,req:'tq1',d:'Real competition rubber from NICE YEAR. +10% grip on every surface, with every tire type.'},
  {id:'bias',n:'BRAKE BIAS VALVE',base:400,d:'Unlocks BRAKE BIAS tuning.'},
  {id:'gear',n:'ADJUSTABLE FINAL DRIVE',base:1000,d:'Unlocks FINAL DRIVE tuning.'},
  {id:'coil',n:'ADJUSTABLE COILOVERS',base:1500,d:'Unlocks SPRINGS and RIDE HEIGHT.'},
@@ -204,15 +220,17 @@ const PARTS=[
  {id:'wt2',n:'WEIGHT REDUCTION 2',base:2500,req:'wt1',d:'Thin glass, bare shell, no carpets. -12% weight.'},
  {id:'eng1',n:'ENGINE STAGE 1',base:1200,d:'Free-flow exhaust and hotter plugs. +12% power.'},
  {id:'eng2',n:'ENGINE STAGE 2',base:2800,req:'eng1',d:'Ported head and a sport camshaft. +25% power.'},
- {id:'eng3',n:'ENGINE STAGE 3',base:5500,req:'eng2',d:'Forged internals and a wild tune. +40% power.'}];
+ {id:'eng3',n:'ENGINE STAGE 3',base:5500,req:'eng2',d:'Forged internals and a wild tune. +40% power.'},
+ {id:'tb1',n:'HYBRID TURBO',base:2200,d:'A bigger turbo with a hungrier compressor. +10% power, and a whoosh every time you lift.'},
+ {id:'tb2',n:'GROUP B TURBO',base:4800,req:'tb1',d:'A turbo the size of a bucket. +20% power, and the whoosh is heard in the next village.'}];
 /* ---------- car stats on a 0-100 scale (shown in the dealer and the parts shop) ---------- */
 const STAT_N=['SPEED','ACCELERATION','HANDLING','GRIP','BRAKING'];
-function statRaw(def,pr,tyres){pr=pr||{};const P=def.kw*(1+(pr.eng3?.4:pr.eng2?.25:pr.eng1?.12:0)),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
+function statRaw(def,pr,tyres){pr=pr||{};const P=def.kw*powerMul(pr),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
  const tg=Math.max(...(tyres&&tyres.length?tyres:['winter']).map(t=>{const g_=tyreBy(t).g;return g_.snow*.4+g_.packed*.3+g_.ice*.3}));
  return[def.K*(pr.gear?1.04:1)+Math.cbrt(P)*7,
   Math.sqrt(P/m*(aw?1.18:fw?.96:1)),
   def.grip*(1-Math.abs(def.wf-.52)*.6)*(aw?1.08:fw?1.02:1)*(1+(pr.coil?.06:0)+(pr.arb?.05:0)+(pr.lsd?.06:0))*(1+(1-m/def.kg)*.7),
-  def.grip*tg*(aw?1.05:1),
+  def.grip*tg*tyreQ(pr)*(aw?1.05:1),
   def.grip*Math.pow(1100/m,.35)*(pr.bias?1.07:1)*(aw?1.03:1)]}
 let STAT_LO=null,STAT_HI=null;
 function statRange(){if(STAT_LO)return;const all={};PARTS.forEach(p=>{if(!p.tyre)all[p.id]=1});STAT_LO=[1e9,1e9,1e9,1e9,1e9];STAT_HI=[0,0,0,0,0];

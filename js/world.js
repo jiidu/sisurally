@@ -206,7 +206,8 @@ function placeExtras(addP,clearT,far){const RA=rng(T.seed*13+5),face=(k,side)=>M
 const FONT={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','-':'000000111000000','!':'010010010000010','.':'000000000000010','#':'101111101111101',' ':'000000000000000'};
 function bmRuns(f){const out=[];for(let r=0;r<5;r++){let c=0;while(c<5){if(f[r*5+c]=='1'){let e=c;while(e<5&&f[r*5+e]=='1')e++;out.push([c,e,r]);c=e}else c++}}return out}
 function txtRuns(s){const out=[];for(let ci=0;ci<s.length;ci++){const f=FONT[s[ci]]||FONT[' '];for(let r=0;r<5;r++){let c=0;while(c<3){if(f[r*3+c]=='1'){let e=c;while(e<3&&f[r*3+e]=='1')e++;out.push([ci*4+c,ci*4+e,r]);c=e}else c++}}}return out}
-function carParts(def,look,pr,dmg,dirt,crack){pr=pr||{};look=look||defLook(def);const R=rng((look.seed||1)*7+3),sh=def.sh;
+/* hood: 0 shut, 1 open (parked in the garage), 2 gone (torn off in a crash) */
+function carParts(def,look,pr,dmg,dirt,crack,hood){pr=pr||{};look=look||defLook(def);const R=rng((look.seed||1)*7+3),sh=def.sh;
  const A=sh.len,Wd=sh.wid,bl=.40,hd=sh.hood,rf=sh.roof,cF=sh.cabF,cR=sh.hatch?-A+.03:sh.cabR,dk=sh.hatch?rf:sh.deck;
  let col=PAINTS[look.pi][1].slice(),c2=PAINTS[look.pi2][1].slice(),c3=PAINTS[look.pi3!=null?look.pi3:look.pi2][1].slice();if(look.rust)col=col.map(v=>v*.7+40);
  let p=[];const B=(a0,a1,b0,b1,h0,h1,cl,fc,e,f,L,bz,tp)=>p.push([a0,a1,b0,b1,h0,h1,cl,fc,e,f,L||0,bz||0,tp]),Q=(q,n,cl,e,L)=>p.push({q,n,c:cl,e:e||0,L:L||0}),SD=(a0,a1,sd,h0,h1,cl,e,L)=>sd>0?B(a0,a1,Wd,Wd+e,h0,h1,cl,0,0,3,L):B(a0,a1,-Wd-e,-Wd,h0,h1,cl,0,0,2,L);
@@ -236,8 +237,11 @@ const sameCol=(a,b)=>a===b||(!!a&&!!b&&a[0]==b[0]&&a[1]==b[1]&&a[2]==b[2]),runs=
  if(sh.mini){const lc=look.stripes==3?c2:col.map(v=>v*.7);B(-A+.04,A-.04,-Wd+.03,Wd-.03,.09,.15,lc);B(-A,A,-Wd,Wd,.15,.24,lc);B(-A,A,-Wd,Wd,.24,bl,col,0,0,null,0,0,[.03,.05,.02])}
  else{B(-A,A,-Wd,Wd,.12,.24,look.stripes==3?c2:col.map(v=>v*.7));B(-A,A,-Wd,Wd,.24,bl,col)}
  if(sh.flare){const fw=sh.flare==2?.08:.05,fh=sh.flare==2?.4:.36;for(const a of ax){B(a-.24,a+.24,Wd,Wd+fw,.2,fh,col);B(a-.24,a+.24,-Wd-fw,-Wd,.2,fh,col)}}
+ /* wings over the wheels: an arch in body colour whose outer lip comes down over the top of the tyre (the Mini has its own black arches) */
+ if(!sh.mini){const ext=.125+(sh.flare==2?.03:sh.flare?.012:0),fl=.22*WK;for(const a of ax)for(const sd of[-1,1]){const o0=sd>0?Wd-.02:-Wd-ext,o1=sd>0?Wd+ext:-Wd+.02,l0=sd>0?Wd+ext-.012:-Wd-ext,l1=sd>0?Wd+ext:-Wd-ext+.012;
+   B(a-fl,a+fl,o0,o1,WR+.005,WR+.045,col);B(a-fl+.03,a+fl-.03,l0,l1,WR-.075,WR+.005,col);B(a-fl,a-fl+.035,o0,o1,WR-.11,WR+.005,col);B(a+fl-.035,a+fl,o0,o1,WR-.11,WR+.005,col)}}
  let hc=look.rust&&R()<.5?[132,132,124]:col;const bo=look.bonnet||0;if(bo==1)hc=[30,30,34];else if(bo==2)hc=c3;else if(bo==3)hc=[50,52,60];
- if(sh.wedge){B(cF,A-.26,-Wd+.03,Wd-.03,bl,hd,hc);B(A-.26,A,-Wd+.03,Wd-.03,bl,hd-.05,hc)}else B(cF,A-(sh.mini?.05:0),-Wd+(sh.mini?.05:.03),Wd-(sh.mini?.05:.03),bl,hd,hc,0,0,null,0,0,sh.mini?[0,.06,.03]:undefined);
+ const hb0=p.length;if(sh.wedge){B(cF,A-.26,-Wd+.03,Wd-.03,bl,hd,hc);B(A-.26,A,-Wd+.03,Wd-.03,bl,hd-.05,hc)}else B(cF,A-(sh.mini?.05:0),-Wd+(sh.mini?.05:.03),Wd-(sh.mini?.05:.03),bl,hd,hc,0,0,null,0,0,sh.mini?[0,.06,.03]:undefined);const HOODB=p.slice(hb0);
  let cM=cR;if(sh.fastback){const s0=sh.hatch?-A+.03:cR-.26,lo=sh.hatch?bl+.06:dk;cM=sh.hatch?-A+.4:cR+.12;for(let k=1;k<=3;k++){const a1=cM-(cM-s0)*(k-1)/3,a0=cM-(cM-s0)*k/3;B(a0,a1,-Wd+.07,Wd-.07,bl,rf-(rf-lo)*k/3.4,col,{back:gl,top:gl})}}
  const cB=Wd-.06,tpF=sh.mini?.07:Math.min(.17,(cF-cM)*.3),tpR=sh.mini?.035:sh.fastback?.02:Math.min(.09,(cF-cM)*.16),tpB=.05,rA0=cM+tpR+.02,rA1=cF-tpF-.02,rB=cB-tpB-.02,cH=rf-bl;
  B(cM,cF,-cB,cB,bl,rf,col,0,0,null,0,0,[tpR,tpF,tpB]);B(rA0,rA1,-rB,rB,rf,rf+.03,(look.stripes==3||sh.roofC2)?c2:col);
@@ -295,7 +299,7 @@ const sameCol=(a,b)=>a===b||(!!a&&!!b&&a[0]==b[0]&&a[1]==b[1]&&a[2]==b[2]),runs=
  const ro=look.roof||0;
  if(ro==1)B(-.06,.12,-.1,.1,rf+.03,rf+.08,blk,0,0,null,0,.15);
  if(ro==2){for(const b of[-.3,.26])B(rA0+.03,rA1-.03,b,b+.04,rf+.03,rf+.06,[60,60,64],0,0,null,0,.15);B(-.16,.14,-.17,.17,rf+.06,rf+.14,[22,22,24],0,0,null,0,.18)}
- if(look.flaps){const fc=[0,[20,20,22],[190,40,36],[220,220,216],[30,70,170],[240,200,30],[40,140,60],[235,120,30],[230,90,160],[168,172,180],col,c2][look.flaps]||[20,20,22];for(const sd of[-1,1])B(-A+.06,-A+.09,sd>0?Wd-.08:-Wd-.1,sd>0?Wd+.1:-Wd+.08,.03,.3,fc,0,0,null,0,.15)}
+ if(look.flaps){const fc=[0,[20,20,22],[190,40,36],[220,220,216],[30,70,170],[240,200,30],[40,140,60],[235,120,30],[230,90,160],[168,172,180],col,c2][look.flaps]||[20,20,22];for(const sd of[-1,1]){B(-A+.06,-A+.09,sd>0?Wd-.08:-Wd-.1,sd>0?Wd+.1:-Wd+.08,.03,.3,fc,0,0,null,0,.15);/* and a pair behind the front wheels */const fa=ax[0]-.25*WK;B(fa-.03,fa,sd>0?Wd-.06:-Wd-.11,sd>0?Wd+.11:-Wd+.06,.03,WR*.85,fc,0,0,null,0,.15)}}
  if(pr.eng2)B(cF+.08,cF+.3,-.12,.12,hd,hd+.05,blk,0,0,null,0,.15);
  else if(sh.scoop)B(cF+.1,cF+.28,-.09,.09,hd,hd+.04,hc.map(v=>v*.8),0,0,null,0,.15);
  if(sh.popups)for(const sd of[-1,1])B(A-.22,A-.08,sd>0?Wd-.2:-Wd+.06,sd>0?Wd-.06:-Wd+.2,hd-.05,hd-.042,[24,24,26],0,0,4);
@@ -396,6 +400,18 @@ const sameCol=(a,b)=>a===b||(!!a&&!!b&&a[0]==b[0]&&a[1]==b[1]&&a[2]==b[2]),runs=
   const hs=(x,y)=>(((x*73+y*151+x*y*7)%97)+97)%97/97,lv=dirt.v;sideGrid((c,r)=>{const n=hs(c,r),th=lv*(1.35-r/5.5);return n<th?(n<th*.45?DC[1]:DC[0]):null},.8);
   for(const a of[-A-.006,A+.006]){const fa=a>0?1:0;for(let i=0;i<10;i++){const b0=-Wd+.04+i*(2*Wd-.08)/10,b1=b0+(2*Wd-.08)/10,hh=.12+lv*.16*hs(i,7);if(hs(i,3)<lv+.2)B(a>0?A:a,a>0?a:-A,b0,b1,.12,hh,DC[i&1],0,0,fa,.8)}}}
  {const eb=Wd*.42;B(-A-.09,-A+.06,eb,eb+.07,.09,.15,[84,84,90],0,0,null,0,.1);B(-A-.094,-A-.09,eb+.012,eb+.058,.1,.14,[10,10,12],0,0,0)}
+ /* the bonnet open in the garage or torn off: everything on top of it goes, and the engine bay shows */
+ if(hood){const onTop=q=>!q.q&&!q.wh&&q[0]>=cF-.02&&q[1]<=A+.001&&q[2]>-Wd&&q[3]<Wd&&q[4]>=hd-.06&&q[4]<=hd+.08;const tl_=p.tail,rv_=p.rev;p=p.filter(q=>!HOODB.includes(q)&&!onTop(q));p.tail=tl_;p.rev=rv_;
+  const Lb=A-cF,e0=cF+.06,e1=cF+.06+Lb*.46,dkb=[24,24,28],ec=[88,90,96],cc=pr.eng2||def.cls>=2?[176,40,34]:look.rust?[96,70,52]:[56,58,66],ws=Wd-.03;
+  B(cF,A,-ws,ws,bl,bl+.008,dkb);for(const sd of[-1,1])B(cF,A,sd>0?ws-.035:-ws,sd>0?ws:-ws+.035,bl,hd,hc);B(A-.04,A,-ws,ws,bl,hd-.012,hc);B(cF,cF+.03,-ws,ws,bl,hd,[38,38,42]);
+  B(e0,e1,-.15,.11,bl+.008,hd+.01,ec);B(e0+.02,e1-.02,-.13,.09,hd+.01,hd+.035,cc);for(let i=0;i<4;i++){const a=e0+.04+i*(e1-e0-.08)/3;B(a-.012,a+.012,.09,.13,hd-.01,hd+.02,[40,40,44])}
+  B(e0+(e1-e0)*.25,e0+(e1-e0)*.75,-.08,.04,hd+.035,hd+.07,[30,30,34]);B(e0+(e1-e0)*.3,e0+(e1-e0)*.7,-.07,.03,hd+.07,hd+.075,[150,152,158]);
+  B(A-.1,A-.065,-ws+.05,ws-.05,bl+.008,hd-.015,[46,48,52]);B(A-.25,A-.14,-ws+.045,-ws+.15,bl+.008,hd,[20,20,22]);B(A-.23,A-.21,-ws+.06,-ws+.08,hd,hd+.015,[200,40,30]);B(A-.18,A-.16,-ws+.06,-ws+.08,hd,hd+.015,[40,40,44]);
+  B(A-.24,A-.14,ws-.15,ws-.06,bl+.008,hd-.01,[226,226,220]);
+  if(hasTurbo(def,pr)){const tb=pr.tb2?.09:pr.tb1?.075:.06;B(e1+.01,e1+.01+tb,.12,.12+tb,bl+.03,bl+.03+tb,[196,132,70]);B(e1+.01+tb,e1+.08+tb,.14,.14+tb*.5,bl+.04,bl+.04+tb*.5,[150,152,160])}
+  if(hood==1){const th=1.05,w=ws,fa=cF+Lb*Math.cos(th),fh=hd+Lb*Math.sin(th),tn=[-Math.sin(th),0,Math.cos(th)];
+   Q([[cF,-w,hd],[fa,-w,fh],[fa,w,fh],[cF,w,hd]],tn,hc,0,0);Q([[cF,w,hd],[fa,w,fh],[fa,-w,fh],[cF,-w,hd]],tn.map(v=>-v),hc.map(v=>v*.55),0,0);
+   const ra=cF+Lb*.62*Math.cos(th);B(ra-.008,ra+.008,w-.07,w-.055,bl,hd+Lb*.62*Math.sin(th),[150,150,156])}}
  {const fin=1+(look.rust?1:(look.finish||0)),hcBody=hc===col;for(const q of p){if(q.q)continue;const c_=q[6];if(c_===col||c_===c2||c_===c3||(hcBody&&c_===hc))q[13]=fin}}
  const sc=def.sc||1;if(sc!=1){const scq=q=>{if(q.q){for(const v of q.q)for(let i=0;i<3;i++)v[i]*=sc}else{for(let i=0;i<6;i++)q[i]*=sc;if(q[12])q[12]=q[12].map(v=>v*sc)}};
   for(const q of p)if(!q.wh)scq(q);for(const W_ of WHEELS){W_.a*=sc;W_.b*=sc;for(const ph of W_.ph)for(const q of ph)scq(q)}}
@@ -460,6 +476,7 @@ function carItems(cr,items){const ch=Math.cos(cr.h),sh=Math.sin(cr.h),px=-sh,pz=
  const P=(a,b,h)=>[x+ch*a+px*b,yb+h+sa*a+(sb+(h>.2?roll:0))*b+(h>.2?pitch*a:0),z+sh*a+pz*b];
  const sc_=cr.def.sc||1,L0=(cr.def.sh.len+.06)*sc_,W0=(cr.def.sh.wid+.1)*sc_,pts=[];for(const [a,b] of [[L0,W0],[L0,-W0],[-L0,-W0],[-L0,W0]])for(const hh of[0,.7]){pts.push([x+ch*a+px*b+SHV[0]*hh,z+sh*a+pz*b+SHV[1]*hh])}
  const hull=hull2(pts).map(([qx,qz])=>pr3(qx,hAt(qx,qz)+.02,qz));if(hull.every(Boolean)&&!(HIDECAR===cr))items.push({d:Math.min(...hull.map(q=>q[2]))-.1,k:9,p:hull,c:SHADOW});
+ if(cr.hoodF)hoodItems(cr.hoodF,items);
  if(HIDECAR===cr)return;
  const pp=cr.parts,dc_=Math.hypot(x-cam[0],z-cam[2]),far_=dc_>9,far2_=dc_>16;if(pp.tail){const bk=cr.brkOn,rv=cr.revOn;pp.tail[0]=bk?255:150;pp.tail[1]=bk?60:26;pp.tail[2]=bk?40:20;pp.rev[0]=pp.rev[1]=rv?250:70;pp.rev[2]=rv?236:74}
  const body=pp.body?(far2_?pp.bodyLo2:far_?pp.bodyLo:pp.body):(far2_&&pp.lo2?pp.lo2:far_&&pp.lo?pp.lo:pp);const faces=[],pj_=v=>pr3(v[0],v[1],v[2]),FD=[ch,0,sh],RD=[px,0,pz],SH=shadeBox;boxesTo(cr.cel?body.concat(celebParts(cr)):body,P,FD,RD,cam,pj_,SH,faces);
@@ -474,6 +491,13 @@ function carItems(cr,items){const ch=Math.cos(cr.h),sh=Math.sin(cr.h),px=-sh,pz=
   if(night&&front){const hl=(cr.def.sh.hood-.14)*sc_;for(const sd of[-1,1])glow(A_+.03,sd*(W_-.12*sc_),hl,'255,240,200',.55)}
   if(!front&&(night||cr.brkOn)){for(const sd of[-1,1])glow(-A_-.03,sd*(W_-.1*sc_),.33*sc_,cr.brkOn?'255,60,40':'200,30,24',cr.brkOn?.34:.2)}
   if(!front&&cr.revOn)glow(-A_-.03,-(W_-.2*sc_),.33*sc_,'250,250,236',.25)}}
+/* a bonnet torn off in a crash: it tumbles through the air, bounces and stays where it lands */
+function hoodItems(f,items){if(!f.rest){f.t++;f.x+=f.vx;f.y+=f.vy;f.z+=f.vz;f.vy-=.0055;f.rot+=f.vr;const gy=hAt(f.x,f.z)+.02;
+  if(f.y<=gy){f.y=gy;if(f.vy<-.03){f.vy*=-.32;f.vx*=.5;f.vz*=.5;f.vr*=.45}else{f.vy=0;f.vx*=.8;f.vz*=.8;f.vr*=.6;const k=Math.round(f.rot/Math.PI)*Math.PI;f.rot+=(k-f.rot)*.25;if(Math.abs(f.vx)+Math.abs(f.vz)<.002&&Math.abs(k-f.rot)<.02){f.rot=k;f.rest=1}}}}
+ const ch=Math.cos(f.h),sh=Math.sin(f.h),px=-sh,pz=ch,co=Math.cos(f.rot),si=Math.sin(f.rot),hl=f.len/2,V=[];
+ for(const [a,b] of [[-hl,-f.wid],[hl,-f.wid],[hl,f.wid],[-hl,f.wid]]){const aa=a*co,hh=Math.abs(a*si)<.001?0:a*si;V.push([f.x+ch*aa+px*b,f.y+hh+.03,f.z+sh*aa+pz*b])}
+ const pp=V.map(v=>pr3(v[0],v[1],v[2]));if(!pp.every(Boolean))return;let n=nrm(crs(sub(V[1],V[0]),sub(V[3],V[0])));if(n[1]<0)n=[-n[0],-n[1],-n[2]];
+ const d=(pp[0][2]+pp[1][2]+pp[2][2]+pp[3][2])/4,up=dot(n,sub(cam,V[0]))>0;items.push({d:d-.3,k:4,f:[[d,pp,shadeBox(up?f.col:f.col.map(v=>v*.45),n,0,d),V[0]]]})}
 function hull2(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
  for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
  lo.pop();up.pop();return lo.concat(up)}
@@ -549,8 +573,10 @@ function garageItems(t,items){if(!t.parts){const w=1.5,d=1.3,H1=1.15,H2=1.85,o=.
   /* the roof: two slopes, the top half white with snow */
   for(const sa of[-1,1]){const ea=sa*(w+o),ma=sa*(w+o)*.45,mh=H2-(H2-H1)*.45,n=[sa*(H2-H1),0,w+o];
    Q([[ea,-d-o,H1-.05],[ma,-d-o,mh],[ma,d+o,mh],[ea,d+o,H1-.05]],n,ROOF);Q([[ma,-d-o,mh+.01],[0,-d-o,H2+.04],[0,d+o,H2+.04],[ma,d+o,mh+.01]],n,SNOW)}
-  /* the door: wide, white, with panel seams and a handle */
-  B(-1.08,1.08,d,d+.02,-.05,1.0,TRIM);B(-.98,.98,d+.02,d+.05,0,.94,DOOR);for(let h=.23;h<.94;h+=.235)B(-.98,.98,d+.05,d+.065,h-.02,h,SEAM);B(-.12,.12,d+.05,d+.085,.12,.17,[60,60,66]);
+  /* the door stands open: up and over, tucked under the ceiling; inside, a warm lamp, the work bench and the shelves */
+  B(-1.08,1.08,d,d+.02,-.05,1.0,TRIM);B(-.98,.98,d+.02,d+.03,0,.94,[30,26,24]);B(-.98,.98,d+.03,d+.035,0,.05,[84,84,90]);
+  B(-.98,.98,d+.03,d+.07,.84,.94,DOOR);B(-.98,.98,d+.07,d+.075,.88,.9,SEAM);
+  B(-.32,.32,d+.03,d+.034,.74,.77,[255,222,150],1);B(-.9,-.45,d+.03,d+.034,.05,.34,[120,44,40]);B(.55,.9,d+.03,d+.034,.1,.62,[66,50,38]);for(const h of[.26,.44])B(.55,.9,d+.034,d+.037,h,h+.025,[150,120,80]);
   /* a lamp over the door and a small side window */
   B(-.09,.09,d+.02,d+.16,1.04,1.12,[255,226,160],1);for(const a of[-w-.02,w])B(a,a+.02,-.35,.35,.55,.85,[52,62,80]);
   t.parts=p}
@@ -588,6 +614,8 @@ function applyWeather(){const b=T._b||(T._b={fogD:T.fogD.slice(),fog:T.fog.slice
  if(WX.k=='snow'){T.fogD=[b.fogD[0]*.45,b.fogD[1]*.55];T.fog=mix(b.fog,[214,220,230],.6);T.sky=['#8c96aa','#b4bccc',hx(T.fog)];T.snow=220;T.noSun=true;T.amb=b.amb*.95;if(WX.hv){T.fogD=[b.fogD[0]*.26,b.fogD[1]*.34];T.fog=mix(b.fog,[188,194,206],.8);T.sky=['#8a92a2','#a8b0be',hx(T.fog)];T.snow=520;T.amb=b.amb*.86}}
  else if(WX.k=='rain'){T.fogD=[b.fogD[0]*.55,b.fogD[1]*.62];T.fog=mix(b.fog,[140,148,160],.65);T.sky=['#4c5462','#6e7684',hx(T.fog)];T.snow=0;T.noSun=true;T.amb=b.amb*.82;if(WX.hv){T.fogD=[b.fogD[0]*.36,b.fogD[1]*.44];T.fog=mix(b.fog,[110,118,128],.8);T.sky=['#353b46','#535a66',hx(T.fog)];T.amb=b.amb*.66}}
  else if(WX.k=='fog'){T.fogD=[b.fogD[0]*.25,b.fogD[1]*.4];T.fog=mix(b.fog,[226,228,232],.5);const f=hx(T.fog);T.sky=[f,f,f];T.noSun=true;T.amb=b.amb*.92}
+ /* even the thickest fog and the worst blizzard leave the road visible a little way ahead */
+ T.fogD=[Math.max(T.fogD[0],6.5),Math.max(T.fogD[1],25)];
  /* a clear morning at sunrise: pink and gold sky, low warm sun */
  if(DAWN&&WX.k=='clear'&&!NIGHT&&b.amb>.5){const L=DAWN=='sunset'?L_SUNSET:L_SUNRISE;T.sky=L.sky.slice();T.sun=L.sun.slice();T.fog=mix(T.fog,L.fog,.6);T.tint=T.tint.map((v,i)=>v+(L.tint[i]-v)*.6);T.amb=b.amb*(DAWN=='sunset'?.92:1)}
  /* night version of a day stage: dark, headlights do the work */
