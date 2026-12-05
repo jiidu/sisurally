@@ -385,7 +385,7 @@ const GSPOTS=[
  {id:'paint',x:68,y:46,w:48,h:24,tip:'PAINT & BODY SHOP',act:()=>{draft=paintBase();go('paint')}},
  {id:'data',x:47,y:42,w:22,h:28,tip:'LAST RUN DATA',act:()=>go('data')},
  {id:'dog',x:DOG_X-24,y:DOG_Y-12,w:48,h:20,tip:'SHH... LOKI IS SLEEPING',act:()=>{let i;do{i=(Math.random()*LOKI.length)|0}while(i==lokiLast&&LOKI.length>1);lokiLast=i;msgBox=LOKI[i]}},
- {id:'coffee',x:266,y:76,w:20,h:25,tip:'DRINK COFFEE',act:()=>{if(save.coffee){writeSave();saveNote('GAME SAVED');msgBox='Game saved. Already had my cup though, any more and my hands start shaking.';return}save.coffee=true;writeSave();saveNote('GAME SAVED');msgBox='Ahh. Wide awake now, and the game is saved. At these coffee prices that cup cost more than a set of tires.';for(let i=0;i<8;i++)setTimeout(()=>AC&&bubble(.035),i*60)}},
+ {id:'coffee',x:266,y:76,w:20,h:25,tip:'DRINK COFFEE',act:()=>{if(save.coffee){writeSave();saveNote('GAME SAVED');msgBox='Game saved. Already had my cup though, any more and my hands start shaking.';return}save.coffee=true;writeSave();saveNote('GAME SAVED');msgBox='Ahh. Wide awake now, and the game is saved. Good thing coffee is still cheap these days, a lot cheaper than tires.';for(let i=0;i<8;i++)setTimeout(()=>AC&&bubble(.035),i*60)}},
  {id:'phone',x:244,y:80,w:22,h:21,tip:'TELEPHONE',act:()=>{if(save.callQ&&save.callQ.length)callOpen=save.callQ[0];else msgBox='Nobody is calling right now.'}},
  {id:'sponsors',x:232,y:0,w:88,h:10,tip:'YOUR SPONSORS - SEE OR END DEALS',act:()=>{dropAsk=-1;go('sponsors')}},
  {id:'radio',x:289,y:90,w:18,h:12,get tip(){return fr-radBoom<600?'THE RADIO IS SMOKING...':radioOn?radioNow():'RADIO OFF - CLICK TO TUNE IN'},act:()=>{/* the radio only gets PASIRADIO: a click gives a burst of static and the next song */
@@ -867,7 +867,7 @@ const SCREENS={
    txt(b?fmt(b):'-',304,y,tp&&tp.me?'#f6d050':PAL.txt,6.2,'right');if(me)txt('#'+me.rank,264,y,me.rank<=3?'#f6d050':PAL.dim,4.8);y+=rh});
   g.fillStyle='#8a6a20';g.fillRect(148,162,158,.6);lbRankLoad();const rm=lbRankMe();
   if(rm){txt('WORLD RANKING #'+rm.rank,150,171,rm.rank<=3?'#f6d050':PAL.grn,6.5);txt(rm.pts+' POINTS'+(held?'  -  '+held+' WORLD RECORD'+(held>1?'S':''):''),150,179,PAL.dim,5.5)}
-  else txt(off?'THE WORLD LEADERBOARD IS OFFLINE.':save.lbName?'DRIVE A STAGE TO GET A WORLD RANKING.':'SET A NAME TO JOIN THE WORLD RANKING.',150,173,off?PAL.dim:PAL.warm,5.8);
+  /* wrapped to stay clear of the RANKING button */else para(off?'THE WORLD LEADERBOARD IS OFFLINE.':save.lbName?'DRIVE A STAGE TO GET A WORLD RANKING.':'SET A NAME TO JOIN THE WORLD RANKING.',150,170,106,off?PAL.dim:PAL.warm,7,5.6);
   btn('RANKING',262,166,44,()=>{sfxOk();go('wrank')});
   btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',16,172,112,()=>{sfxOk();lbNameOpen()},!save.lbName);backBtn()},
   key(k){const L=lbIds(),i=Math.max(0,L.indexOf(sel));if(k=='up'){sel=L[(i+L.length-1)%L.length];sfxSel()}else if(k=='down'){sel=L[(i+1)%L.length];sfxSel()}
@@ -1060,7 +1060,7 @@ function drawCrown(){if(++crownT<=RECAP_L){drawRecap(crownT);return}const t=crow
 /* ---------- HOT STUFF: a computer magazine on top of the trophy cabinet that takes the game apart ---------- */
 let magPage=0;const MAG={files:null},MAG_N=5;
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
-const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',303,45403],['world.js',685,94064],['physics.js',364,43741],['screens.js',1376,201619],['online.js',145,17742],['main.js',644,85835],['favicon.svg',24,1171]];
+const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',332,49685],['world.js',764,104483],['physics.js',371,45557],['screens.js',1440,213310],['online.js',154,18978],['main.js',683,93049],['favicon.svg',24,1195]];
 function magLoad(){if(!MAG.files)MAG.files=MAG_FILES.map(([n,l,b])=>({n,l,b}));if(typeof lbStats=='function')lbStats()}
 const kb=b=>(b/1024).toFixed(0)+' KB',INKM='#24242c',GREYM='#6a6458',REDM='#c01810';
 /* an open magazine: two printed pages side by side, the fold down the middle, the other pages' edges at the sides */
@@ -1271,7 +1271,6 @@ function drawResults(){const r=RES;if(!r){go('garage');return}
   if(r.pb&&!(r.judge&&r.judge.wr))N.push(['NEW PERSONAL BEST',PAL.warm,6.5]);
   if(r.promo){N.push(['ALL STAGES WON! PROMOTED TO '+r.promo.to,PAL.grn,7]);N.push(['NEW CARS AND NOTEBOOK PAGES UNLOCKED',PAL.grn,6.5])}
   if(r.legend)N.push(['EVERY GOLD TROPHY IS YOURS. THE WHOLE VILLAGE IS TALKING.',PAL.grn,6.5]);
-  if(!sp&&!(save.sponsors||[]).length)N.push(['NO SPONSORS YET - ANSWER THE PHONE IN THE GARAGE',PAL.dim,6]);
   const gap=Math.min(10,(166-y)/N.length),k=Math.min(1,gap/9);y+=2;for(const[t,c,sz]of N){txt(t,LW/2,y+gap*.6,c,Math.max(5,sz*k),'center');y+=gap}}
  else{panel(24,20,272,150,null);goldBar(27,23,266,'TIME ATTACK - '+TRACKS[r.ti].n);
   txt(r.time!=null?fmt(r.time):'NO TIME',LW/2,64,r.judge&&r.judge.wr?'#f6d050':PAL.txt,18,'center');let y=84;

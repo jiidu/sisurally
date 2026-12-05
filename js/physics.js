@@ -235,9 +235,11 @@ function aiSetup(cls,tr){const C=CLASSES[cls],F={tyre:C.aiTyre[tr.surf],p:SURF[t
 function startSession(mode,ti,cls,slot){build(ti);applyWeather();wsReset();const tr=TRACKS[ti];PRND=rng(tr.seed*7919+11);ARND=rng(tr.seed*104729+(save.raceN||0)*31+cls*7);const own=save.owned[save.car],def=carBy(save.car);
  const pl=mkCar(def,own.parts,own.setups[ti],tr,{look:Object.assign({},curOwn().look,{spon:save.sponsors||[]}),player:1});const cars=[pl];if(own.dirt&&own.dirt.v>.03){pl.dirt=own.dirt.v;pl.dirtL=Math.floor(pl.dirt*6)/6;pl.dirtS=own.dirt.s;pl.parts=carParts(def,pl.look,pl.pr,0,pl.dirtL>.05?{v:pl.dirtL,s:pl.dirtS}:null)}
  if(mode=='race'){const C=CLASSES[cls],pool=CARS.filter(x=>x.cls==cls),R=rng(ti*7+cls*13+(save.raceN||0)*3+1);const names=DRIVERS.slice().sort(()=>R()-.5);
-  for(let i=0;i<3;i++){const d=pool[(i+(R()*3|0))%pool.length];cars.push(mkCar(d,C.aiParts,aiSetup(cls,tr),tr,{look:natFlag(aiLook(cls,R,i+1+(R()*20|0)),names[i],R),ai:{skill:C.skill*(.96+R()*.06),line:.8,ph:R()*6},name:names[i]}))}
+  for(let i=0;i<3;i++){const d=pool[(i+(R()*3|0))%pool.length];cars.push(mkCar(d,C.aiParts,aiSetup(cls,tr),tr,{look:natFlag(aiLook(cls,R,i+1+(R()*20|0)),names[i],R),ai:{skill:C.skill*(.96+R()*.06),mu:C.aiMu,line:.8,ph:R()*6},name:names[i]}))}
   const order=[cars[1],cars[2],cars[3],pl];order.forEach((cr,i)=>placeCar(cr,(OPEN?SIDX-3:PN-10)-Math.floor(i/2)*7,i%2?1:-1));
   order.forEach(cr=>cr.prog=OPEN?cr.idx-SIDX:-(PN-cr.idx));
+  /* the player's car corners on the arcade assist, far past its tyres' grip; the rivals get grip of their own to match (aiGrip in CLASSES) */
+  for(const cr of cars)if(cr.ai){const gm=C.aiGrip||1;cr.muF*=gm;cr.muR*=gm;cr.muOff*=gm}
   for(const cr of cars)if(cr.ai){cr.errNext=(20+R()*35)*Math.pow(cr.ai.skill/.8,2);if(R()<C.dnf)cr.dnfAt=25+R()*55}}
  else{placeCar(pl,OPEN?SIDX-3:PN-10,0);pl.prog=OPEN?pl.idx-SIDX:-(PN-pl.idx)}
  for(const n of NOTES)n.called=false;
