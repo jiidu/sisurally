@@ -665,7 +665,10 @@ let profOpen=false,profFoc=0,profDel=-1,delSel=1;
 function deleteProfile(n){try{localStorage.removeItem(slotKey(n));localStorage.removeItem('sisurally_photos'+(n?'_'+(n+1):''))}catch(e){}SLOTC=null;if(n==SLOT)PHOTOS=null}
 function drawTrash(x,y,on){const c=on?'#ff7060':'#9a9ab8';g.fillStyle=c;g.fillRect(x+1,y+1.6,7,1);g.fillRect(x+3,y+.6,3,1);g.beginPath();g.moveTo(x+1.6,y+3);g.lineTo(x+7.4,y+3);g.lineTo(x+6.8,y+9);g.lineTo(x+2.2,y+9);g.closePath();g.fill();
  g.fillStyle='rgba(14,18,40,.9)';for(let i=0;i<3;i++)g.fillRect(x+2.9+i*1.3,y+4,.55,4)}
-function startCareer(n){setSlot(n);save=newSave();/* a new career starts with the chase camera */camMode=1;try{localStorage.setItem('sunrise_cam2',1)}catch(e){}writeSave();try{localStorage.removeItem(photoKey())}catch(e){}PHOTOS=null;wipeAsk=false;tSlot=-1;storyT=0;go('story')}
+function startCareer(n){setSlot(n);save=newSave();/* a new career starts with the chase camera */camMode=1;try{localStorage.setItem('sunrise_cam2',1)}catch(e){}writeSave();try{localStorage.removeItem(photoKey())}catch(e){}PHOTOS=null;wipeAsk=false;tSlot=-1;storyT=0;storyNew=true;go('story')}
+/* a new career asks the driver's name right after the story (it goes on the world leaderboard); Esc leaves it for later, and offline there is nothing to ask */
+let storyNew=false;
+function afterStory(){storyNew=false;if(typeof LB!='undefined'&&!LB.off&&!save.lbName){LBN.mode='name';LBN.txt='';LBN.msg='';LBN.busy=false;LBN.ret='garage';LBN.first=true;go('lbname',0)}else go('garage',0)}
 
 const SCREENS={
  title:{draw(){drawNight(1);titleLogo();
@@ -704,7 +707,7 @@ const SCREENS={
    if(k=='up'||k=='down'){sel=sel?0:1;sfxSel()}
    else if(k=='enter'){if(sel==0){tGo=1;if(typeof sfxRev=='function')sfxRev()}else{profOpen=true;sel=SLOT;sfxSel()}}}},
  story:{draw(){hot(0,0,LW,LH,{click:()=>SCREENS.story.key('enter')});drawNight();dim();panel(22,12,276,176,null);storyT+=1.2;const s=STORY.slice(0,storyT|0);para(s,32,28,258,'#d6dde9',8.6,6.8);if(storyT>=STORY.length&&(fr>>4)&1)txt('PRESS ENTER',LW/2,180,PAL.warm,7,'center')},
-  key(k){if(k=='enter'||k=='esc'){if(storyT<STORY.length)storyT=STORY.length;else back(shelfIx('story'),0)}}}, crown:{draw(){drawCrown()},key(k){if(k=='enter'||k=='esc'){if(crownT<RECAP_L){crownT=RECAP_L;return}if(crownT<RECAP_L+385){crownT=RECAP_L+385;CONF=[];return}crownDone()}}},
+  key(k){if(k=='enter'||k=='esc'){if(storyT<STORY.length)storyT=STORY.length;else if(storyNew&&!shelfRet)afterStory();else back(shelfIx('story'),0)}}}, crown:{draw(){drawCrown()},key(k){if(k=='enter'||k=='esc'){if(crownT<RECAP_L){crownT=RECAP_L;return}if(crownT<RECAP_L+385){crownT=RECAP_L+385;CONF=[];return}crownDone()}}},
  ending:{draw(){hot(0,0,LW,LH,{click:()=>SCREENS.ending.key('enter')});drawNight();dim();panel(22,12,276,176,null);storyT+=1;para(ENDING.slice(0,storyT|0),32,34,258,'#e4eaf4',9,7);if(storyT>=ENDING.length&&(fr>>4)&1)txt('PRESS ENTER',LW/2,180,PAL.warm,7,'center')},
   key(k){if(k=='enter'){if(storyT<ENDING.length)storyT=ENDING.length;else{save.ended=true;writeSave();go('garage')}}}},
  garage:{draw(){drawGarage();if(LTN.f>.05&&save.day&&save.day.wx=='thundersnow'){g.fillStyle='rgba(210,220,255,'+(LTN.f*.12).toFixed(3)+')';g.fillRect(0,0,LW,LH)}drawVisitor();if(!callOpen&&!visitOpen){garageSpots();const cv=curVisit();if(cv&&visitT>=150&&driveIn>=1){const x=visitorX();hot(x-9,VIS_Y-46,18,48,{click:()=>{visitOpen=true;sfxSel()}})}}topBar();/* the version, small in the bottom left corner (above the FPS meter when it is on) */txt('V'+VERSION,2,LH-2.5-(typeof showFps!='undefined'&&showFps?9:0),'rgba(200,208,224,.6)',4.6,'left',0);{const pt=msgBox||penaTip();if(pt)penaBox(pt)}if(!callOpen&&!visitOpen&&driveIn>=1){/* a small, quiet exit in the corner */const x=276,y=187,w=41,h=10,on=hot(x,y,w,h,{click:()=>{writeSave();go('title')}});g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y,w,h);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.5;g.strokeRect(x+.25,y+.25,w-.5,h-.5);txt('EXIT GAME',x+w/2,y+7.2,on?PAL.txt:'#c8cce0',5.6,'center',0)}if(callOpen)drawCall();else if(visitOpen)drawVisit();
