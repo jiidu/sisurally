@@ -1,8 +1,9 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.0';
+const VERSION='0.4.1';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.1',date:'2026-12-05',d:['After a time attack the arrow keys choose the button and Enter presses the chosen one. TRY AGAIN is chosen first.','JP HAKOLUOTO rides a wave in the CREDITS book.']},
  {v:'0.4.0',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
   'Every car has wings over the wheels and mud flaps front and rear.',
