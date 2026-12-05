@@ -1,25 +1,29 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.4';
+const VERSION='0.4.5';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.4',date:'2026-12-05',d:['The other drivers in the RUST BUCKET CUP and the CLUBMAN TROPHY are much quicker now, and they crash and retire far less often.']},
- {v:'0.4.3',date:'2026-12-05',d:['A new career asks your name for the world leaderboard right after the story. Esc leaves it for later.']},
- {v:'0.4.2',date:'2026-12-05',d:['MONACO has palm trees along the streets and the harbour front, and boats in the harbour: launches and sailing yachts by the quay, and big white yachts at anchor.','More ice fishers out on SARRIOJÄRVI and AITTAJÄRVI.','In the garage the arrow keys move to the nearest thing in that direction.','After a time attack a click on CONTINUE always continues.','Shorter tips in the garage.','When a new version of the game is out, the garage phone rings. It comes in when the game starts again, or right away with RESTART NOW.','THE ENTERTAINER and THE BLUE DANUBE on PASIRADIO keep the right rhythm now, and the ragtime left hand plays on every eighth.']},
- {v:'0.4.1',date:'2026-12-05',d:['After a time attack the arrow keys choose the button and Enter presses the chosen one. TRY AGAIN is chosen first.','JP HAKOLUOTO rides a wave in the CREDITS book.']},
- {v:'0.4.0',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+ {v:'0.4.5',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+  'A new career asks your name for the world leaderboard right after the story. Esc leaves it for later.',
+  'The other drivers in the RUST BUCKET CUP and the CLUBMAN TROPHY are much quicker now, and they crash and retire far less often.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
   'Every car has wings over the wheels and mud flaps front and rear.',
-  'In the garage the bonnet is up and you can see the engine. Hold the mouse still on the car to start it and rev it.',
+  'In the garage the bonnet is up and you can see the engine. Hold the mouse on the car to start it and rev it, and point at it to see its make and model.',
   'A hard hit to the nose can tear the bonnet off. It flies over the roof, and the engine is open for the rest of the stage.',
   'Every car now has all four tire types. The parts shop sells better tires instead: the stock DING DONG, KUMI-KUSTI SPORT and NICE YEAR RALLY.',
   'Turbo cars hiss when you lift off the gas. The parts shop sells a HYBRID TURBO and a GROUP B TURBO, and they fit any car.',
   'Dirt, mud and snow stay on the car after a stage, and keep building up, until you wash the car yourself with the bucket on the garage floor.',
+  'MONACO has palm trees along the streets and the harbour front, and boats in the harbour: launches and sailing yachts by the quay, and big white yachts at anchor.',
+  'More ice fishers out on SARRIOJÄRVI and AITTAJÄRVI.',
+  'The thickest fog and the worst blizzards leave more of the road in sight.',
+  'In the garage the arrow keys move to the nearest thing in that direction, and the tips are short.',
+  'After a time attack the arrow keys choose the button, Enter presses the chosen one (TRY AGAIN comes first), and a click always does what the button says.',
+  'When a new version of the game is out, the garage phone rings. It comes in when the game starts again, or right away with RESTART NOW.',
   'The garage door at the test area stands open, with the lamp on inside.',
   'The theme on the start screen is louder, and START drives off the screen when you press it.',
-  'The thickest fog and the worst blizzards leave more of the road in sight.',
   'A CREDITS & FEEDBACK book on the bookshelf, which also has a new order: settings, patch notes and credits stand a little apart.',
-  'AVE MARIA on PASIRADIO: Gounod\'s tune over Bach\'s first prelude.']},
+  'AVE MARIA on PASIRADIO: Gounod\'s tune over Bach\'s first prelude.',
+  'THE ENTERTAINER and THE BLUE DANUBE on PASIRADIO keep the right rhythm now, and the ragtime left hand plays on every eighth.']},
  {v:'0.3.8',date:'2026-12-04',d:['PASIRADIO 107.0 MHZ in the garage: 31 free tunes in their own styles, Pasi the host, ad breaks and quiet spells. Click the radio for the next song, but not too hard.',
   'Races are quiet by default. Race music can be turned on in the settings.',
   'World leaderboard: pick a name, drive time attack against the world record, collect world ranking points and trophies. A recovery code brings your name back on another computer.',
