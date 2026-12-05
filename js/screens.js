@@ -8,6 +8,16 @@ let SLOT=(()=>{try{return Math.min(2,Math.max(0,(+localStorage.getItem('sisurall
 const slotKey=n=>'sunrise_rally_save_v1'+(n?'_s'+(n+1):'');
 function setSlot(n){SLOT=n;PHOTOS=null;try{localStorage.setItem('sisurally_slot',n)}catch(e){}}
 let save=null;
+/* the garage's comments: a few to choose from, never the same one twice in a row */
+const SAYL={};function sayOne(k,L){let i;do{i=(Math.random()*L.length)|0}while(L.length>1&&i===SAYL[k]);SAYL[k]=i;return L[i]}
+const SAY={
+ washed:['Clean as new. Even the wheel arches. Loki slept through the whole thing.','Shining like a new coin. It will last until the first puddle.','All the mud is in the bucket now, and some of it on me.','Washed and dried. You can see the paint again, rust and all.','Squeaky clean. Loki opened one eye, saw the bucket and went back to sleep.'],
+ clean:['Nothing to wash. The car is as clean as it will ever be.','It is clean already. Washing it again only wears off the paint.','Not a speck of dirt on it. Go and get it muddy first.'],
+ coffee:['Ahh. Wide awake now, and the game is saved. Good thing coffee is still cheap these days, a lot cheaper than tires.','Strong and black, the way Grandpa made it. Game saved.','That hit the spot. My hands feel steady on the wheel already. Game saved.','Fresh from the pot. The whole garage smells of coffee now. Game saved.'],
+ refill:['Game saved. Already had my cup though, any more and my hands start shaking.','Game saved. One cup is enough, a second one and I will be steering by the twitches.','Game saved. The pot is still warm, but I will save the rest for after the stage.'],
+ nocall:['Nobody is calling right now.','The phone is quiet. Maybe they are all out driving.','Not a ring. I checked the line: it works, nobody is calling.','Silent. The sponsors must be having their lunch.'],
+ repair:['Knocked the dents out. Repairs cost ','A hammer, some filler and a long night. Repairs cost ','Straightened the worst of it. Repairs cost '],
+ declined:[' - said no. Brave... or stupid.',' - turned them down. There will be other offers. Probably.',' - not this time. Hope I do not regret it in the spring.']};
 /* every career starts in a rusty old BAAS 96 that has seen better winters */
 function newSave(){const st=Object.assign(newOwn(),{look:Object.assign(defLook(carBy('sappo')),{rust:1,stripes:0,txt:'',number:0,lights:0,rim:0,wheels:0,flaps:1,flapsV:1,seed:1+((Math.random()*999)|0)})}),s={money:2000,cls:0,car:'sappo',owned:{sappo:st},results:{},best:[],beat:[],raceN:0,legend:false,ended:false,sponsors:[],callQ:[],called:[],numV:1};return s}
 function queueFirstOffers(){const early=SPONSORS.filter(q=>q.cls==0&&!save.sponsors.includes(q.id)&&!save.called.includes(q.id)&&!save.callQ.includes(q.id)).sort(()=>Math.random()-.5);if(early.length)save.callQ.push(early[0].id)}
@@ -21,7 +31,7 @@ function answerCall(yes){const e=callOf(save.callQ.shift());callOpen=null;
  if(e.t=='offer'){const sp=SPONSORS.find(q=>q.id==e.id);save.called.push(e.id);
   if(yes){const rv=save.sponsors.filter(id=>{const q=SPONSORS.find(z=>z.id==id);return q&&q.cat==sp.cat});save.sponsors.push(e.id);msgBox=sp.n+' is now on your car. They pay '+mk(sp.per)+' every race.';
    for(const r of rv)if(Math.random()<.6){save.sponsors.splice(save.sponsors.indexOf(r),1);save.callQ.push({t:'quit',id:r,why:'rival',rival:e.id})}
-   sfxCash()}else{msgBox='Said no to '+sp.n+'. Brave... or stupid.';sfxSel()}}
+   sfxCash()}else{msgBox=sp.n+sayOne('declined',SAY.declined);sfxSel()}}
  else if(e.t=='quit'){const sp=SPONSORS.find(q=>q.id==e.id);msgBox=(sp?sp.n:'They')+' pulled out. The sticker comes off with a hair dryer. Others will call.';sfxSel()}
  else{const m=MISC[e.i]||MISC[0];if(m.mk){save.money=Math.max(0,save.money+m.mk);m.mk>0?sfxCash():sfxSel()}else sfxSel();msgBox=null}
  autoSave()}
@@ -385,8 +395,8 @@ const GSPOTS=[
  {id:'paint',x:68,y:46,w:48,h:24,tip:'PAINT & BODY SHOP',act:()=>{draft=paintBase();go('paint')}},
  {id:'data',x:47,y:42,w:22,h:28,tip:'LAST RUN DATA',act:()=>go('data')},
  {id:'dog',x:DOG_X-24,y:DOG_Y-12,w:48,h:20,tip:'SHH... LOKI IS SLEEPING',act:()=>{let i;do{i=(Math.random()*LOKI.length)|0}while(i==lokiLast&&LOKI.length>1);lokiLast=i;msgBox=LOKI[i]}},
- {id:'coffee',x:266,y:76,w:20,h:25,tip:'DRINK COFFEE',act:()=>{if(save.coffee){writeSave();saveNote('GAME SAVED');msgBox='Game saved. Already had my cup though, any more and my hands start shaking.';return}save.coffee=true;writeSave();saveNote('GAME SAVED');msgBox='Ahh. Wide awake now, and the game is saved. Good thing coffee is still cheap these days, a lot cheaper than tires.';for(let i=0;i<8;i++)setTimeout(()=>AC&&bubble(.035),i*60)}},
- {id:'phone',x:244,y:80,w:22,h:21,tip:'TELEPHONE',act:()=>{if(save.callQ&&save.callQ.length)callOpen=save.callQ[0];else msgBox='Nobody is calling right now.'}},
+ {id:'coffee',x:266,y:76,w:20,h:25,tip:'DRINK COFFEE',act:()=>{if(save.coffee){writeSave();saveNote('GAME SAVED');msgBox=sayOne('refill',SAY.refill);return}save.coffee=true;writeSave();saveNote('GAME SAVED');msgBox=sayOne('coffee',SAY.coffee);for(let i=0;i<8;i++)setTimeout(()=>AC&&bubble(.035),i*60)}},
+ {id:'phone',x:244,y:80,w:22,h:21,tip:'TELEPHONE',act:()=>{if(save.callQ&&save.callQ.length)callOpen=save.callQ[0];else msgBox=sayOne('nocall',SAY.nocall)}},
  {id:'sponsors',x:232,y:0,w:88,h:10,tip:'YOUR SPONSORS - SEE OR END DEALS',act:()=>{dropAsk=-1;go('sponsors')}},
  {id:'radio',x:289,y:90,w:18,h:12,get tip(){return fr-radBoom<600?'THE RADIO IS SMOKING...':radioOn?radioNow():'RADIO OFF - CLICK TO TUNE IN'},act:()=>{/* the radio only gets PASIRADIO: a click gives a burst of static and the next song */
   if(fr-radBoom<600)return;radClk=radClk.filter(f=>fr-f<150);radClk.push(fr);
@@ -404,7 +414,7 @@ function gNav(k){const ux=k=='left'?-1:k=='right'?1:0,uy=k=='up'?-1:k=='down'?1:
  if(best>=0){gsel=best;sfxSel()}}
 /* the bucket on the garage floor: the only way to get the dirt and snow off the car */
 let washT=0;
-function washCar(){if(washT)return;const o=curOwn();if(!o.dirt){msgBox='Nothing to wash. The car is as clean as it will ever be.';return}msgBox=null;washT=1}
+function washCar(){if(washT)return;const o=curOwn();if(!o.dirt){msgBox=sayOne('clean',SAY.clean);return}msgBox=null;washT=1}
 function drawBucket(){const x=78,y=158,o=save&&curOwn(),soap=washT>0;
  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(x,y,8,2.2,0,0,TAU);g.fill();
  g.fillStyle='#8a929c';g.beginPath();g.moveTo(x-6,y-11);g.lineTo(x+6,y-11);g.lineTo(x+4.6,y);g.lineTo(x-4.6,y);g.closePath();g.fill();
@@ -419,7 +429,7 @@ function drawWash(){const o=save&&curOwn();if(washT&&o){if(scr!='garage'||driveI
   g.fillStyle='rgba(250,252,255,.85)';for(let i=0;i<4;i++){g.beginPath();g.arc(sx-3+i*2.2,sy-2.6+Math.sin(washT*.4+i)*.6,1,0,TAU);g.fill()}
   g.fillStyle='#e8c840';g.fillRect(sx-3,sy-2,6,3.6);g.fillStyle='#b89828';g.fillRect(sx-3,sy+1,6,.6);
   if(washT%22==0){sfxSplash();if(o.dirt){o.dirt.v=Math.round((o.dirt.v-1/6)*100)/100;if(o.dirt.v<=.03)delete o.dirt}}
-  if(!o.dirt&&washT%22==21){washT=0;msgBox='Clean as new. Even the wheel arches. Loki slept through the whole thing.';autoSave()}}};
+  if(!o.dirt&&washT%22==21){washT=0;msgBox=sayOne('washed',SAY.washed);autoSave()}}};
 let shelfRet=false,picked=false;const MC=document.createElement('canvas');MC.width=W;MC.height=H;const MIR={ok:0};
 function back(si,gi){if(shelfRet)go('shelf',si);else go('garage',gi)}
 function cashTag(x,y){const s='CASH '+mk(save.money),w=s.length*3.95+9;g.fillStyle='rgba(6,10,20,.94)';g.fillRect(x-w,y,w,11);g.strokeStyle=PAL.warm;g.lineWidth=.6;g.strokeRect(x-w+.3,y+.3,w-.6,10.4);txt(s,x-4.5,y+7.8,PAL.warm,6.5,'right',0)}
@@ -788,7 +798,7 @@ const SCREENS={
    g.fillStyle=on?'#2a3658':'rgba(10,14,28,.8)';g.fillRect(x,28,w,12);g.fillStyle=on?PAL.warm:'#2a3450';g.fillRect(x,on?28:39,w,on?1.2:1);
    hot(x,28,w,12,{click:()=>{sel=BODYROWS.findIndex(r=>r.tab==ti);textEdit=false;sfxSel()}});txt(tn,x+w/2,36.4,on?PAL.txt:PAL.dim,4.6,'center');if(ch){g.fillStyle=PAL.warm;g.fillRect(x+w-3.5,30,2,2)}});
   BODYROWS.forEach((r,i)=>{if(r.tab!=tab)return;const j=i-BODYROWS.findIndex(q=>q.tab==tab),y=Y0+j*RH,on=sel==i;selRow(10,y-7.2,142,RH-.6,on);
-   if(r.k=='txt')hot(10,y-7.2,142,RH-.6,{i,click:()=>{sel=i;if(touchUI){touchText();return}textEdit=true;sfxSel()}});else hot(10,y-7.2,142,RH-.6,{i,lr:84,noEnter:1,lab:1});
+   if(r.k=='txt')hot(10,y-7.2,142,RH-.6,{i,click:()=>{sel=i;if(touchUI){touchText();return}textEdit=true;sfxSel()}});else /* the value's half starts left of the < arrow at x 72, so clicking it steps back */hot(10,y-7.2,142,RH-.6,{i,lr:68,noEnter:1,lab:1});
    txt(r.n,14,y,on?PAL.txt:PAL.dim,5.8);const v=draft[r.k],ov=base[r.k],ar=on&&r.k!='txt';
    if(ar){txt('<',72,y,PAL.warm,6);txt('>',148,y,PAL.warm,6,'right')}const vx=ar?143:148;
    if(r.k=='txt'){const cur=textEdit&&fr%40<20?'_':'';txt((v||(textEdit?'':'(NONE)'))+cur,148,y,textEdit||(v||'')!=(ov||'')?PAL.warm:PAL.txt,6,'right')}
@@ -1060,7 +1070,7 @@ function drawCrown(){if(++crownT<=RECAP_L){drawRecap(crownT);return}const t=crow
 /* ---------- HOT STUFF: a computer magazine on top of the trophy cabinet that takes the game apart ---------- */
 let magPage=0;const MAG={files:null},MAG_N=5;
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
-const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',332,49685],['world.js',764,104483],['physics.js',371,45557],['screens.js',1440,213310],['online.js',154,18978],['main.js',683,93049],['favicon.svg',24,1195]];
+const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',334,49937],['world.js',764,104483],['physics.js',371,45546],['screens.js',1450,215061],['online.js',154,18978],['main.js',683,93049],['favicon.svg',24,1195]];
 function magLoad(){if(!MAG.files)MAG.files=MAG_FILES.map(([n,l,b])=>({n,l,b}));if(typeof lbStats=='function')lbStats()}
 const kb=b=>(b/1024).toFixed(0)+' KB',INKM='#24242c',GREYM='#6a6458',REDM='#c01810';
 /* an open magazine: two printed pages side by side, the fold down the middle, the other pages' edges at the sides */
