@@ -1,9 +1,9 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.6';
+const VERSION='0.4.7';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.6',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+ {v:'0.4.7',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'A new career asks your name for the world leaderboard right after the story. Esc leaves it for later.',
   'The other drivers in the RUST BUCKET CUP and the CLUBMAN TROPHY are much quicker now, and they crash and retire far less often.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
