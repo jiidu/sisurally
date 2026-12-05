@@ -332,7 +332,7 @@ function finishSession(retired){const R=RS,p=R.player,oldBest=save.best[R.ti];if
  /* every finished run is measured against the world record as it stood before the run */
  if(!retired&&R.mode!='test'&&p.fin!=null){res.time=p.fin;res.prev=oldBest;if(typeof lbJudge=='function')res.judge=lbJudge(R.ti,p.fin)}
  if(retired&&R.mode=='race')sponsorMood(4);
- {const rep=Math.min(Math.max(0,save.money),p.dmg*[90,200,450,1000][p.def.cls]);save.money-=rep;res.repair=rep;if(retired)msgBox=rep?'Knocked the dents out. Repairs cost '+mk(rep)+'.':null}
+ {const rep=Math.min(Math.max(0,save.money),p.dmg*[90,200,450,1000][p.def.cls]);save.money-=rep;res.repair=rep;if(retired)msgBox=rep?sayOne('repair',SAY.repair)+mk(rep)+'.':null}
  /* a new personal best goes to the world leaderboard */
  if(R.mode!='test'&&save.best[R.ti]!=null&&save.best[R.ti]!==oldBest){res.pb=true;if(typeof lbQueue=='function')lbQueue(R.ti,save.best[R.ti],save.car)}
  if(R.mode=='test')writeSave();else autoSave();RES=res;cameFromRace=true;if(retired||R.mode=='test')/* through go(), so the car drives into the garage straight away */go('garage');else scr=R.mode=='practice'?'data':'results';if(R.mode=='attack'&&!retired)lbRankLoad(true);if(!retired&&p.fin!=null&&typeof lbRun=='function')lbRun();sel=0;RS=null}
