@@ -3,7 +3,7 @@
 const VERSION='0.4.2';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.2',date:'2026-12-05',d:['MONACO has palm trees along the streets and the harbour front, and boats in the harbour: launches and sailing yachts by the quay, and big white yachts at anchor.','More ice fishers out on SARRIOJÄRVI and AITTAJÄRVI.','In the garage the arrow keys move to the nearest thing in that direction.','After a time attack a click on CONTINUE always continues.','Shorter tips in the garage.']},
+ {v:'0.4.2',date:'2026-12-05',d:['MONACO has palm trees along the streets and the harbour front, and boats in the harbour: launches and sailing yachts by the quay, and big white yachts at anchor.','More ice fishers out on SARRIOJÄRVI and AITTAJÄRVI.','In the garage the arrow keys move to the nearest thing in that direction.','After a time attack a click on CONTINUE always continues.','Shorter tips in the garage.','When a new version of the game is out, the garage phone rings. It comes in when the game starts again, or right away with RESTART NOW.','THE ENTERTAINER and THE BLUE DANUBE on PASIRADIO keep the right rhythm now, and the ragtime left hand plays on every eighth.']},
  {v:'0.4.1',date:'2026-12-05',d:['After a time attack the arrow keys choose the button and Enter presses the chosen one. TRY AGAIN is chosen first.','JP HAKOLUOTO rides a wave in the CREDITS book.']},
  {v:'0.4.0',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
