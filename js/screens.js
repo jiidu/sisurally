@@ -502,7 +502,7 @@ function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls
   CLASSES.forEach((c,ci)=>{const r=save.results[ti+'_'+ci];txt(r?(r==1?'1ST':r==2?'2ND':r==3?'3RD':r+'TH'):'-',227+ci*26,y,r==1?PAL.warm:r?PAL.txt:'#4a5470',6,'center')});y+=12});
  {const st=lbStats();g.fillStyle='#8a6a20';g.fillRect(14,y-5,292,.6);if(st){const kw=(k,v,x)=>{txt(k,x,y+4,PAL.lab,5.2);txt(v,x+k.length*3.5+4,y+4,'#f6d050',6.5)};kw('ONLINE NOW',''+Math.max(1,st.online),16);kw('PLAYERS EVER',bigN(st.players),96);kw('TODAY',''+st.today,188);kw('RUNS DRIVEN',bigN(st.runs),234)}
   else txt(LB.off?'THE WORLD STATS ARE OFFLINE.':'LOADING THE WORLD STATS...',16,y+4,PAL.dim,5.5)}}
-function garageSpots(){hot(85,80,180,90,{drag:1,tip:'DRAG TO TURN THE CAR\nHOLD THE MOUSE TO REV'});for(const sp of GSPOTS)hot(sp.x,sp.y,sp.w,sp.h,{click:()=>{if(driveIn<1)return;sfxOk();msgBox=sp.id=='coffee'?msgBox:null;sp.act()},tip:sp.tip,gid:sp.id});
+function garageSpots(){/* the car shows its make and model */hot(85,80,180,90,{drag:1,tip:curDef().n});for(const sp of GSPOTS)hot(sp.x,sp.y,sp.w,sp.h,{click:()=>{if(driveIn<1)return;sfxOk();msgBox=sp.id=='coffee'?msgBox:null;sp.act()},tip:sp.tip,gid:sp.id});
  let h=hotAt(MX,MY);if(lastInput=='key'){const id=GORDER[gsel%GORDER.length];h=HOT.find(q=>q.gid==id)}
  if(!h||!h.tip)return;const pc=pulseCol();g.lineWidth=1;g.strokeStyle=pc;if(!h.drag)g.strokeRect(h.x+.5,h.y+.5,h.w-1,h.h-1);
  /* a tip can have two lines: the first, a heading, in another colour */
