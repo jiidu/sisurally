@@ -1,9 +1,9 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.5';
+const VERSION='0.4.6';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.5',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+ {v:'0.4.6',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'A new career asks your name for the world leaderboard right after the story. Esc leaves it for later.',
   'The other drivers in the RUST BUCKET CUP and the CLUBMAN TROPHY are much quicker now, and they crash and retire far less often.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
@@ -14,7 +14,7 @@ const PATCH=[
   'Turbo cars hiss when you lift off the gas. The parts shop sells a HYBRID TURBO and a GROUP B TURBO, and they fit any car.',
   'Dirt, mud and snow stay on the car after a stage, and keep building up, until you wash the car yourself with the bucket on the garage floor.',
   'MONACO has palm trees along the streets and the harbour front, and boats in the harbour: launches and sailing yachts by the quay, and big white yachts at anchor.',
-  'More ice fishers out on SARRIOJÄRVI and AITTAJÄRVI.',
+  'More ice fishers out on SARRIOJÄRVI, sized to sit beside the other people in the world.',
   'The thickest fog and the worst blizzards leave more of the road in sight.',
   'In the garage the arrow keys move to the nearest thing in that direction, and the tips are short.',
   'After a time attack the arrow keys choose the button, Enter presses the chosen one (TRY AGAIN comes first), and a click always does what the button says.',
@@ -88,7 +88,7 @@ TRACKS.push(
   path:t=>{const a=Math.PI*.6+t*Math.PI*1.75,r=80+7*Math.sin(5*a)+3*Math.sin(11*a);return[C0+Math.cos(a)*r,C0+Math.sin(a)*r*.94]},h:(x,z)=>{const d=Math.hypot((x-C0)/98,(z-C0)/92);return d<1?0:Math.min(10,(d-1)*40)}}),
  stage({n:'OUNINPOHJA',wx:'storm',surf:'gravel',bump:.7,jumps:4,asph:[[.6,.74]],ads:4,tunnel:1,ch:'THE LEGEND. LONG FLAT-OUT STRAIGHTS AND BIG JUMPS.',w:'SUMMER MORNING, +13°C',seed:91,light:L_SUMMER,rec:49.0,
   path:spline([[24,58],[108,50],[132,72],[214,64],[212,112],[132,118],[106,140],[28,134],[26,188],[118,204],[214,192]],3),h:(x,z)=>1.6*Math.sin(x*.045)+1.2*Math.cos(z*.05)+.3*Math.pow(Math.max(0,Math.sin((x+z)*.25)),6)}),
- stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,tunnel:1,lake:[56,48],iceCol:[[200,216,234],[178,200,226]],fishers:16,fishR:[.25,.85],ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:25.6,
+ stage({n:'AITTAJÄRVI',wx:'fog',surf:'packed',bump:.3,tunnel:1,lake:[56,48],iceCol:[[200,216,234],[178,200,226]],ch:'A FAST SPIRAL ROUND THE ARCTIC FELL. KEEP IT FLAT.',w:'CLEAR MORNING, -24°C',seed:71,light:L_CLEAR,rec:25.6,
   path:spline([[28,46],[92,30],[164,58],[206,118],[176,182],[104,204],[54,168],[72,118]],2),h:(x,z)=>{const b=3*Math.sin(x*.045+1)+2.5*Math.cos(z*.04)+.8*Math.cos(x*.15+z*.12),d=Math.hypot((x-C0)/56,(z-C0)/48);if(d>=1.35)return b;if(d<1)return -1.4;const w=(d-1)/.35;return -1.4+(b+1.4)*w*w*(3-2*w)}}),
  stage({n:'HIMOS',wx:'snow',surf:'snow',bump:.55,jumps:2,ads:4,tunnel:1,ch:'SWITCHBACKS ACROSS THE SKI HILL. HAIRPIN AFTER HAIRPIN.',w:'CLEAR MORNING, -17°C',seed:101,light:L_CLEAR,rec:62.2,
   path:spline([[30,36],[208,48],[206,76],[40,84],[44,110],[208,120],[206,146],[40,154],[44,182],[212,198]],1.5),h:(x,z)=>4.5*Math.sin(z*.03)+2*Math.cos(x*.04+1)+.8*Math.sin((x+z)*.09)}),
