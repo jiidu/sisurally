@@ -788,7 +788,7 @@ const SCREENS={
    g.fillStyle=on?'#2a3658':'rgba(10,14,28,.8)';g.fillRect(x,28,w,12);g.fillStyle=on?PAL.warm:'#2a3450';g.fillRect(x,on?28:39,w,on?1.2:1);
    hot(x,28,w,12,{click:()=>{sel=BODYROWS.findIndex(r=>r.tab==ti);textEdit=false;sfxSel()}});txt(tn,x+w/2,36.4,on?PAL.txt:PAL.dim,4.6,'center');if(ch){g.fillStyle=PAL.warm;g.fillRect(x+w-3.5,30,2,2)}});
   BODYROWS.forEach((r,i)=>{if(r.tab!=tab)return;const j=i-BODYROWS.findIndex(q=>q.tab==tab),y=Y0+j*RH,on=sel==i;selRow(10,y-7.2,142,RH-.6,on);
-   if(r.k=='txt')hot(10,y-7.2,142,RH-.6,{i,click:()=>{sel=i;if(touchUI){touchText();return}textEdit=true;sfxSel()}});else hot(10,y-7.2,142,RH-.6,{i,lr:84,noEnter:1,lab:1});
+   if(r.k=='txt')hot(10,y-7.2,142,RH-.6,{i,click:()=>{sel=i;if(touchUI){touchText();return}textEdit=true;sfxSel()}});else /* the value's half starts left of the < arrow at x 72, so clicking it steps back */hot(10,y-7.2,142,RH-.6,{i,lr:68,noEnter:1,lab:1});
    txt(r.n,14,y,on?PAL.txt:PAL.dim,5.8);const v=draft[r.k],ov=base[r.k],ar=on&&r.k!='txt';
    if(ar){txt('<',72,y,PAL.warm,6);txt('>',148,y,PAL.warm,6,'right')}const vx=ar?143:148;
    if(r.k=='txt'){const cur=textEdit&&fr%40<20?'_':'';txt((v||(textEdit?'':'(NONE)'))+cur,148,y,textEdit||(v||'')!=(ov||'')?PAL.warm:PAL.txt,6,'right')}
@@ -1060,7 +1060,7 @@ function drawCrown(){if(++crownT<=RECAP_L){drawRecap(crownT);return}const t=crow
 /* ---------- HOT STUFF: a computer magazine on top of the trophy cabinet that takes the game apart ---------- */
 let magPage=0;const MAG={files:null},MAG_N=5;
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
-const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',332,49685],['world.js',764,104483],['physics.js',371,45557],['screens.js',1440,213310],['online.js',154,18978],['main.js',683,93049],['favicon.svg',24,1195]];
+const MAG_FILES=[/*MAGSTATS*/['index.html',33,1917],['core.js',26,3106],['data.js',333,49776],['world.js',764,104483],['physics.js',371,45557],['screens.js',1440,213394],['online.js',154,18978],['main.js',683,93049],['favicon.svg',24,1195]];
 function magLoad(){if(!MAG.files)MAG.files=MAG_FILES.map(([n,l,b])=>({n,l,b}));if(typeof lbStats=='function')lbStats()}
 const kb=b=>(b/1024).toFixed(0)+' KB',INKM='#24242c',GREYM='#6a6458',REDM='#c01810';
 /* an open magazine: two printed pages side by side, the fold down the middle, the other pages' edges at the sides */
