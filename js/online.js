@@ -30,7 +30,7 @@ async function lbFlush(){if(!save||!save.lbName||!save.lbQ||LB.off||LB.flushing)
 
 function lbOpen(){const UL=unlockedStages().concat([LB_TEST]);if(!UL.includes(LBW))LBW=UL.includes(evSel)?evSel:UL[0]||0;lbFlush();lbLoad(LBW,true);go('world')}
 function lbStage(d){const UL=unlockedStages().concat([LB_TEST]),i=UL.indexOf(LBW);LBW=UL[(i+d+UL.length)%UL.length];lbLoad(LBW);sfxSel()}
-function lbNameOpen(){LBN.mode='name';LBN.txt=save.lbName||'';LBN.msg='';LBN.busy=false;LBN.ret=scr=='lbname'?LBN.ret:scr;go('lbname',LB_KEYS.length-1)}
+function lbNameOpen(){LBN.first=false;LBN.mode='name';LBN.txt=save.lbName||'';LBN.msg='';LBN.busy=false;LBN.ret=scr=='lbname'?LBN.ret:scr;go('lbname',LB_KEYS.length-1)}
 /* ---------- recovery code: brings the name and the records back in another profile, browser or computer ---------- */
 const fmtCode=c=>(c||'').replace(/(.{4})(?=.)/g,'$1-');
 function lbCodeOpen(ret){LBC.st='warn';LBC.msg='';LBC.busy=false;LBC.ret=ret||(scr=='lbname'?LBN.ret:scr);go('lbcode',1)}
@@ -124,14 +124,14 @@ Object.assign(SCREENS,{
    txt(d.total+(d.total==1?' DRIVER':' DRIVERS'),18,181,PAL.lab,5.5)}
   btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',96,166,128,()=>lbNameOpen(),!save.lbName);backBtn()},
   key(k){if(k=='enter')lbNameOpen();else if(k=='esc')go('records',LBW)}},
- lbname:{draw(){drawGarage();dim();const CM=LBN.mode=='code';panel(40,24,240,164,CM?'ENTER YOUR RECOVERY CODE':'YOUR NAME ON THE WORLD LEADERBOARD');
+ lbname:{draw(){drawGarage();dim();const CM=LBN.mode=='code';panel(40,24,240,164,CM?'ENTER YOUR RECOVERY CODE':LBN.first?'WHAT IS YOUR NAME, DRIVER?':'YOUR NAME ON THE WORLD LEADERBOARD');
   g.fillStyle='rgba(6,10,20,.9)';g.fillRect(90,39,140,16);g.strokeStyle=PAL.bd;g.lineWidth=.8;g.strokeRect(90.5,39.5,139,15);
   /* a code being typed is hidden but for its last character, in case someone is watching */const shown=CM?fmtCode(LBN.txt.slice(0,-1).replace(/./g,'*')+LBN.txt.slice(-1)):LBN.txt;
   txt(shown+((fr>>4)&1&&!LBN.busy?'_':''),LW/2,51,PAL.txt,CM?8.5:10,'center');
   LB_KEYS.forEach((ch,i)=>{const big=i>=LB_CH.length,col=big?i-LB_CH.length:i%10,row=big?4:(i/10)|0,w=big?50:18,x=big?82+col*54:66+col*19,y=61+row*17;
    selRow(x,y,w,14,sel==i);hot(x,y,w,14,{i,act:1});g.strokeStyle=PAL.bd;g.lineWidth=.6;g.strokeRect(x+.5,y+.5,w-1,13);txt(ch,x+w/2,y+10,sel==i?PAL.txt:'#c8cce0',big?6.5:8,'center')});
   if(LBN.msg)txt(LBN.msg,LW/2,158,LBN.busy?PAL.dim:LBN.ok?PAL.grn:PAL.red,6.5,'center');
-  txt(CM?(save.lbName?'THIS PROFILE IS '+save.lbName+' NOW. A CODE SWITCHES IT TO ANOTHER NAME.':'THE CODE YOU GOT WHEN YOU PICKED YOUR NAME. DASHES DO NOT MATTER.'):'3-12 LETTERS OR NUMBERS. TYPE, OR PICK WITH THE ARROWS.',LW/2,168,PAL.lab,5.5,'center');
+  txt(CM?(save.lbName?'THIS PROFILE IS '+save.lbName+' NOW. A CODE SWITCHES IT TO ANOTHER NAME.':'THE CODE YOU GOT WHEN YOU PICKED YOUR NAME. DASHES DO NOT MATTER.'):LBN.first?'IT GOES ON THE WORLD LEADERBOARD. 3-12 LETTERS OR NUMBERS. ESC: LATER':'3-12 LETTERS OR NUMBERS. TYPE, OR PICK WITH THE ARROWS.',LW/2,168,PAL.lab,5.5,'center');
   if(!CM){if(save.lbName)btn('RECOVERY CODE',62,174,94,()=>{sfxOk();lbCodeOpen()});btn('I HAVE A CODE',save.lbName?164:113,174,94,()=>{sfxOk();lbClaimOpen()})}
   else btn('BACK TO NAME',113,174,94,()=>{sfxSel();LBN.mode='name';LBN.txt=save.lbName||'';LBN.msg=''});backBtn()},
   key(k){const n=LB_KEYS.length,big=sel>=LB_CH.length;
