@@ -1,14 +1,15 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.13';
+const VERSION='0.4.14';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.13',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+ {v:'0.4.14',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'A new career asks your name for the world leaderboard right after the story. Esc leaves it for later. The radio keeps quiet while you think of a name, and the recovery code can wait: LATER.',
   'The other drivers are much quicker now and brave in the corners, most of all in the RUST BUCKET CUP and the CLUBMAN TROPHY: they carry far more speed through the corners, and they crash and retire far less often.',
   'HOT STUFF magazine has counted the game again.',
   'Coffee is cheap again, as it was in those days: still a lot cheaper than tires.',
   'In PAINT & BODY a click on the < arrow steps back through the choices, as it should.',
+  'More things to say in the garage: washing the car, the coffee, the quiet phone, repairs and saying no to a sponsor each have a few different comments now.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
   'Every car has wings over the wheels and mud flaps front and rear.',
   'In the garage the bonnet is up and you can see the engine. Hold the mouse on the car to start it and rev it, and point at it to see its make and model.',
