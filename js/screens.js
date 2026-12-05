@@ -856,7 +856,7 @@ const SCREENS={
   if(save.flyin){const on=hot(14,34,128,100,{click:()=>{sfxOk();startCrown(false,true)},tip:'WATCH THE CROWNING AGAIN'});g.fillStyle=on?'#fff6d8':'#f0ead8';g.fillRect(14,34,128,100);drawJumpPhoto(17,37,122,93.6,1,finnParts());txt('FLYING FINN',78,130,'#4a4640',5,'center',0);
    para('YOUR OWN POSTER: THE FLYING FINN. CLICK IT TO WATCH THE CROWNING AGAIN.',16,143,124,on?PAL.warm:PAL.dim,7.5,6)}
   else{g.fillStyle='#f0ead8';g.fillRect(14,34,128,100);drawJumpPhoto(17,37,122,93.6,1);
-  para('GRANDPA\'S OLD POSTER: TIMO MÄKINEN IN THE AIR, 1965. THEY SAY NOBODY HAS DRIVEN THESE ROADS FASTER. NOBODY WROTE THE TIMES DOWN.',16,143,124,PAL.dim,7.5,6)}
+  para('GRANDPA\'S OLD POSTER: TIMO MÄKINEN IN THE AIR, 1965. THEY SAY NOBODY HAS DRIVEN THESE ROADS FASTER.',16,143,124,PAL.dim,7.5,6)}
   /* every stage and the test area: the world record, your own best and your place */
   const L=lbIds(),UL=unlockedStages();let y=39,off=false,held=0;txt('STAGE',150,y,PAL.lab,5.5);txt('WORLD RECORD',252,y,PAL.lab,5.5,'right');txt('YOU',304,y,PAL.lab,5.5,'right');y+=3;g.fillStyle='#8a6a20';g.fillRect(148,y,158,.6);y+=10;
   const rh=Math.min(13,(158-y)/L.length);
