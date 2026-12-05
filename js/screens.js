@@ -865,8 +865,13 @@ const SCREENS={
    TRACKS.forEach((tr,ti)=>{const r=save.results[ti+'_'+ci],x=cX(ti);if(r&&r<=3){cnt[r-1]++;const cs=Math.min(r==1?3.3:2.8,CW/(r==1?11:13));drawCup(x-CW*.14,y+22,cs,r);txt(['1ST','2ND','3RD'][r-1],x+CW*.1,y+21,r==1?PAL.warm:PAL.txt,4.6)}else if(!lock)txt(r?r+'TH':'-',x,y+16,'#4a5470',6,'center')})});
   const y=40+4*30+8;txt('GOLD '+cnt[0]+'    SILVER '+cnt[1]+'    BRONZE '+cnt[2],LW/2,y,PAL.warm,7,'center');txt('ONE TROPHY FOR YOUR BEST PODIUM ON EACH STAGE, IN EVERY CLASS',LW/2,y+10,PAL.lab,5.5,'center');backBtn()},
   key(k){if(k=='esc'||k=='enter')go('garage',6)}},
- results:{draw(){drawGarage();dim();drawResults();const rp=!!REPLAY;btn('CONTINUE',LW/2-(rp?102:70),172,64,()=>SCREENS.results.key('enter'));btn('RUN DATA',LW/2-(rp?32:-6),172,64,()=>SCREENS.results.key('d'));if(rp)btn('REPLAY',LW/2+38,172,64,()=>SCREENS.results.key('p'))},
-  key(k){if(k=='enter'||k=='esc'){if(RES&&save.legend&&!save.flyin)startCrown(false);else if(RES&&save.legend&&!save.ended){storyT=0;go('ending')}else go('garage',0)}else if(k=='d')go('data');else if(k=='p'&&REPLAY)startReplay('results');else if(k=='r'&&RES&&RES.mode=='attack'&&pending&&pending.mode=='attack'){const Q=pending;sfxOk();fadeTo(()=>{WX=WXS.clear;NIGHT=false;DAWN=false;startSession('attack',Q.ti,Q.cls,0)})}}},
+ results:{draw(){drawGarage();dim();drawResults();const o=resOpts(),top=o[0].id=='r'?1:0,row=o.length-top,x0=LW/2-(row*70-6)/2;sel=clamp(sel,0,o.length-1);
+   /* the chosen button glows when steering with keys or a pad; the mouse lights whatever it is over */
+   o.forEach((q,i)=>{const lit=lastInput!='mouse'&&sel==i,cb=()=>SCREENS.results.key(q.id);if(top&&i==0)btn(q.n,LW/2-34,150,68,cb,lit);else btn(q.n,x0+(i-top)*70,172,64,cb,lit)})},
+  key(k){const o=resOpts(),top=o[0].id=='r'?1:0;
+   if(k=='left'||k=='right'||k=='up'||k=='down'){const s0=sel;if(k=='up'){if(top)sel=0}else if(k=='down'){if(top&&sel==0)sel=1}else if(top&&sel==0)sel=1;else sel=top+((sel-top+(k=='right'?1:-1)+o.length-top)%(o.length-top));if(sel!=s0)sfxSel();return}
+   if(k=='enter'){const q=o[clamp(sel,0,o.length-1)];if(q.id!='enter'){SCREENS.results.key(q.id);return}}
+   if(k=='enter'||k=='esc'){if(RES&&save.legend&&!save.flyin)startCrown(false);else if(RES&&save.legend&&!save.ended){storyT=0;go('ending')}else go('garage',0)}else if(k=='d')go('data');else if(k=='p'&&REPLAY)startReplay('results');else if(k=='r'&&RES&&RES.mode=='attack'&&pending&&pending.mode=='attack'){const Q=pending;sfxOk();fadeTo(()=>{WX=WXS.clear;NIGHT=false;DAWN=false;startSession('attack',Q.ti,Q.cls,0)})}}},
  replay:{draw(){drawReplay()},key(k){if(k=='esc'||k=='enter'){fadeTo(()=>{scr=REPLAY.ret||'results';sel=0})}else if(k=='c'){REPLAY.cam=(REPLAY.cam+1)%3;REPLAY.camP=null;sfxSel()}else if(k=='left'){REPLAY.spd=Math.max(.25,REPLAY.spd/2);sfxSel()}else if(k=='right'){REPLAY.spd=Math.min(4,REPLAY.spd*2);sfxSel()}else if(k=='up'||k=='down'){REPLAY.f=0;sfxSel()}}},
  race:{draw(){const R=RS,cp=camMode==2&&R.phase!='done';HIDECAR=cp?R.player:null;
   if(cp&&R.rearP&&(fr%(DET<.6?8:4)==0||!MIR.ok)){const g0=g;g=MC.getContext('2d');FOGOV=[Math.min(7,T.fogD[0]),Math.min(22,T.fogD[1])];VIEW={rad:20,cull:[104,112,376,219]};try{renderWorld(R.rearP,R.rearT,R.cars,R.player,0,[])}finally{g=g0;VIEW=null}MIR.ok=1}else if(!cp)MIR.ok=0;
@@ -1256,8 +1261,10 @@ function drawResults(){const r=RES;if(!r){go('garage');return}
  else{panel(24,20,272,150,null);goldBar(27,23,266,'TIME ATTACK - '+TRACKS[r.ti].n);
   txt(r.time!=null?fmt(r.time):'NO TIME',LW/2,64,r.judge&&r.judge.wr?'#f6d050':PAL.txt,18,'center');let y=84;
   if(r.time!=null){y=drawWorldCmp(r,y);const d=r.prev!=null?r.time-r.prev:null;txt(d==null?'YOUR FIRST TIME ON THIS STAGE':d<0?'NEW PERSONAL BEST  -'+(-d).toFixed(2)+' S':'YOUR BEST '+fmt(r.prev)+'  +'+d.toFixed(2)+' S',LW/2,y,d==null||d<0?PAL.grn:PAL.dim,6.5,'center');y+=10}
-  btn('TRY AGAIN',LW/2-34,150,68,()=>SCREENS.results.key('r'),true)}
- txt('ENTER: CONTINUE   D: RUN DATA'+(REPLAY?'   P: REPLAY':''),LW/2,192,PAL.lab,6,'center')}
+  }
+ txt('ARROWS: CHOOSE   ENTER: SELECT   D: RUN DATA'+(REPLAY?'   P: REPLAY':''),LW/2,192,PAL.lab,6,'center')}
+/* the buttons under the results, in reading order: TRY AGAIN on its own row above the others in a time attack */
+function resOpts(){const o=[];if(RES&&RES.mode=='attack'&&pending&&pending.mode=='attack')o.push({id:'r',n:'TRY AGAIN'});o.push({id:'enter',n:'CONTINUE'},{id:'d',n:'RUN DATA'});if(REPLAY)o.push({id:'p',n:'REPLAY'});return o}
 
 /* ---------- HUD & pause ---------- */
 function pauseOpts(){const snd='SOUND: '+(muted?'OFF':'ON');return RS.test?['RESUME','BACK TO GARAGE','RESTART',snd]:RS.mode=='practice'?['RESUME','END SESSION','RESTART',snd]:['RESUME','RESTART','RETIRE TO GARAGE',snd]}
