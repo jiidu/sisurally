@@ -393,6 +393,13 @@ const GSPOTS=[
  {id:'bucket',x:68,y:142,w:20,h:18,get tip(){return curOwn().dirt?'WASH THE CAR - BUCKET AND SPONGE':'BUCKET AND SPONGE - THE CAR IS CLEAN'},act:washCar},
  {id:'quit',x:0,y:8,w:28,h:128,tip:'GARAGE DOOR - DRIVE TO THE TEST AREA',act:()=>goTestArea()}];
 const GORDER=['race','tune','shelf','paint','data','records','trophies','phone','sponsors','coffee','radio','bucket','quit']
+/* the arrows move to the nearest thing in that direction on screen: first looking nearly straight that way (within about 27 degrees),
+   then wider (45 degrees). Being off to the side costs twice as much as being far ahead. Nothing that way, and the choice stays put */
+function gNav(k){const ux=k=='left'?-1:k=='right'?1:0,uy=k=='up'?-1:k=='down'?1:0,cur=GSPOTS.find(q=>q.id==GORDER[gsel%GORDER.length]),cx=cur.x+cur.w/2,cy=cur.y+cur.h/2;let best=-1,bs=1e9;
+ for(const cone of [.5,1]){GORDER.forEach((id,i)=>{if(i==gsel%GORDER.length)return;const q=GSPOTS.find(o=>o.id==id),ahead=(q.x+q.w/2-cx)*ux+(q.y+q.h/2-cy)*uy;
+  /* sideways distance to the nearest edge, so a tall door or a wide sign counts as level with you */const side=ux?Math.max(q.y-cy,0,cy-(q.y+q.h)):Math.max(q.x-cx,0,cx-(q.x+q.w));
+  if(ahead<=2||side>ahead*cone)return;const sc=ahead+side*2;if(sc<bs){bs=sc;best=i}});if(best>=0)break}
+ if(best>=0){gsel=best;sfxSel()}}
 /* the bucket on the garage floor: the only way to get the dirt and snow off the car */
 let washT=0;
 function washCar(){if(washT)return;const o=curOwn();if(!o.dirt){msgBox='Nothing to wash. The car is as clean as it will ever be.';return}msgBox=null;washT=1}
@@ -698,7 +705,7 @@ const SCREENS={
  garage:{draw(){drawGarage();if(LTN.f>.05&&save.day&&save.day.wx=='thundersnow'){g.fillStyle='rgba(210,220,255,'+(LTN.f*.12).toFixed(3)+')';g.fillRect(0,0,LW,LH)}drawVisitor();if(!callOpen&&!visitOpen){garageSpots();const cv=curVisit();if(cv&&visitT>=150&&driveIn>=1){const x=visitorX();hot(x-9,VIS_Y-46,18,48,{click:()=>{visitOpen=true;sfxSel()}})}}topBar();/* the version, small in the bottom left corner (above the FPS meter when it is on) */txt('V'+VERSION,2,LH-2.5-(typeof showFps!='undefined'&&showFps?9:0),'rgba(200,208,224,.6)',4.6,'left',0);{const pt=msgBox||penaTip();if(pt)penaBox(pt)}if(!callOpen&&!visitOpen&&driveIn>=1){/* a small, quiet exit in the corner */const x=276,y=187,w=41,h=10,on=hot(x,y,w,h,{click:()=>{writeSave();go('title')}});g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y,w,h);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.5;g.strokeRect(x+.25,y+.25,w-.5,h-.5);txt('EXIT GAME',x+w/2,y+7.2,on?PAL.txt:'#c8cce0',5.6,'center',0)}if(callOpen)drawCall();else if(visitOpen)drawVisit();
   /* the drive in can be skipped with a click */if(driveIn<1)hot(0,0,LW,LH,{click:()=>{driveIn=1}})},
   key(k){if(driveIn<1){if(k=='enter'||k=='esc')driveIn=1;return}if(callOpen){if(k=='enter')answerCall(true);else if(k=='esc')answerCall(false);return}
-   if(visitOpen){const cv=curVisit();if(k=='enter')answerVisit(true);else if(k=='esc')answerVisit(!cv||cv.v.t=='pay'||!!cv.e.again);return}if(k=='left'||k=='up'){gsel=(gsel+GORDER.length-1)%GORDER.length;sfxSel()}else if(k=='right'||k=='down'){gsel=(gsel+1)%GORDER.length;sfxSel()}
+   if(visitOpen){const cv=curVisit();if(k=='enter')answerVisit(true);else if(k=='esc')answerVisit(!cv||cv.v.t=='pay'||!!cv.e.again);return}if(k=='left'||k=='up'||k=='right'||k=='down')gNav(k);
    else if(k=='enter'){const sp=GSPOTS.find(q=>q.id==GORDER[gsel]);sfxOk();if(sp.id!='coffee')msgBox=null;sp.act()}
    else if(k=='esc'){writeSave();go('title')}}},
  events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  CLASS '+C.id+': '+C.n);
