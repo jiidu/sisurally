@@ -827,8 +827,11 @@ const SCREENS={
   key(k){if(k=='up'){patchY=Math.max(0,patchY-24);sfxSel()}else if(k=='down'){patchY+=24;sfxSel()}else if(k=='esc'||k=='enter')back(shelfIx('patch'),2)}},
  credits:{draw(){drawGarage();dim();panel(40,18,240,164,'CREDITS & FEEDBACK');let y=44;
    txt('SISU RALLY',LW/2,y,PAL.warm,11,'center');y+=9;txt('VERSION '+VERSION,LW/2,y,PAL.lab,5.5,'center');y+=15;
-   txt('A GAME BY',LW/2,y,PAL.lab,5.5,'center');y+=10;txt('JP HAKOLUOTO',LW/2,y,PAL.txt,8,'center');y+=10;
-   y+=para('Code, cars, stages, sounds and every note on PASIRADIO, all made for this game. The radio plays old tunes that are free for everyone to use.',52,y,216,PAL.dim,7,5.4)+8;
+   txt('A GAME BY',LW/2,y,PAL.lab,5.5,'center');y+=14;
+   /* the maker's name rides a wave: each letter rises and falls in turn, and the colour runs from gold to pale with it */
+   {const s='JP HAKOLUOTO',sz=11;g.font='bold '+sz+'px monospace';const cw=g.measureText('M').width,x0=LW/2-cw*s.length/2;
+    for(let i=0;i<s.length;i++){if(s[i]==' ')continue;const ph=fr*.07-i*.55,k=.5+.5*Math.sin(ph+1.2);txt(s[i],x0+cw*(i+.5),y+Math.sin(ph)*2.4,rgbs(240+15*k,190+60*k,70+130*k),sz,'center')}}
+   y+=24;
    txt('FEEDBACK',LW/2,y,PAL.warm,7,'center');y+=9;y+=para('Found a bug, have an idea, or just want to say hello? Every message is read.',52,y,216,PAL.dim,7,5.4)+9;
    {const w=120,x=LW/2-w/2,on=hot(x,y-8,w,12,{act:1,i:0,click:()=>SCREENS.credits.key('enter')})||lastInput=='key';g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y-8,w,12);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.6;g.strokeRect(x+.3,y-7.7,w-.6,11.4);txt(FEEDBACK_MAIL.toUpperCase(),LW/2,y,on?PAL.txt:PAL.warm,7,'center',0)}
    y+=14;txt('CLICK THE ADDRESS TO WRITE AN EMAIL',LW/2,y,PAL.lab,4.8,'center');
