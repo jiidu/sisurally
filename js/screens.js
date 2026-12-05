@@ -379,7 +379,7 @@ const GSPOTS=[
  /* a secret: a magazine lying on top of the trophy cabinet. Not in the keyboard order, it has to be found */
  {id:'mag',x:200,y:36,w:24,h:9,tip:'SOMETHING ON TOP OF THE CABINET...',act:()=>{magPage=0;magLoad();sfxPage();go('mag')}},
  {id:'trophies',x:196,y:43,w:35,h:39,tip:'TROPHY CABINET',act:()=>go('trophies')},
- {id:'shelf',x:196,y:82,w:35,h:46,tip:'BOOKSHELF - PARTS, CARS, STATS, TIPS & STORY',act:()=>{shelfRet=false;go('shelf')}},
+ {id:'shelf',x:196,y:82,w:35,h:46,tip:'BOOKSHELF',act:()=>{shelfRet=false;go('shelf')}},
  {id:'paint',x:68,y:46,w:48,h:24,tip:'PAINT & BODY SHOP',act:()=>{draft=paintBase();go('paint')}},
  {id:'data',x:47,y:42,w:22,h:28,tip:'LAST RUN DATA',act:()=>go('data')},
  {id:'dog',x:DOG_X-24,y:DOG_Y-12,w:48,h:20,tip:'SHH... LOKI IS SLEEPING',act:()=>{let i;do{i=(Math.random()*LOKI.length)|0}while(i==lokiLast&&LOKI.length>1);lokiLast=i;msgBox=LOKI[i]}},
