@@ -87,6 +87,15 @@ function lbPing(){if(LB.off||LB.pinging||(typeof document!='undefined'&&document
  lbCall('/api/ping',{pid:lbPid(),runs:n}).then(j=>{LB.runs-=n;LB.stats={at:Date.now(),d:j}}).catch(()=>{}).finally(()=>{LB.pinging=false;LB.pingAt=Date.now()})}
 function lbStats(){const s=LB.stats;if(!s&&!LB.statsBusy&&!LB.off){LB.statsBusy=true;lbCall('/api/stats').then(j=>{if(!LB.stats)LB.stats={at:Date.now(),d:j}}).catch(()=>{}).finally(()=>LB.statsBusy=false)}return s&&s.d||null}
 setInterval(()=>{if(Date.now()-LB.pingAt>=60000)lbPing()},5000);
+/* ---------- a new version on the server: the garage phone rings, and the game updates when it starts again ---------- */
+let NEWV=null,newvCalled=null;
+const verNum=v=>String(v).split('.').reduce((a,x)=>a*1000+(parseInt(x)||0),0);
+function verCheck(){if(LB.off||(typeof document!='undefined'&&document.hidden))return;
+ fetch('js/data.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const VERSION='([^']+)'/.exec(t);if(m&&verNum(m[1])>verNum(VERSION))NEWV=m[1]}).catch(()=>{})}
+/* the call waits for a quiet moment in the garage, and comes once per new version */
+function verCall(){if(!NEWV||newvCalled==NEWV||!save||scr!='garage'||callOpen||(typeof visitOpen!='undefined'&&visitOpen)||driveIn<1)return;
+ save.callQ=save.callQ||[];save.callQ=save.callQ.filter(c=>!(c&&c.t=='update'));save.callQ.unshift({t:'update',v:NEWV});newvCalled=NEWV}
+setTimeout(verCheck,30000);setInterval(verCheck,300000);setInterval(verCall,2000);
 const bigN=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 
 Object.assign(SCREENS,{

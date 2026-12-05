@@ -16,6 +16,8 @@ function callOf(e){return typeof e=='string'?{t:'offer',id:e}:e}
 function queueMisc(){save.callQ=save.callQ||[];let i;do{i=(Math.random()*MISC.length)|0}while(i==save.lastMisc&&MISC.length>1);save.lastMisc=i;save.callQ.push({t:'misc',i})}
 function sponsorMood(pos){const ch=pos>=4?.25:pos==3?.1:pos==2?.04:0;for(const id of (save.sponsors||[]).slice())if(Math.random()<ch){save.sponsors.splice(save.sponsors.indexOf(id),1);save.called.push(id);save.callQ.push({t:'quit',id,why:'lose'});return}}
 function answerCall(yes){const e=callOf(save.callQ.shift());callOpen=null;
+ /* the new version call: restart now, or it waits for the next start */
+ if(e.t=='update'){if(yes){sfxOk();writeSave();setTimeout(()=>location.reload(),150)}else{sfxSel();msgBox='The new version is waiting. It comes in the next time the game starts.'}return}
  if(e.t=='offer'){const sp=SPONSORS.find(q=>q.id==e.id);save.called.push(e.id);
   if(yes){const rv=save.sponsors.filter(id=>{const q=SPONSORS.find(z=>z.id==id);return q&&q.cat==sp.cat});save.sponsors.push(e.id);msgBox=sp.n+' is now on your car. They pay '+mk(sp.per)+' every race.';
    for(const r of rv)if(Math.random()<.6){save.sponsors.splice(save.sponsors.indexOf(r),1);save.callQ.push({t:'quit',id:r,why:'rival',rival:e.id})}
@@ -25,7 +27,7 @@ function answerCall(yes){const e=callOf(save.callQ.shift());callOpen=null;
  autoSave()}
 function newOwn(){return{parts:{},tyres:TYRES.map(t=>t.id),setups:{}}}
 function hasSave(n){try{return !!localStorage.getItem(slotKey(n==null?SLOT:n))}catch(e){return false}}
-function loadSave(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n==null?SLOT:n)));if(s&&s.owned){s.sponsors=s.sponsors||[];s.callQ=s.callQ||[];s.called=s.called||[];s.visitQ=s.visitQ||[];if(!s.raceN)s.callQ=[];
+function loadSave(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n==null?SLOT:n)));if(s&&s.owned){s.sponsors=s.sponsors||[];s.callQ=(s.callQ||[]).filter(c=>!(c&&c.t=='update'));s.called=s.called||[];s.visitQ=s.visitQ||[];if(!s.raceN)s.callQ=[];
   /* 0.3.4 added rally numbers: old saves stored the place in the shorter list */if(!s.numV){const OLD=['','1','7','11','23','37','55','69','99'];for(const k in s.owned){const L=s.owned[k]&&s.owned[k].look;if(L&&L.number)L.number=Math.max(0,KIT.number.o.indexOf(OLD[L.number]||''))}s.numV=1}return s}}catch(e){}return null}
 function writeSave(){SLOTC=null;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(save))}catch(e){}}
 /* autosave at sensible moments (after a race, a purchase, a deal, leaving the tuning bench) with a small note in the corner */
@@ -373,15 +375,15 @@ function drawLeftWall(){
  g.fillStyle='#202022';g.fillRect(60,126,4,3);g.fillRect(102,126,4,3);g.fillStyle='#b8b8c0';g.fillRect(55,90,2,14);
  g.fillStyle='#9aa0a8';g.fillRect(64,85.5,14,1.6);g.fillStyle='#d0a030';g.fillRect(84,84.5,4,2.2);g.fillStyle='#9aa0a8';g.fillRect(88,85.2,10,1)}
 const GSPOTS=[
- {id:'race',x:164,y:43,w:28,h:38,tip:'GO RACING - THE RACE CALENDAR',act:()=>go('events',evSel)},
- {id:'tune',x:56,y:82,w:54,h:46,tip:'TUNE THE CAR - TOOL CHEST',act:()=>{tuneTrack=0;go('tune')}},
+ {id:'race',x:164,y:43,w:28,h:38,tip:'GO RACING',act:()=>go('events',evSel)},
+ {id:'tune',x:56,y:82,w:54,h:46,tip:'TUNE THE CAR',act:()=>{tuneTrack=0;go('tune')}},
  {id:'records',x:117,y:38,w:44,h:38,tip:'WORLD LEADERBOARD',act:()=>go('records',evSel||0)},
  /* a secret: a magazine lying on top of the trophy cabinet. Not in the keyboard order, it has to be found */
  {id:'mag',x:200,y:36,w:24,h:9,tip:'SOMETHING ON TOP OF THE CABINET...',act:()=>{magPage=0;magLoad();sfxPage();go('mag')}},
  {id:'trophies',x:196,y:43,w:35,h:39,tip:'TROPHY CABINET',act:()=>go('trophies')},
- {id:'shelf',x:196,y:82,w:35,h:46,tip:'BOOKSHELF - PARTS, CARS, STATS, TIPS & STORY',act:()=>{shelfRet=false;go('shelf')}},
+ {id:'shelf',x:196,y:82,w:35,h:46,tip:'BOOKSHELF',act:()=>{shelfRet=false;go('shelf')}},
  {id:'paint',x:68,y:46,w:48,h:24,tip:'PAINT & BODY SHOP',act:()=>{draft=paintBase();go('paint')}},
- {id:'data',x:47,y:42,w:22,h:28,tip:'LAST RUN DATA - CLIPBOARD',act:()=>go('data')},
+ {id:'data',x:47,y:42,w:22,h:28,tip:'LAST RUN DATA',act:()=>go('data')},
  {id:'dog',x:DOG_X-24,y:DOG_Y-12,w:48,h:20,tip:'SHH... LOKI IS SLEEPING',act:()=>{let i;do{i=(Math.random()*LOKI.length)|0}while(i==lokiLast&&LOKI.length>1);lokiLast=i;msgBox=LOKI[i]}},
  {id:'coffee',x:266,y:76,w:20,h:25,tip:'DRINK COFFEE',act:()=>{if(save.coffee){writeSave();saveNote('GAME SAVED');msgBox='Game saved. Already had my cup though, any more and my hands start shaking.';return}save.coffee=true;writeSave();saveNote('GAME SAVED');msgBox='Ahh. Wide awake now, and the game is saved. At these coffee prices that cup cost more than a set of tires.';for(let i=0;i<8;i++)setTimeout(()=>AC&&bubble(.035),i*60)}},
  {id:'phone',x:244,y:80,w:22,h:21,tip:'TELEPHONE',act:()=>{if(save.callQ&&save.callQ.length)callOpen=save.callQ[0];else msgBox='Nobody is calling right now.'}},
@@ -393,6 +395,13 @@ const GSPOTS=[
  {id:'bucket',x:68,y:142,w:20,h:18,get tip(){return curOwn().dirt?'WASH THE CAR - BUCKET AND SPONGE':'BUCKET AND SPONGE - THE CAR IS CLEAN'},act:washCar},
  {id:'quit',x:0,y:8,w:28,h:128,tip:'GARAGE DOOR - DRIVE TO THE TEST AREA',act:()=>goTestArea()}];
 const GORDER=['race','tune','shelf','paint','data','records','trophies','phone','sponsors','coffee','radio','bucket','quit']
+/* the arrows move to the nearest thing in that direction on screen: first looking nearly straight that way (within about 27 degrees),
+   then wider (45 degrees). Being off to the side costs twice as much as being far ahead. Nothing that way, and the choice stays put */
+function gNav(k){const ux=k=='left'?-1:k=='right'?1:0,uy=k=='up'?-1:k=='down'?1:0,cur=GSPOTS.find(q=>q.id==GORDER[gsel%GORDER.length]),cx=cur.x+cur.w/2,cy=cur.y+cur.h/2;let best=-1,bs=1e9;
+ for(const cone of [.5,1]){GORDER.forEach((id,i)=>{if(i==gsel%GORDER.length)return;const q=GSPOTS.find(o=>o.id==id),ahead=(q.x+q.w/2-cx)*ux+(q.y+q.h/2-cy)*uy;
+  /* sideways distance to the nearest edge, so a tall door or a wide sign counts as level with you */const side=ux?Math.max(q.y-cy,0,cy-(q.y+q.h)):Math.max(q.x-cx,0,cx-(q.x+q.w));
+  if(ahead<=2||side>ahead*cone)return;const sc=ahead+side*2;if(sc<bs){bs=sc;best=i}});if(best>=0)break}
+ if(best>=0){gsel=best;sfxSel()}}
 /* the bucket on the garage floor: the only way to get the dirt and snow off the car */
 let washT=0;
 function washCar(){if(washT)return;const o=curOwn();if(!o.dirt){msgBox='Nothing to wash. The car is as clean as it will ever be.';return}msgBox=null;washT=1}
@@ -493,7 +502,7 @@ function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls
   CLASSES.forEach((c,ci)=>{const r=save.results[ti+'_'+ci];txt(r?(r==1?'1ST':r==2?'2ND':r==3?'3RD':r+'TH'):'-',227+ci*26,y,r==1?PAL.warm:r?PAL.txt:'#4a5470',6,'center')});y+=12});
  {const st=lbStats();g.fillStyle='#8a6a20';g.fillRect(14,y-5,292,.6);if(st){const kw=(k,v,x)=>{txt(k,x,y+4,PAL.lab,5.2);txt(v,x+k.length*3.5+4,y+4,'#f6d050',6.5)};kw('ONLINE NOW',''+Math.max(1,st.online),16);kw('PLAYERS EVER',bigN(st.players),96);kw('TODAY',''+st.today,188);kw('RUNS DRIVEN',bigN(st.runs),234)}
   else txt(LB.off?'THE WORLD STATS ARE OFFLINE.':'LOADING THE WORLD STATS...',16,y+4,PAL.dim,5.5)}}
-function garageSpots(){hot(85,80,180,90,{drag:1,tip:'DRAG TO TURN THE CAR\nHOLD THE MOUSE STILL ON IT TO REV'});for(const sp of GSPOTS)hot(sp.x,sp.y,sp.w,sp.h,{click:()=>{if(driveIn<1)return;sfxOk();msgBox=sp.id=='coffee'?msgBox:null;sp.act()},tip:sp.tip,gid:sp.id});
+function garageSpots(){hot(85,80,180,90,{drag:1,tip:'DRAG TO TURN THE CAR\nHOLD THE MOUSE TO REV'});for(const sp of GSPOTS)hot(sp.x,sp.y,sp.w,sp.h,{click:()=>{if(driveIn<1)return;sfxOk();msgBox=sp.id=='coffee'?msgBox:null;sp.act()},tip:sp.tip,gid:sp.id});
  let h=hotAt(MX,MY);if(lastInput=='key'){const id=GORDER[gsel%GORDER.length];h=HOT.find(q=>q.gid==id)}
  if(!h||!h.tip)return;const pc=pulseCol();g.lineWidth=1;g.strokeStyle=pc;if(!h.drag)g.strokeRect(h.x+.5,h.y+.5,h.w-1,h.h-1);
  /* a tip can have two lines: the first, a heading, in another colour */
@@ -609,6 +618,9 @@ function drawCall(){const e=callOf(save.callQ[0]||'');g.fillStyle='rgba(2,4,8,.5
  else if(e.t=='quit'){const sp=SPONSORS.find(q=>q.id==e.id)||SPONSORS[0],rv=e.rival?SPONSORS.find(q=>q.id==e.rival):null;txt(sp.n,LW/2,52,PAL.red,9,'center');sponPlate(sp,LW/2,56);y=78;
   const t=(e.why=='rival'&&rv?QUIT_RIVAL:QUIT_LOSE[sp.id.length%QUIT_LOSE.length]).replace('{N}',sp.n).replace('{R}',rv?rv.n:'');y+=para('"'+t+'"',52,y,216,PAL.txt,9,6.8)+6;
   txt('SPONSOR DEAL ENDED',LW/2,y,PAL.red,7,'center');btn('HANG UP',125,152,70,()=>answerCall(true))}
+ else if(e.t=='update'){txt('THE SISU RALLY WORKSHOP',LW/2,54,PAL.warm,9,'center');y=70;
+  y+=para('"Hello! A new version of Sisu Rally is ready. It comes in when the game starts again. Your garage, cars and times stay just as they are."',52,y,216,PAL.txt,9,6.8)+6;
+  txt('VERSION '+VERSION+'  >  '+e.v,LW/2,y,PAL.grn,7.5,'center');btn('RESTART NOW',84,152,70,()=>answerCall(true));btn('LATER',166,152,70,()=>answerCall(false))}
  else{const m=MISC[e.i]||MISC[0];txt(m.who,LW/2,54,PAL.warm,9,'center');y=70;y+=para('"'+m.text+'"',52,y,216,PAL.txt,9,6.8)+6;
   if(m.mk)txt(m.mk>0?'+'+mk(m.mk):'-'+mk(-m.mk),LW/2,y,m.mk>0?PAL.grn:PAL.red,7.5,'center');btn('HANG UP',125,152,70,()=>answerCall(true))}}
 function noteIcon(cx,cy,n,col,sc){sc=sc||1;g.save();g.translate(cx,cy);g.scale(sc,sc);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=2;g.lineCap='round';
@@ -698,7 +710,7 @@ const SCREENS={
  garage:{draw(){drawGarage();if(LTN.f>.05&&save.day&&save.day.wx=='thundersnow'){g.fillStyle='rgba(210,220,255,'+(LTN.f*.12).toFixed(3)+')';g.fillRect(0,0,LW,LH)}drawVisitor();if(!callOpen&&!visitOpen){garageSpots();const cv=curVisit();if(cv&&visitT>=150&&driveIn>=1){const x=visitorX();hot(x-9,VIS_Y-46,18,48,{click:()=>{visitOpen=true;sfxSel()}})}}topBar();/* the version, small in the bottom left corner (above the FPS meter when it is on) */txt('V'+VERSION,2,LH-2.5-(typeof showFps!='undefined'&&showFps?9:0),'rgba(200,208,224,.6)',4.6,'left',0);{const pt=msgBox||penaTip();if(pt)penaBox(pt)}if(!callOpen&&!visitOpen&&driveIn>=1){/* a small, quiet exit in the corner */const x=276,y=187,w=41,h=10,on=hot(x,y,w,h,{click:()=>{writeSave();go('title')}});g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y,w,h);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.5;g.strokeRect(x+.25,y+.25,w-.5,h-.5);txt('EXIT GAME',x+w/2,y+7.2,on?PAL.txt:'#c8cce0',5.6,'center',0)}if(callOpen)drawCall();else if(visitOpen)drawVisit();
   /* the drive in can be skipped with a click */if(driveIn<1)hot(0,0,LW,LH,{click:()=>{driveIn=1}})},
   key(k){if(driveIn<1){if(k=='enter'||k=='esc')driveIn=1;return}if(callOpen){if(k=='enter')answerCall(true);else if(k=='esc')answerCall(false);return}
-   if(visitOpen){const cv=curVisit();if(k=='enter')answerVisit(true);else if(k=='esc')answerVisit(!cv||cv.v.t=='pay'||!!cv.e.again);return}if(k=='left'||k=='up'){gsel=(gsel+GORDER.length-1)%GORDER.length;sfxSel()}else if(k=='right'||k=='down'){gsel=(gsel+1)%GORDER.length;sfxSel()}
+   if(visitOpen){const cv=curVisit();if(k=='enter')answerVisit(true);else if(k=='esc')answerVisit(!cv||cv.v.t=='pay'||!!cv.e.again);return}if(k=='left'||k=='up'||k=='right'||k=='down')gNav(k);
    else if(k=='enter'){const sp=GSPOTS.find(q=>q.id==GORDER[gsel]);sfxOk();if(sp.id!='coffee')msgBox=null;sp.act()}
    else if(k=='esc'){writeSave();go('title')}}},
  events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  CLASS '+C.id+': '+C.n);
@@ -867,11 +879,11 @@ const SCREENS={
   key(k){if(k=='esc'||k=='enter')go('garage',6)}},
  results:{draw(){drawGarage();dim();drawResults();const o=resOpts(),top=o[0].id=='r'?1:0,row=o.length-top,x0=LW/2-(row*70-6)/2;sel=clamp(sel,0,o.length-1);
    /* the chosen button glows when steering with keys or a pad; the mouse lights whatever it is over */
-   o.forEach((q,i)=>{const lit=lastInput!='mouse'&&sel==i,cb=()=>SCREENS.results.key(q.id);if(top&&i==0)btn(q.n,LW/2-34,150,68,cb,lit);else btn(q.n,x0+(i-top)*70,172,64,cb,lit)})},
+   o.forEach((q,i)=>{const lit=lastInput!='mouse'&&sel==i,cb=()=>{sel=i;SCREENS.results.key(q.id)};if(top&&i==0)btn(q.n,LW/2-34,150,68,cb,lit);else btn(q.n,x0+(i-top)*70,172,64,cb,lit)})},
   key(k){const o=resOpts(),top=o[0].id=='r'?1:0;
    if(k=='left'||k=='right'||k=='up'||k=='down'){const s0=sel;if(k=='up'){if(top)sel=0}else if(k=='down'){if(top&&sel==0)sel=1}else if(top&&sel==0)sel=1;else sel=top+((sel-top+(k=='right'?1:-1)+o.length-top)%(o.length-top));if(sel!=s0)sfxSel();return}
-   if(k=='enter'){const q=o[clamp(sel,0,o.length-1)];if(q.id!='enter'){SCREENS.results.key(q.id);return}}
-   if(k=='enter'||k=='esc'){if(RES&&save.legend&&!save.flyin)startCrown(false);else if(RES&&save.legend&&!save.ended){storyT=0;go('ending')}else go('garage',0)}else if(k=='d')go('data');else if(k=='p'&&REPLAY)startReplay('results');else if(k=='r'&&RES&&RES.mode=='attack'&&pending&&pending.mode=='attack'){const Q=pending;sfxOk();fadeTo(()=>{WX=WXS.clear;NIGHT=false;DAWN=false;startSession('attack',Q.ti,Q.cls,0)})}}},
+   if(k=='enter'){SCREENS.results.key(o[clamp(sel,0,o.length-1)].id);return}
+   if(k=='esc'){if(RES&&save.legend&&!save.flyin)startCrown(false);else if(RES&&save.legend&&!save.ended){storyT=0;go('ending')}else go('garage',0)}else if(k=='d')go('data');else if(k=='p'&&REPLAY)startReplay('results');else if(k=='r'&&RES&&RES.mode=='attack'&&pending&&pending.mode=='attack'){const Q=pending;sfxOk();fadeTo(()=>{WX=WXS.clear;NIGHT=false;DAWN=false;startSession('attack',Q.ti,Q.cls,0)})}}},
  replay:{draw(){drawReplay()},key(k){if(k=='esc'||k=='enter'){fadeTo(()=>{scr=REPLAY.ret||'results';sel=0})}else if(k=='c'){REPLAY.cam=(REPLAY.cam+1)%3;REPLAY.camP=null;sfxSel()}else if(k=='left'){REPLAY.spd=Math.max(.25,REPLAY.spd/2);sfxSel()}else if(k=='right'){REPLAY.spd=Math.min(4,REPLAY.spd*2);sfxSel()}else if(k=='up'||k=='down'){REPLAY.f=0;sfxSel()}}},
  race:{draw(){const R=RS,cp=camMode==2&&R.phase!='done';HIDECAR=cp?R.player:null;
   if(cp&&R.rearP&&(fr%(DET<.6?8:4)==0||!MIR.ok)){const g0=g;g=MC.getContext('2d');FOGOV=[Math.min(7,T.fogD[0]),Math.min(22,T.fogD[1])];VIEW={rad:20,cull:[104,112,376,219]};try{renderWorld(R.rearP,R.rearT,R.cars,R.player,0,[])}finally{g=g0;VIEW=null}MIR.ok=1}else if(!cp)MIR.ok=0;
@@ -1264,7 +1276,7 @@ function drawResults(){const r=RES;if(!r){go('garage');return}
   }
  txt('ARROWS: CHOOSE   ENTER: SELECT   D: RUN DATA'+(REPLAY?'   P: REPLAY':''),LW/2,192,PAL.lab,6,'center')}
 /* the buttons under the results, in reading order: TRY AGAIN on its own row above the others in a time attack */
-function resOpts(){const o=[];if(RES&&RES.mode=='attack'&&pending&&pending.mode=='attack')o.push({id:'r',n:'TRY AGAIN'});o.push({id:'enter',n:'CONTINUE'},{id:'d',n:'RUN DATA'});if(REPLAY)o.push({id:'p',n:'REPLAY'});return o}
+function resOpts(){const o=[];if(RES&&RES.mode=='attack'&&pending&&pending.mode=='attack')o.push({id:'r',n:'TRY AGAIN'});/* CONTINUE goes by Esc's road, so a click on it never turns into Enter (which presses whichever button is chosen) */o.push({id:'esc',n:'CONTINUE'},{id:'d',n:'RUN DATA'});if(REPLAY)o.push({id:'p',n:'REPLAY'});return o}
 
 /* ---------- HUD & pause ---------- */
 function pauseOpts(){const snd='SOUND: '+(muted?'OFF':'ON');return RS.test?['RESUME','BACK TO GARAGE','RESTART',snd]:RS.mode=='practice'?['RESUME','END SESSION','RESTART',snd]:['RESUME','RESTART','RETIRE TO GARAGE',snd]}

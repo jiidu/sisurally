@@ -200,7 +200,57 @@ function placeExtras(addP,clearT,far){const RA=rng(T.seed*13+5),face=(k,side)=>M
  const spot=(L0,L1,m)=>{for(let n=0;n<400;n++){const k=SIDX+40+((RA()*(FIDX-SIDX-80))|0),side=RA()<.5?-1:1,L=L0+RA()*(L1-L0),x=PX[k]-TZ[k]*side*L,z=PZ[k]+TX[k]*side*L;if(!wet(x,z)&&far(x,z,m))return{x,z,rot:face(k,side)}}return null};
  if(T.mill){const q=spot(8,11,7);if(q){clearT(q.x,q.z,3);addP({x:q.x,z:q.z,k:28,rot:q.rot,s:1,r:1.15,parts:MILL_P,anim:millSails,ph:RA()*6})}}
  if(T.lighthouse){let q=null;if(T.lake)for(let n=0;n<200&&!q;n++){const a=RA()*TAU,x=C0+Math.cos(a)*T.lake[0]*1.04,z=C0+Math.sin(a)*T.lake[1]*1.04;if(far(x,z,5.5))q={x,z,rot:Math.atan2(C0-z,C0-x)}}
-  q=q||spot(8,11,7);if(q){clearT(q.x,q.z,3);addP({x:q.x,z:q.z,k:28,rot:q.rot,s:1,r:1,parts:LIGHTHOUSE_P,glow:5.8})}}}
+  q=q||spot(8,11,7);if(q){clearT(q.x,q.z,3);addP({x:q.x,z:q.z,k:28,rot:q.rot,s:1,r:1,parts:LIGHTHOUSE_P,glow:5.8})}}
+ if(T.riviera)rivieraProps(addP,clearT,far,RA,face,wet)}
+/* ---------- the Riviera: palms along the streets and the harbour front, boats in the harbour ---------- */
+/* both sides of a flat piece, the back a little darker; the normal comes from the corners */
+function quad2(out,q,c){const u=[q[1][0]-q[0][0],q[1][1]-q[0][1],q[1][2]-q[0][2]],v=[q[3][0]-q[0][0],q[3][1]-q[0][1],q[3][2]-q[0][2]],n=nrm(crs(u,v));
+ out.push({q,n,c,L:1},{q:q.slice().reverse(),n:[-n[0],-n[1],-n[2]],c:c.map(x=>x*.8),L:1})}
+/* a palm: a ringed trunk leaning over a little more at each step, a crown of drooping fronds, coconuts underneath */
+function palmParts(R){const p=[],H=3.2+R()*1.4,lean=.35+R()*.5,seg=5,bark=[[132,104,74],[112,88,62]];let a=0;
+ for(let i=0;i<seg;i++){const t0=i/seg,t1=(i+1)/seg,w=.15-.03*t0,a1=lean*t1*t1;p.push([a-w,a+w,-w,w,H*t0,H*t1+.02,bark[i&1]]);a=a1}
+ const top=H,green=[[64,132,52],[78,148,58],[56,118,46]],nf=7,r0=R()*TAU;
+ for(let f=0;f<nf;f++){const th=r0+f*TAU/nf+(R()-.5)*.3,ca=Math.cos(th),sa=Math.sin(th),L1=.75+R()*.2,L2=1.55+R()*.35,up=.25+R()*.15,dn=-.45-R()*.35,c=green[f%3];
+  const pt=(d,s,h)=>[a+ca*d-sa*s,sa*d+ca*s,top+h];
+  quad2(p,[pt(0,-.05,0),pt(L1,-.22,up),pt(L1,.22,up),pt(0,.05,0)],c);
+  quad2(p,[pt(L1,-.22,up),pt(L2,-.04,dn),pt(L2,.04,dn),pt(L1,.22,up)],c.map(x=>x*.92))}
+ p.push([a-.2,a+.2,-.2,.2,top-.12,top+.1,[96,120,48]]);
+ for(let i=0;i<3;i++){const th=R()*TAU,x=a+Math.cos(th)*.16,y=Math.sin(th)*.16;p.push([x-.07,x+.07,y-.07,y+.07,top-.28,top-.14,[110,78,40]])}
+ return p}
+/* boats: kind 0 a motor launch, 1 a sailing yacht, 2 a big white yacht with decks of dark windows */
+function boatParts(kind,R){const p=[],wh=[240,240,236],dk=[34,40,52],trims=[[30,60,130],[180,40,40],[30,110,120],[40,40,48],[200,150,40]],trim=trims[(R()*trims.length)|0];
+ const S=kind==2?2.6:kind==1?1.4:1,L=1.3*S,Bw=.45*S*(kind==2?.85:1),Hh=.42*S*(kind==2?.8:1),bow=.75*S,hb=-.18;
+ /* the hull: a box behind, a pointed bow in front */
+ p.push([-L,L*.45,-Bw,Bw,hb,Hh,wh],[-L-.02,L*.45,-Bw-.02,Bw+.02,hb,hb+.12*S,trim]);
+ const fx=L*.45,tip=fx+bow;
+ quad2(p,[[fx,-Bw,hb],[tip,0,hb+.25*S],[tip+.08*S,0,Hh+.06],[fx,-Bw,Hh]],wh);
+ quad2(p,[[fx,Bw,Hh],[tip+.08*S,0,Hh+.06],[tip,0,hb+.25*S],[fx,Bw,hb]],wh);
+ p.push({q:[[fx,-Bw,Hh],[fx,Bw,Hh],[tip+.08*S,0,Hh+.06],[tip+.08*S,0,Hh+.06]],n:[0,0,1],c:[226,214,190],L:1});
+ p.push([-L+.05,fx,-Bw+.05,Bw-.05,Hh,Hh+.03,[200,170,120]]);
+ if(kind==0){p.push([-.3,.35,-.32,.32,Hh,Hh+.32,wh],[.25,.38,-.3,.3,Hh+.04,Hh+.3,dk],[-.3,.25,-.33,.33,Hh+.14,Hh+.26,dk],[-1.25,-1.05,-.12,.12,hb+.1,Hh+.12,[50,50,56]])}
+ else if(kind==1){const m=4.2,sx=.5;p.push([-.5,.25,-.28,.28,Hh,Hh+.25,wh],[-.06,.06,-.06,.06,Hh,Hh+m,[200,200,206]],[-1.6,0,-.05,.05,Hh+.5,Hh+.6,[200,200,206]]);
+  /* the mainsail furled on the boom under a blue cover, the jib set */p.push([-1.5,-.05,-.1,.1,Hh+.6,Hh+.78,[40,70,140]]);
+  quad2(p,[[.08,0,Hh+.4],[.08,0,Hh+m-.2],[tip-.1,0,Hh+.15],[tip-.1,0,Hh+.15]],[244,242,232]);
+  if(R()<.6)p.push([-.04,.04,-.02,.02,Hh+m,Hh+m+.5,[200,200,206]],[-.02,.3,0,.02,Hh+m+.28,Hh+m+.5,trim])}
+ else{/* decks stepping in, each with a band of dark glass */const D=[[-2.9,1.4,.95,.62],[-2.3,.8,.82,.5],[-1.6,.2,.62,.45]];let h=Hh;
+  for(const[a0,a1,bw,dh]of D){p.push([a0,a1,-bw,bw,h,h+dh,wh],[a0+.1,a1+.03,-bw-.03,bw+.03,h+dh*.35,h+dh*.75,dk,0,0,null,0,.12]);h+=dh}
+  p.push([-1.2,-.4,-.06,.06,h,h+.7,[220,220,224]],[-1.0,-.6,-.4,.4,h+.55,h+.62,[220,220,224]],[-3.2,-2.9,-.05,.05,Hh,Hh+1.2,[200,200,206]],[-3.2,-2.9,0,.4,Hh+.85,Hh+1.15,[206,17,38]],[-3.2,-2.9,0,.4,Hh+1.15,Hh+1.2,[240,240,240]])}
+ return p}
+/* boats ride the swell: a slow bob and roll, each on its own beat */
+function boatBob(t){const b=Math.sin(fr*.035+t.ph)*.05,rl=Math.sin(fr*.027+t.ph*1.7)*.025,out=new Array(t.base.length);
+ for(let i=0;i<t.base.length;i++){const q=t.base[i];if(q.q)out[i]={q:q.q.map(v=>[v[0],v[1],v[2]+b+v[1]*rl]),n:q.n,c:q.c,L:q.L};else{const o=q.slice();const r=(q[2]+q[3])/2*rl;o[4]=q[4]+b+r;o[5]=q[5]+b+r;out[i]=o}}return out}
+function rivieraProps(addP,clearT,far,RA,face,wet){
+ /* palms down both sides of the streets, between the barriers and the houses */
+ for(let n=0,c=0;n<900&&c<46;n++){const k=SIDX+8+((RA()*(FIDX-SIDX-16))|0),side=RA()<.5?-1:1,L=4.6+RA()*.8,x=PX[k]-TZ[k]*side*L,z=PZ[k]+TX[k]*side*L;
+  if(wet(x,z)||!far(x,z,4.3)||TUN[k])continue;clearT(x,z,1);addP({x,z,k:28,rot:RA()*TAU,s:1,r:.26,parts:palmParts(RA)});c++}
+ if(!T.lake)return;
+ /* a row of palms along the harbour front */
+ for(let n=0,c=0;n<600&&c<26;n++){const a=RA()*TAU,r=1.05+RA()*.05,x=C0+Math.cos(a)*T.lake[0]*r,z=C0+Math.sin(a)*T.lake[1]*r;if(!far(x,z,4.2))continue;clearT(x,z,1);addP({x,z,k:28,rot:RA()*TAU,s:1,r:.26,parts:palmParts(RA)});c++}
+ const boat=(x,z,rot,kind)=>{const base=boatParts(kind,RA);addP({x,z,k:28,rot,s:1,nc:1,parts:[],base,anim:boatBob,ph:RA()*TAU})};
+ /* moored stern to the quay, bows out to the water, side by side */
+ for(let n=0,c=0;n<120&&c<9;n++){const a0=RA()*TAU,cnt=2+(RA()*3|0);for(let j=0;j<cnt;j++){const a=a0+j*.045,r=.9,x=C0+Math.cos(a)*T.lake[0]*r,z=C0+Math.sin(a)*T.lake[1]*r;if(!far(x,z,5))break;boat(x,z,Math.atan2(C0-z,C0-x),RA()<.45?1:0)}c++}
+ /* out on the water, and a couple of big yachts at anchor */
+ for(let n=0,c=0;n<200&&c<9;n++){const a=RA()*TAU,r=.3+RA()*.45,x=C0+Math.cos(a)*T.lake[0]*r,z=C0+Math.sin(a)*T.lake[1]*r;boat(x,z,RA()*TAU,c<3?2:RA()<.5?1:0);c++}}
 
 /* ---------- car models ---------- */
 const FONT={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','-':'000000111000000','!':'010010010000010','.':'000000000000010','#':'101111101111101',' ':'000000000000000'};
