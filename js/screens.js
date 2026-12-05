@@ -867,7 +867,7 @@ const SCREENS={
    txt(b?fmt(b):'-',304,y,tp&&tp.me?'#f6d050':PAL.txt,6.2,'right');if(me)txt('#'+me.rank,264,y,me.rank<=3?'#f6d050':PAL.dim,4.8);y+=rh});
   g.fillStyle='#8a6a20';g.fillRect(148,162,158,.6);lbRankLoad();const rm=lbRankMe();
   if(rm){txt('WORLD RANKING #'+rm.rank,150,171,rm.rank<=3?'#f6d050':PAL.grn,6.5);txt(rm.pts+' POINTS'+(held?'  -  '+held+' WORLD RECORD'+(held>1?'S':''):''),150,179,PAL.dim,5.5)}
-  else txt(off?'THE WORLD LEADERBOARD IS OFFLINE.':save.lbName?'DRIVE A STAGE TO GET A WORLD RANKING.':'SET A NAME TO JOIN THE WORLD RANKING.',150,173,off?PAL.dim:PAL.warm,5.8);
+  /* wrapped to stay clear of the RANKING button */else para(off?'THE WORLD LEADERBOARD IS OFFLINE.':save.lbName?'DRIVE A STAGE TO GET A WORLD RANKING.':'SET A NAME TO JOIN THE WORLD RANKING.',150,170,106,off?PAL.dim:PAL.warm,7,5.6);
   btn('RANKING',262,166,44,()=>{sfxOk();go('wrank')});
   btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',16,172,112,()=>{sfxOk();lbNameOpen()},!save.lbName);backBtn()},
   key(k){const L=lbIds(),i=Math.max(0,L.indexOf(sel));if(k=='up'){sel=L[(i+L.length-1)%L.length];sfxSel()}else if(k=='down'){sel=L[(i+1)%L.length];sfxSel()}
