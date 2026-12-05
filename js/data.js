@@ -1,9 +1,9 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.3.9';
+const VERSION='0.4.0';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.3.9',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
+ {v:'0.4.0',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'Some makers have new names: BAAS, SKEIDA, HENRY, VOLGA, MVB, BUSHIDO, LANCELOT, UIDIO, CITRON, ALFIE, SUPIKKA, YODA, NISSE, LE GOAT and JOHN.',
   'Every car has wings over the wheels and mud flaps front and rear.',
   'In the garage the bonnet is up and you can see the engine. Hold the mouse still on the car to start it and rev it.',
@@ -14,6 +14,7 @@ const PATCH=[
   'The garage door at the test area stands open, with the lamp on inside.',
   'The theme on the start screen is louder, and START drives off the screen when you press it.',
   'The thickest fog and the worst blizzards leave more of the road in sight.',
+  'A CREDITS & FEEDBACK book on the bookshelf, which also has a new order: settings, patch notes and credits stand a little apart.',
   'AVE MARIA on PASIRADIO: Gounod\'s tune over Bach\'s first prelude.']},
  {v:'0.3.8',date:'2026-12-04',d:['PASIRADIO 107.0 MHZ in the garage: 31 free tunes in their own styles, Pasi the host, ad breaks and quiet spells. Click the radio for the next song, but not too hard.',
   'Races are quiet by default. Race music can be turned on in the settings.',
