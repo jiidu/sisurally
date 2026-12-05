@@ -126,7 +126,7 @@ function aiErrors(cr,R){const sk=cr.ai.skill;
  if(cr.dnf||cr.fin!=null)return;
  if(!cr.err&&R.time>cr.errNext){const ts=['late','wide','wide','spin'];cr.err={t:ts[(ARND()*4)|0],side:ARND()<.5?-1:1,t0:R.time,end:R.time+1.6+ARND()*1.6};cr.offMsg=false}
  if(cr.err){if(cr.lat>3&&!cr.offMsg&&R.msgT<=0&&R.phase!='done'&&R.player.fin==null){cr.offMsg=true;R.msg=cr.name+' IS OFF THE TRACK!';R.msg2='';R.msgT=110}
-  if(R.time>cr.err.end){cr.err=null;cr.errNext=R.time+(20+ARND()*35)*Math.pow(sk/.8,3)}}}
+  if(R.time>cr.err.end){cr.err=null;cr.errNext=R.time+(30+ARND()*40)*Math.pow(sk/.8,2)}}}
 function aiAssist(cr){if(cr.air)return;const i=cr.idx,nx=-TZ[i],nz=TX[i],side=(cr.x-PX[i])*nx+(cr.z-PZ[i])*nz,ex=Math.abs(side)-.6;
  if(ex>0){const pull=Math.min(6,ex*5)*DT*Math.sign(side);cr.vx-=nx*pull;cr.vz-=nz*pull;const vs=cr.vx*nx+cr.vz*nz;if(vs*side>0){cr.vx-=nx*vs*.08;cr.vz-=nz*vs*.08}}
  const want=Math.atan2(cr.vz,cr.vx);if(cr.spd>4){const d=wrapA(want-cr.h);if(Math.abs(d)>.35)cr.h+=d*.06}}
@@ -238,7 +238,7 @@ function startSession(mode,ti,cls,slot){build(ti);applyWeather();wsReset();const
   for(let i=0;i<3;i++){const d=pool[(i+(R()*3|0))%pool.length];cars.push(mkCar(d,C.aiParts,aiSetup(cls,tr),tr,{look:natFlag(aiLook(cls,R,i+1+(R()*20|0)),names[i],R),ai:{skill:C.skill*(.96+R()*.06),line:.8,ph:R()*6},name:names[i]}))}
   const order=[cars[1],cars[2],cars[3],pl];order.forEach((cr,i)=>placeCar(cr,(OPEN?SIDX-3:PN-10)-Math.floor(i/2)*7,i%2?1:-1));
   order.forEach(cr=>cr.prog=OPEN?cr.idx-SIDX:-(PN-cr.idx));
-  for(const cr of cars)if(cr.ai){cr.errNext=(10+R()*25)*Math.pow(cr.ai.skill/.8,3);if(R()<C.dnf)cr.dnfAt=25+R()*55}}
+  for(const cr of cars)if(cr.ai){cr.errNext=(20+R()*35)*Math.pow(cr.ai.skill/.8,2);if(R()<C.dnf)cr.dnfAt=25+R()*55}}
  else{placeCar(pl,OPEN?SIDX-3:PN-10,0);pl.prog=OPEN?pl.idx-SIDX:-(PN-pl.idx)}
  for(const n of NOTES)n.called=false;
  for(const c of cars){c.muF*=WX.grip;c.muR*=WX.grip;c.muOff*=WX.grip}
@@ -276,7 +276,7 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
    if(GARAGE_XZ&&!fade&&!R.leaving&&Math.hypot(cr.x-GARAGE_XZ.x,cr.z-GARAGE_XZ.z)<2.6){R.leaving=1;R.msg='BACK TO THE GARAGE';R.msg2='';R.msgT=90;fadeTo(()=>finishSession(false))}}
   if(isP){cr.stuckT=(cr.spd<1.5&&cr.thrIn>.5)?cr.stuckT+1:0;if(R.phase=='go'&&cr.fin==null){hazWarn(cr,R);paceNotes(cr,R)}}
   /* old rally cars are fragile: now and then a rival's engine lets go on its own and starts smoking or burning */
-  if(!isP&&!cr.wreck&&R.phase=='go'&&cr.fin==null&&R.time>10&&ARND()<7e-5)wreckCar(cr,false);
+  if(!isP&&!cr.wreck&&R.phase=='go'&&cr.fin==null&&R.time>10&&ARND()<1.5e-5)wreckCar(cr,false);
   if(cr.wreck){if(!isP&&cr.wreck.fire&&!cr.dnf&&R.time>cr.wreck.t0+4){cr.dnf=true;cr.err=null}
    const ch=Math.cos(cr.h),sh=Math.sin(cr.h),hx=cr.x+ch*.55,hz=cr.z+sh*.55,wv=-cr.vx/S/60*.4,wz=-cr.vz/S/60*.4;
    for(let i=0;i<2;i++)addFx({x:hx+(Math.random()-.5)*.3,y:cr.y+.5,z:hz+(Math.random()-.5)*.3,vx:wv+.006+(Math.random()-.5)*.01,vy:.012+Math.random()*.014,vz:wz+.004+(Math.random()-.5)*.01,l:140+Math.random()*90,s:.18+Math.random()*.12,grow:.006,c:cr.wreck.fire?[38,38,42]:[88,88,92],smoke:1});
