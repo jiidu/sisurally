@@ -462,11 +462,16 @@ const SHELF=[{n:'KAAPPINEN\'S AUTOPARTS',d:'PARTS AND TIRES CATALOGUE',c:'#e8c04
  {n:'MY NOTEBOOK',d:'TIPS AND TRICKS',c:'#3a6a3a',ic:'note',go:()=>go('notebook')},
  {n:'THE STORY SO FAR',d:'HOW IT ALL STARTED',c:'#7a3a6a',ic:'story',go:()=>{storyT=0;go('story')}},
  {n:'SETTINGS',d:'SOUND, MUSIC, RADIO AND CAMERA',c:'#6a6e78',ic:'gear',go:()=>go('settings')},
- {n:'PATCH NOTES',d:'WHAT IS NEW IN EACH VERSION',c:'#3a5a7a',ic:'patch',go:()=>{save.seenV=VERSION;writeSave();patchY=0;go('patch')}}];
+ {n:'PATCH NOTES',d:'WHAT IS NEW IN EACH VERSION',c:'#3a5a7a',ic:'patch',go:()=>{save.seenV=VERSION;writeSave();patchY=0;go('patch')}},
+ {n:'CREDITS & FEEDBACK',d:'WHO MADE IT, AND WHERE TO SEND FEEDBACK',c:'#b8862a',ic:'credits',go:()=>go('credits')}];
+/* the first five are the garage books; settings, patch notes and credits stand a little apart at the end of the shelf */
+const SHELF_SPLIT=5,shelfY=i=>45+i*14.5+(i>=SHELF_SPLIT?8:0),shelfIx=ic=>SHELF.findIndex(o=>o.ic==ic);
+const FEEDBACK_MAIL='info@sisurally.net';
 let patchY=0;
 /* little cover icons for the bookshelf, 12x12 at (x,y) */
 function shelfIcon(o,x,y){const c=o.c;g.fillStyle='rgba(0,0,0,.4)';g.fillRect(x+1,y+1,12,12);
  if(o.ic=='patch'){/* a printed sheet with a red NEW corner */g.fillStyle='#e8e4d8';g.fillRect(x+1,y,10,12);g.fillStyle='#6a6e78';for(let r=0;r<4;r++)g.fillRect(x+2.5,y+3.4+r*2.2,7-(r%2)*2,.8);g.fillStyle='#d03a2a';g.fillRect(x+6,y,5,2.6);return}
+ if(o.ic=='credits'){/* a golden book with a letter on the cover */g.fillStyle=c;g.fillRect(x,y,12,12);g.fillStyle='#7a5418';g.fillRect(x,y,1.2,12);g.fillStyle='#f4f0e6';g.fillRect(x+2.6,y+3.4,8,5.6);g.strokeStyle='#8a7a5a';g.lineWidth=.6;g.beginPath();g.moveTo(x+2.6,y+3.4);g.lineTo(x+6.6,y+6.6);g.lineTo(x+10.6,y+3.4);g.stroke();g.fillStyle='#d03a2a';g.fillRect(x+8.4,y+6.8,1.6,1.6);return}
  if(o.ic=='parts'){/* yellow parts catalogue with a spanner */g.fillStyle=c;g.fillRect(x,y,12,12);g.fillStyle='#2a2a30';g.fillRect(x,y,12,2.4);txt('KA',x+6,y+2,'#e8c040',2.6,'center',0);
   g.save();g.translate(x+6,y+7.4);g.rotate(-.7);g.fillStyle='#4a4e58';g.fillRect(-.8,-3.6,1.6,7.2);g.beginPath();g.arc(0,-3.8,1.9,0,TAU);g.fill();g.fillStyle=c;g.fillRect(-.6,-6,1.2,2.4);g.fillStyle='#4a4e58';g.beginPath();g.arc(0,3.8,1.6,0,TAU);g.fill();g.restore()}
  else if(o.ic=='car'){/* glossy car magazine: red cover, white masthead, a car */g.fillStyle=c;g.fillRect(x,y,12,12);g.fillStyle='#f4f0e6';g.fillRect(x+.8,y+.8,10.4,2.6);g.fillStyle=c;g.fillRect(x+1.6,y+1.6,8.8,1);
@@ -687,7 +692,7 @@ const SCREENS={
    if(k=='up'||k=='down'){sel=sel?0:1;sfxSel()}
    else if(k=='enter'){if(sel==0){tGo=1;if(typeof sfxRev=='function')sfxRev()}else{profOpen=true;sel=SLOT;sfxSel()}}}},
  story:{draw(){hot(0,0,LW,LH,{click:()=>SCREENS.story.key('enter')});drawNight();dim();panel(22,12,276,176,null);storyT+=1.2;const s=STORY.slice(0,storyT|0);para(s,32,28,258,'#d6dde9',8.6,6.8);if(storyT>=STORY.length&&(fr>>4)&1)txt('PRESS ENTER',LW/2,180,PAL.warm,7,'center')},
-  key(k){if(k=='enter'||k=='esc'){if(storyT<STORY.length)storyT=STORY.length;else back(5,0)}}}, crown:{draw(){drawCrown()},key(k){if(k=='enter'||k=='esc'){if(crownT<RECAP_L){crownT=RECAP_L;return}if(crownT<RECAP_L+385){crownT=RECAP_L+385;CONF=[];return}crownDone()}}},
+  key(k){if(k=='enter'||k=='esc'){if(storyT<STORY.length)storyT=STORY.length;else back(shelfIx('story'),0)}}}, crown:{draw(){drawCrown()},key(k){if(k=='enter'||k=='esc'){if(crownT<RECAP_L){crownT=RECAP_L;return}if(crownT<RECAP_L+385){crownT=RECAP_L+385;CONF=[];return}crownDone()}}},
  ending:{draw(){hot(0,0,LW,LH,{click:()=>SCREENS.ending.key('enter')});drawNight();dim();panel(22,12,276,176,null);storyT+=1;para(ENDING.slice(0,storyT|0),32,34,258,'#e4eaf4',9,7);if(storyT>=ENDING.length&&(fr>>4)&1)txt('PRESS ENTER',LW/2,180,PAL.warm,7,'center')},
   key(k){if(k=='enter'){if(storyT<ENDING.length)storyT=ENDING.length;else{save.ended=true;writeSave();go('garage')}}}},
  garage:{draw(){drawGarage();if(LTN.f>.05&&save.day&&save.day.wx=='thundersnow'){g.fillStyle='rgba(210,220,255,'+(LTN.f*.12).toFixed(3)+')';g.fillRect(0,0,LW,LH)}drawVisitor();if(!callOpen&&!visitOpen){garageSpots();const cv=curVisit();if(cv&&visitT>=150&&driveIn>=1){const x=visitorX();hot(x-9,VIS_Y-46,18,48,{click:()=>{visitOpen=true;sfxSel()}})}}topBar();/* the version, small in the bottom left corner (above the FPS meter when it is on) */txt('V'+VERSION,2,LH-2.5-(typeof showFps!='undefined'&&showFps?9:0),'rgba(200,208,224,.6)',4.6,'left',0);{const pt=msgBox||penaTip();if(pt)penaBox(pt)}if(!callOpen&&!visitOpen&&driveIn>=1){/* a small, quiet exit in the corner */const x=276,y=187,w=41,h=10,on=hot(x,y,w,h,{click:()=>{writeSave();go('title')}});g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y,w,h);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.5;g.strokeRect(x+.25,y+.25,w-.5,h-.5);txt('EXIT GAME',x+w/2,y+7.2,on?PAL.txt:'#c8cce0',5.6,'center',0)}if(callOpen)drawCall();else if(visitOpen)drawVisit();
@@ -809,9 +814,9 @@ const SCREENS={
  data:{draw(){drawGarage();dim();drawData();backBtn()},key(k){if(k=='esc'||k=='enter')back(3,4)}},
  stats:{draw(){drawGarage();dim();drawStats();backBtn()},key(k){if(k=='esc'||k=='enter')back(2,2)}},
  settings:{draw(){drawGarage();dim();panel(80,36,160,142,'SETTINGS');setOpts().forEach((s,i)=>{const y=64+i*15;selRow(88,y-10,144,13,sel==i);hot(88,y-10,144,13,{i,act:1});txt(s,LW/2,y,sel==i?PAL.txt:PAL.dim,7,'center')});txt('M = SOUND  ·  C = CAMERA WHILE DRIVING',LW/2,172,PAL.lab,5,'center')},
-  key(k){const n=setOpts().length;if(k=='up'){sel=(sel+n-1)%n;sfxSel()}else if(k=='down'){sel=(sel+1)%n;sfxSel()}else if(k=='esc'||(k=='enter'&&sel==n-1))back(6,2);else if(k=='enter')setAct(sel)}},
- shelf:{draw(){drawGarage();dim();panel(70,22,180,152,'THE BOOKSHELF');cashTag(312,1);SHELF.forEach((o,i)=>{const y=44+i*16.5;selRow(78,y-10,164,15,sel==i);hot(78,y-10,164,15,{i,act:1});shelfIcon(o,81,y-8);txt(o.n,98,y-1.5,sel==i?PAL.txt:PAL.dim,7);txt(o.d,98,y+4.8,PAL.lab,5);if(o.ic=='patch'&&save.seenV!=VERSION)txt('NEW',238,y-1.5,(fr>>4)&1?'#ff6040':'#ffb040',6,'right')});
-  txt('PICK SOMETHING TO READ',LW/2,166,PAL.lab,6,'center');backBtn()},
+  key(k){const n=setOpts().length;if(k=='up'){sel=(sel+n-1)%n;sfxSel()}else if(k=='down'){sel=(sel+1)%n;sfxSel()}else if(k=='esc'||(k=='enter'&&sel==n-1))back(shelfIx('gear'),2);else if(k=='enter')setAct(sel)}},
+ shelf:{draw(){drawGarage();dim();panel(70,18,180,162,'THE BOOKSHELF');cashTag(312,1);{const yd=shelfY(SHELF_SPLIT)-14.5;g.fillStyle='#3a4a6a';g.fillRect(84,yd,152,.6)}SHELF.forEach((o,i)=>{const y=shelfY(i);selRow(78,y-10.5,164,15.5,sel==i);hot(78,y-10.5,164,14.5,{i,act:1});shelfIcon(o,81,y-8.5);txt(o.n,98,y-2.6,sel==i?PAL.txt:PAL.dim,7);txt(o.d,98,y+3.2,PAL.lab,5);if(o.ic=='patch'&&save.seenV!=VERSION)txt('NEW',238,y-1.5,(fr>>4)&1?'#ff6040':'#ffb040',6,'right')});
+  txt('PICK SOMETHING TO READ',LW/2,172,PAL.lab,6,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+SHELF.length-1)%SHELF.length;sfxSel()}else if(k=='down'){sel=(sel+1)%SHELF.length;sfxSel()}else if(k=='esc'){shelfRet=false;go('garage',2)}else if(k=='enter'){sfxOk();shelfRet=true;SHELF[sel].go()}}},
  patch:{draw(){drawGarage();dim();panel(14,12,292,176,'PATCH NOTES');g.save();g.beginPath();g.rect(16,29,288,143);g.clip();let y=38-patchY;
    for(const P of PATCH){txt('VERSION '+P.v+(P.v==VERSION?'  - THIS VERSION':''),24,y,PAL.warm,7);if(P.date){const[yy,mm,dd]=P.date.split('-');txt((+dd)+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][mm-1]+' '+yy,280,y,PAL.dim,6,'right')}y+=8;for(const l of P.d)y+=para('- '+l,26,y,258,'#d6dde9',6.4,5.6)+1.5;y+=6}
@@ -819,7 +824,16 @@ const SCREENS={
    if(max>0){const up=hot(286,29,16,12,{click:()=>SCREENS.patch.key('up')}),dn=hot(286,158,16,12,{click:()=>SCREENS.patch.key('down')});
     g.fillStyle=patchY>0?(up?PAL.warm:PAL.txt):PAL.lab;tri(294,31,289,38,299,38);g.fillStyle=patchY<max?(dn?PAL.warm:PAL.txt):PAL.lab;tri(294,168,289,161,299,161)}
    backBtn()},
-  key(k){if(k=='up'){patchY=Math.max(0,patchY-24);sfxSel()}else if(k=='down'){patchY+=24;sfxSel()}else if(k=='esc'||k=='enter')back(6,2)}},
+  key(k){if(k=='up'){patchY=Math.max(0,patchY-24);sfxSel()}else if(k=='down'){patchY+=24;sfxSel()}else if(k=='esc'||k=='enter')back(shelfIx('patch'),2)}},
+ credits:{draw(){drawGarage();dim();panel(40,18,240,164,'CREDITS & FEEDBACK');let y=44;
+   txt('SISU RALLY',LW/2,y,PAL.warm,11,'center');y+=9;txt('VERSION '+VERSION,LW/2,y,PAL.lab,5.5,'center');y+=15;
+   txt('A GAME BY',LW/2,y,PAL.lab,5.5,'center');y+=10;txt('JP HAKOLUOTO',LW/2,y,PAL.txt,8,'center');y+=10;
+   y+=para('Code, cars, stages, sounds and every note on PASIRADIO, all made for this game. The radio plays old tunes that are free for everyone to use.',52,y,216,PAL.dim,7,5.4)+8;
+   txt('FEEDBACK',LW/2,y,PAL.warm,7,'center');y+=9;y+=para('Found a bug, have an idea, or just want to say hello? Every message is read.',52,y,216,PAL.dim,7,5.4)+9;
+   {const w=120,x=LW/2-w/2,on=hot(x,y-8,w,12,{act:1,i:0,click:()=>SCREENS.credits.key('enter')})||lastInput=='key';g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y-8,w,12);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.6;g.strokeRect(x+.3,y-7.7,w-.6,11.4);txt(FEEDBACK_MAIL.toUpperCase(),LW/2,y,on?PAL.txt:PAL.warm,7,'center',0)}
+   y+=14;txt('CLICK THE ADDRESS TO WRITE AN EMAIL',LW/2,y,PAL.lab,4.8,'center');
+   txt('(C) 2026 JP HAKOLUOTO. ALL RIGHTS RESERVED.',LW/2,174,PAL.lab,4.8,'center');backBtn()},
+  key(k){if(k=='enter'){sfxOk();try{location.href='mailto:'+FEEDBACK_MAIL+'?subject='+encodeURIComponent('Sisu Rally '+VERSION+' feedback')}catch(e){}}else if(k=='esc')back(shelfIx('credits'),2)}},
  records:{draw(){drawGarage();dim();panel(8,14,304,172,null);goldBar(11,17,298,'WORLD LEADERBOARD');
   if(save.flyin){const on=hot(14,34,128,100,{click:()=>{sfxOk();startCrown(false,true)},tip:'WATCH THE CROWNING AGAIN'});g.fillStyle=on?'#fff6d8':'#f0ead8';g.fillRect(14,34,128,100);drawJumpPhoto(17,37,122,93.6,1,finnParts());txt('FLYING FINN',78,130,'#4a4640',5,'center',0);
    para('YOUR OWN POSTER: THE FLYING FINN. CLICK IT TO WATCH THE CROWNING AGAIN.',16,143,124,on?PAL.warm:PAL.dim,7.5,6)}
