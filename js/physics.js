@@ -185,7 +185,7 @@ function dirtStep(cr){const ds=dirtSurf(),f={gravel:1.1,mud:1.7,snow:.9,packed:.
 /* ---------- replay recording: every car, every frame ---------- */
 function recFrame(R){if(R.phase!='go'&&R.phase!='done')return;if(!R.rec)R.rec={frames:[],parts:R.cars.map(c=>[[0,c.parts]])};const F=R.rec.frames;if(F.length>60*240)return;
  const fi=F.length,fr_=[];R.cars.forEach((c,i)=>{const pl=R.rec.parts[i];if(pl[pl.length-1][1]!==c.parts)pl.push([fi,c.parts]);
-  fr_.push(new Float32Array([c.x,c.z,c.h,c.air?c.yc:-999,c.bounce||0,c.vlat||0,c.r||0,c.u||0,c.delta||0,c.ax||0,c.spd||0,c.slipAmt||0,c.off?1:0,c.spin?1:0,c.brkOn?1:0,c.revOn?1:0,c.dnf?1:0,c.idx]))});
+  fr_.push(new Float32Array([c.x,c.z,c.h,c.air?c.yc:-999,c.bounce||0,c.vlat||0,c.r||0,c.u||0,c.delta||0,c.ax||0,c.spd||0,c.slipAmt||0,c.off?1:0,c.spin?1:0,c.brkOn?1:0,c.revOn?1:0,c.dnf?1:0,c.idx,c.thrOn?1:0,c.lim?1:0]))});
  F.push({t:R.time,c:fr_})}
 /* ---------- reference times for splits: your best run ---------- */
 const SPKEY='sisurally_split_';

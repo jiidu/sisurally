@@ -98,6 +98,9 @@ function verCall(){if(!NEWV||newvCalled==NEWV||!save||scr!='garage'||callOpen||(
 setTimeout(verCheck,30000);setInterval(verCheck,300000);setInterval(verCall,2000);
 const bigN=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 
+/* straight from the top 10 to the start of that stage: the start screen comes up with START SOLO, the run at the world record, already chosen */
+function lbDrive(){if(fade||!save)return;sfxOk();if(LBW==LB_TEST){goTestArea();return}const ti=LBW,cd=pickCond(TRACKS[ti]);evSel=ti;pending={mode:'race',ti,cls:save.cls,slot:0,wx:cd.wx,night:cd.night,sky:cd.sky};
+ const su=getSetup(ti),rt=recTyre(TRACKS[ti]);if(curOwn().tyres.includes(rt))su.tyre=rt;loadT=0;loadPick=1;fadeTo(()=>go('loading'))}
 Object.assign(SCREENS,{
  world:{draw(){drawGarage();dim();const c=LB.cache[LBW]||{};panel(8,14,304,172,null);goldBar(11,17,298,'WORLD TOP 10');
   const l=hot(14,29,16,14,{click:()=>lbStage(-1)}),r=hot(290,29,16,14,{click:()=>lbStage(1)});
@@ -111,8 +114,8 @@ Object.assign(SCREENS,{
    if(d.me&&!d.rows.some(q=>q.me)){g.fillStyle=PAL.bd;g.fillRect(14,y-6,292,.6);y+=4;txt(d.me.rank+'.',30,y,PAL.dim,6.5,'right');txt(save.lbName||'YOU',36,y,PAL.grn,6.5);txt(fmt(d.me.t),300,y,PAL.grn,6.5,'right')}
    txt(d.total+(d.total==1?' DRIVER':' DRIVERS'),18,181,PAL.lab,5.5)}
   const q=save.lbQ&&save.lbQ[LBW];if(q&&!save.lbName)txt('YOUR '+fmt(q.t)+' IS WAITING FOR A NAME',LW/2,161,PAL.warm,6,'center');
-  btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',96,166,128,()=>lbNameOpen(),!save.lbName);backBtn()},
-  key(k){if(k=='left'||k=='up')lbStage(-1);else if(k=='right'||k=='down')lbStage(1);else if(k=='enter')lbNameOpen();else if(k=='esc')go('records',LBW)}},
+  btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',34,166,122,()=>lbNameOpen(),!save.lbName);btn(LBW==LB_TEST?'DRIVE THE TEST AREA':'DRIVE THIS STAGE',164,166,122,()=>lbDrive(),!!save.lbName);backBtn()},
+  key(k){if(k=='left'||k=='up')lbStage(-1);else if(k=='right'||k=='down')lbStage(1);else if(k=='enter')lbNameOpen();else if(k=='d')lbDrive();else if(k=='esc')go('records',LBW)}},
  wrank:{draw(){drawGarage();dim();panel(8,14,304,172,null);goldBar(11,17,298,'WORLD RANKING');lbRankLoad();const c=LB.rank||{};
   txt('EVERY STAGE AND THE TEST AREA: 1000 POINTS X WORLD RECORD / YOUR TIME',LW/2,40,PAL.lab,5.2,'center');
   let y=53;txt('NAME',36,y,PAL.lab,5.5);txt('BOARDS',196,y,PAL.lab,5.5,'center');txt('RECORDS',240,y,PAL.lab,5.5,'center');txt('POINTS',300,y,PAL.lab,5.5,'right');y+=4;g.fillStyle=PAL.bd;g.fillRect(14,y,292,.6);y+=10;
