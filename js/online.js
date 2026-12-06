@@ -145,7 +145,7 @@ Object.assign(SCREENS,{
    para('YOUR RECOVERY CODE WILL BE SHOWN NEXT. IF YOU ARE STREAMING OR RECORDING, OR SOMEONE ELSE CAN SEE YOUR SCREEN, HIDE THE GAME NOW. ANYONE WHO KNOWS THE CODE CAN DRIVE UNDER YOUR NAME.',56,70,208,'#e8dcd0',6.4,5.4);
    [['OK, SHOW IT',0],['LATER',1]].forEach(([l,i])=>{const x=LW/2-74+i*78,y=128;const ov=hot(x,y,70,13,{click:()=>{sel=i;SCREENS.lbcode.key('enter')}}),on=sel==i||ov;g.fillStyle=on?(i?'rgba(60,70,110,.95)':'rgba(170,40,30,.95)'):'rgba(10,12,26,.9)';g.fillRect(x,y,70,13);g.strokeStyle=i?'#6a70a0':'#d05040';g.lineWidth=.6;g.strokeRect(x+.3,y+.3,69.4,12.4);txt(l,x+35,y+9,on?'#fff':'#c8cce0',6.4,'center',0)})}
   else{g.fillStyle='rgba(6,10,20,.92)';g.fillRect(70,50,180,24);g.strokeStyle='#d8a028';g.lineWidth=.8;g.strokeRect(70.4,50.4,179.2,23.2);txt(fmtCode(save.lbCode||''),LW/2,67,'#f6d050',12,'center',0);
-   para('WRITE IT DOWN. ON ANY COMPUTER OR PROFILE: WORLD LEADERBOARD > NAME > I HAVE A CODE, AND YOUR NAME '+(save.lbName||'')+' AND ALL YOUR RECORDS ARE BACK. DELETING A PROFILE NEVER REMOVES YOUR RECORDS.',52,86,216,PAL.txt,6.4,5.4);
+   para('WRITE IT DOWN. IT BRINGS YOUR NAME '+(save.lbName||'')+' AND ALL YOUR RECORDS BACK ON ANY COMPUTER OR PROFILE. DELETING A PROFILE NEVER REMOVES THEM.',52,86,216,PAL.txt,6.4,5.4);
    txt('IF SOMEONE ELSE HAS SEEN IT, MAKE A NEW ONE: THE OLD ONE STOPS WORKING.',LW/2,126,PAL.lab,5.2,'center');
    btn('DONE',LW/2-70,140,64,()=>{sel=0;SCREENS.lbcode.key('enter')},sel==0);btn('NEW CODE',LW/2+6,140,64,()=>{sel=1;SCREENS.lbcode.key('enter')},sel==1)}
   if(LBC.msg)txt(LBC.msg,LW/2,162,LBC.busy?PAL.dim:PAL.red,6.2,'center');backBtn()},

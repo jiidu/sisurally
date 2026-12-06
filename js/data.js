@@ -1,8 +1,9 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.14';
+const VERSION='0.4.15';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.15',date:'2026-12-06',d:['The recovery code screen says it more simply: the code brings your name and records back on any computer or profile.']},
  {v:'0.4.14',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'A new career asks your name for the world leaderboard right after the story. Esc leaves it for later. The radio keeps quiet while you think of a name, and the recovery code can wait: LATER.',
   'The other drivers are much quicker now and brave in the corners, most of all in the RUST BUCKET CUP and the CLUBMAN TROPHY: they carry far more speed through the corners, and they crash and retire far less often.',
