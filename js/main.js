@@ -164,10 +164,6 @@ const PD=[
  {n:'IN THE HALL OF THE MOUNTAIN KING',s:'MOUNTAIN KING',by:'E. GRIEG 1875',sty:'orch',bpm:104,accel:.75,per:16,ld:'clar',ld2:'str',oct:-12,race:1,
   ch:['Am','E','Am','C'],
   mel:[[69,2],[71,2],[72,2],[74,2],[76,2],[72,2],[76,4],[75,2],[71,2],[75,4],[74,2],[70,2],[74,4],[69,2],[71,2],[72,2],[74,2],[76,2],[72,2],[76,2],[81,2],[79,2],[76,2],[72,2],[76,2],[79,8]]},
- {n:'WILLIAM TELL OVERTURE',s:'WILLIAM TELL',by:'G. ROSSINI 1829',sty:'galop',bpm:152,per:16,cpb:2,ld:'fiddle',ld2:'trp',race:1,
-  ch:['E','E','E','B7','E','E','B7','E'],
-  mel:[[71,1],[71,1],[71,2],[71,1],[71,1],[71,2],[71,1],[71,1],[76,2],[78,2],[80,2],[71,1],[71,1],[71,2],[71,1],[71,1],[71,2],[76,2],[80,2],[78,2],[75,2],
-   [71,1],[71,1],[71,2],[71,1],[71,1],[71,2],[71,1],[71,1],[76,2],[78,2],[80,2],[71,1],[71,1],[71,2],[76,2],[80,2],[78,2],[75,2],[76,4]]},
  {n:'TOREADOR',by:'G. BIZET 1875',sty:'march',bpm:116,per:16,ld:'brass',ld2:'trp',race:1,
   ch:['F','F','C7','C'],
   mel:[[72,6],[74,2],[72,4],[69,4],[69,4],[69,2],[67,2],[69,2],[70,2],[69,4],[70,6],[67,2],[72,4],[69,4],[65,6],[62,2],[67,4],[60,4]]},
@@ -303,8 +299,6 @@ const STY={
  /* in 3/8 (per 12, two bars of six sixteenths) the left hand breaks the chord in the first three sixteenths, as in Fur Elise;
     S.lh can leave a bar out (0) where the right hand plays alone */
  piano(c,t){const{e,ch,r,sd,per}=c,L=[r,...ch.map(m=>m-12)];if(per==12){const q=e%6;if(q<3&&!(c.part=='p'&&c.S.lh&&!c.S.lh[c.ci%c.S.lh.length])){const mi=ch.some(m=>(m-r)%12==3);I('pno',(mi?[r,r+7,r+12]:[r,r+12,r+16])[q],t,sd*(q==2?4:3),.42)}}else if(e%2==0)I('pno',e==0?r:[L[1],L[3],L[2],L[3]][(e/2)%4],t,sd*(e==0?4:1.8),.38)},
- /* a galop: brisk two-beat, strings on the off-beats, snare and cymbals */
- galop(c,t){const{e,ch,r,sd}=c;if(e==0||e==8){Bs('up',r+(e?7:0),t,sd*2.5,.9);Dk(t,.35);if(e==0)Dhh(t,.45,1)}if(e==4||e==12){Stab('str',ch,t,sd*1.2,.9);Dsn(t,.5)}if(c.part=='p'&&e>=12&&c.n%4==3)Dsn(t,.22)},
  /* a brass band march: bass drum and cymbals together, snare, a tuba oom-pah */
  march(c,t){const{e,ch,r,sd}=c;if(e%4==0){Bs('tuba',r+(e==8?7:0),t,sd*2.5,.9);Stab('brass',ch,t,sd*1.6,.5)}if(e==0||e==8){Dk(t,.45);Dhh(t,.3,1)}if(e==4||e==12)Dsn(t,.5);if(c.n%2&&e>=14)Dsn(t,.2)},
  /* a pipe band: drones on the key note and its fifth under the pipes, a slow bass drum */
@@ -345,7 +339,7 @@ function pdStep(st,t0,sd){const S=PD[pdSong];if(S.own=='ave')return aveStep(st,t
   const L3=S.keep?null:S.ld3||LD3[S.sty];if(role=='ab'&&L3&&L3!=S.ld&&L3!=S.ld2)I(L3,m+12,t0,d,.3);pdTo=pdOut}
   /* strings hold the chord softly under the second instrument */if(role=='b'&&e==0&&!S.keep&&!NOPAD[S.sty])Pad('str',C.t,t0,sd*per*.98,.35)}}
 /* the third voice each style adds on top of the tune */
-const LD3={waltz:'glock',polka:'whist',orch:'flute',baroque:'flute',galop:'flute',march:'glock',shanty:'whist',reel:'flute',classic:'glock',dixie:'trp',humppa:'clar'},NOPAD={hymn:1,pipes:1,techno:1,piano:1,rag:1,ballad:1}
+const LD3={waltz:'glock',polka:'whist',orch:'flute',baroque:'flute',march:'glock',shanty:'whist',reel:'flute',classic:'glock',dixie:'trp',humppa:'clar'},NOPAD={hymn:1,pipes:1,techno:1,piano:1,rag:1,ballad:1}
 /* the radio plays every song in random order, never the same twice in a row */
 function pdNext(){let j=shufNext(pdQ.i,PD.length);if(j==pdSong)j=shufNext(j,PD.length);pdQ.i=j;pdStart(j)}
 function thLead(m,t0,dur,v){const f=AC.createBiquadFilter(),gg=AC.createGain();f.type='lowpass';f.Q.value=4;f.frequency.setValueAtTime(4200,t0);f.frequency.exponentialRampToValueAtTime(1600,t0+dur+.05);
@@ -481,9 +475,11 @@ function ring(){const C=save&&save.callQ&&save.callQ[0];if(C!==ringFor){ringFor=
 function thunderSfx(delay,v){if(!AC||!noiseBuf)return;const t=AC.currentTime+delay,s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(200+700*v,t);f.frequency.exponentialRampToValueAtTime(70,t+3);
  const gg=AC.createGain();gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.5*v,t+.08);gg.gain.setTargetAtTime(.25*v,t+.3,.5);gg.gain.setTargetAtTime(0,t+1.4,.9);s.connect(f);f.connect(gg);gg.connect(master);s.start(t);s.stop(t+6);
  if(v>.75)nzb(t,.3,.3*v,'highpass',1400,master)}
+/* the player's bumps and crashes in a race are written down with the frame they happen on, so the replay can play them again */
+function recSnd(k,a,b){if(scr=='race'&&RS&&RS.rec&&RS.phase!='pause')(RS.rec.ev||(RS.rec.ev=[])).push([RS.rec.frames.length,k,a,b])}
 /* crash sounds: a low thump for every hit, then the material - wood knocks and twigs crack, a bush rustles,
    a rock thuds, metal crunches and rings, car on car scrapes; a hard hit adds a tinkle of glass */
-function sfxCrash(f,mat){if(!AC)return;const t=AC.currentTime,v=clamp(f/14,.15,1);kick(t,.55*v,master);
+function sfxCrash(f,mat){recSnd(1,f,mat);if(!AC)return;const t=AC.currentTime,v=clamp(f/14,.15,1);kick(t,.55*v,master);
  if(mat=='wood'){nzb(t,.18,.28*v,'bandpass',420,master,1.2);nzb(t+.01,.05,.2*v,'highpass',2500,master);if(f>6)for(let i=0;i<3;i++)nzb(t+.08+i*.05+Math.random()*.04,.04,.13*v,'bandpass',1800+Math.random()*800,master,3)}
  else if(mat=='bush')nzb(t,.32,.2*v,'bandpass',2600,master,.6);
  else if(mat=='rock'){nzb(t,.12,.34*v,'lowpass',700,master);nzb(t,.04,.2*v,'highpass',3000,master)}
@@ -501,7 +497,7 @@ function sfxRev(){if(!AC)return;const t=AC.currentTime,f=AC.createBiquadFilter()
  for(const [d,ty,v] of [[-9,'sawtooth',.5],[9,'sawtooth',.5],[0,'square',.3]]){const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.detune.value=d;const q=o.frequency;q.setValueAtTime(30,t);q.exponentialRampToValueAtTime(44,t+.1);q.exponentialRampToValueAtTime(132,t+.42);q.exponentialRampToValueAtTime(58,t+.9);q.exponentialRampToValueAtTime(44,t+1.4);og.gain.value=v;o.connect(og);og.connect(f);o.start(t);o.stop(t+1.45)}
  nzb(t,.12,.08,'bandpass',900,master,1)}
 const sfxSel=()=>blip(560,.05,.035),sfxOk=()=>{blip(440,.08,.05);setTimeout(()=>blip(660,.1,.05),60)},sfxNo=()=>blip(140,.18,.06,'square'),sfxPage=()=>blip(900,.04,.02,'sine'),
- sfxCash=()=>{blip(880,.08,.05);setTimeout(()=>blip(1175,.08,.05),70);setTimeout(()=>blip(1568,.15,.05),140)},sfxThump=v=>blip(70+Math.random()*20,.25,v||.08,'sine'),
+ sfxCash=()=>{blip(880,.08,.05);setTimeout(()=>blip(1175,.08,.05),70);setTimeout(()=>blip(1568,.15,.05),140)},sfxThump=v=>{recSnd(0,v);blip(70+Math.random()*20,.25,v||.08,'sine')},
  sfxCrack=v=>{if(!AC||muted)return;const t=AC.currentTime;nzb(t,.06,.35*v,'highpass',4200,master,.7);nzb(t+.015,.12,.18*v,'bandpass',6500,master,3);for(let i=0;i<5;i++)blip(2600+Math.random()*2600,.04,.012*v,'triangle')};
 
 const KEYMAP={KeyP:'p',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Enter:'enter',Space:'enter',Escape:'esc',Backspace:'esc',KeyC:'c',KeyR:'r',KeyM:'m',KeyT:'t',KeyB:'b',KeyE:'e'};
@@ -617,10 +613,10 @@ function pollPad(){const gs=navigator.getGamepads?navigator.getGamepads():[];let
   for(const[k,on]of dirs){if(on){padRep[k]=(padRep[k]||0)+1;if(padRep[k]==1||(padRep[k]>20&&padRep[k]%7==0))padKey(k)}else padRep[k]=0}}}
 /* brake squeal: now and then a press of the brake pedal makes the pads sing, loudest as the car slows down */
 let sqO=null,sqG=null,sqWas=false,sqOn=false;
-function brakeSqueal(t,p){if(!sqO){sqO=AC.createOscillator();sqO.type='triangle';const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=7.5;lg.gain.value=28;l.connect(lg);lg.connect(sqO.detune);l.start();
+function brakeSqueal(t,p,ph,vol){if(!sqO){sqO=AC.createOscillator();sqO.type='triangle';const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=7.5;lg.gain.value=28;l.connect(lg);lg.connect(sqO.detune);l.start();
   const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=3200;bp.Q.value=2;sqG=AC.createGain();sqG.gain.value=0;sqO.connect(bp);bp.connect(sqG);sqG.connect(master);sqO.start()}
- const brk=!!(p&&p.brkOn&&!p.off&&RS.phase=='go');if(brk&&!sqWas){sqOn=Math.random()<.3;if(sqOn){const f=2500+Math.random()*1300;sqO.frequency.setValueAtTime(f,t)}}sqWas=brk;
- const v=brk&&sqOn&&p.spd>1.2?.004+.014*clamp((18-p.spd)/14,0,1):0;sqG.gain.setTargetAtTime(v,t,v?.06:.03);if(v)sqO.frequency.setTargetAtTime(sqO.frequency.value*(1+(Math.random()-.5)*.004),t,.1)}
+ const brk=!!(p&&p.brkOn&&!p.off&&ph=='go');if(brk&&!sqWas){sqOn=Math.random()<.3;if(sqOn){const f=2500+Math.random()*1300;sqO.frequency.setValueAtTime(f,t)}}sqWas=brk;
+ const v=brk&&sqOn&&p.spd>1.2?(.004+.014*clamp((18-p.spd)/14,0,1))*vol:0;sqG.gain.setTargetAtTime(v,t,v?.06:.03);if(v)sqO.frequency.setTargetAtTime(sqO.frequency.value*(1+(Math.random()-.5)*.004),t,.1)}
 /* the turbo letting go when you lift: a blow-off hiss and the turbine whistling down */
 function sfxTurbo(v,big){if(!AC||muted||v<.05)return;const t=AC.currentTime,dur=.4+.35*v+(big?.25:0);
  const sN=AC.createBufferSource();sN.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(big?3000:4200,t);f.frequency.exponentialRampToValueAtTime(800,t+dur);
@@ -642,12 +638,15 @@ function sfxSplash(){if(!AC||muted)return;const t=AC.currentTime;nzb(t,.4,.1,'lo
 let turbo0=false,turboB=0;
 let scrO=null,scrF=null,scrG=null;
 function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,hum=0,scrch=0;
- if(scr=='race'&&RS){const p=RS.player,ratio=RS.phase=='count'?(p.lrpm||0)*.85:clamp(Math.abs(p.u)/p.vmax,0,1),gear=Math.min(4,Math.floor(ratio*5)),w=ratio*5-gear;
-  ef=27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.lim?((fr>>1)&1)*9:0)+(p.thrOn&&p.spd>6?clamp(Math.atan2(Math.abs(p.vlat),Math.abs(p.u)+1)*55,0,24):0);/* sliding on the throttle: the wheels spin up and the engine screams */eg=RS.phase=='pause'?0:(p.thrOn?.11:.07);engF.frequency.setTargetAtTime(330+ratio*1100+(p.thrOn?380:0),t,.05);
-  if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}sk=RS.phase=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22);
+ /* the replay plays the same sounds from the recording, quieter when the TV camera stands far away */
+ const rpl=scr=='replay'&&REPLAY&&REPLAY.camP,RP=scr=='race'&&RS?RS.player:rpl?REPLAY.player:null,ph=scr=='race'&&RS?RS.phase:'go',vol=rpl?replayVol():1;
+ if(RP){const p=RP,ratio=ph=='count'?(p.lrpm||0)*.85:clamp(Math.abs(p.u)/p.vmax,0,1),gear=Math.min(4,Math.floor(ratio*5)),w=ratio*5-gear;
+  ef=27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.lim?((fr>>1)&1)*9:0)+(p.thrOn&&p.spd>6?clamp(Math.atan2(Math.abs(p.vlat),Math.abs(p.u)+1)*55,0,24):0);/* sliding on the throttle: the wheels spin up and the engine screams */eg=ph=='pause'?0:(p.thrOn?.11:.07);engF.frequency.setTargetAtTime(330+ratio*1100+(p.thrOn?380:0),t,.05);
+  if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}sk=ph=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22);
   /* a turbo car hisses when you lift off after building boost */
-  {const on=RS.phase=='count'?p.thrOn:(RS.phase=='go'&&p.thrOn&&!p.wreck),lv=RS.phase=='count'?(p.lrpm||0):ratio;if(on)turboB=Math.min(1,turboB+.025);else{if(turbo0&&turboB>.3&&lv>.3&&hasTurbo(p.def,p.pr))sfxTurbo(turboB*(.4+.6*lv),!!(p.pr&&p.pr.tb2));turboB=Math.max(0,turboB-.1)}turbo0=on}
-  /* on tarmac a slide is a tyre screech, not a gravel hiss */if(groundKind(p)=='tarmac'){scrch=RS.phase=='pause'?0:clamp((Math.abs(p.vlat)-1.2)*.012,0,.05)+(p.spin&&p.spd>2?.02:0);sk*=.2}}
+  {const on=ph=='count'?p.thrOn:(ph=='go'&&p.thrOn&&!p.wreck),lv=ph=='count'?(p.lrpm||0):ratio;if(on)turboB=Math.min(1,turboB+.025);else{if(turbo0&&turboB>.3&&lv>.3&&hasTurbo(p.def,p.pr))sfxTurbo(turboB*(.4+.6*lv)*vol,!!(p.pr&&p.pr.tb2));turboB=Math.max(0,turboB-.1)}turbo0=on}
+  /* on tarmac a slide is a tyre screech, not a gravel hiss */if(groundKind(p)=='tarmac'){scrch=ph=='pause'?0:clamp((Math.abs(p.vlat)-1.2)*.012,0,.05)+(p.spin&&p.spd>2?.02:0);sk*=.2}
+  eg*=vol;sk*=vol;scrch*=vol}
  const inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','results','shelf','stats','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','credits','loading'].includes(scr);if(inG)hum=.004;
  if(inG&&driveIn<1&&driveIn>.15&&driveIn<.85){const q=clamp((driveIn-.2)/.58,0,1);eg=.12*(1-q*.6);ef=52-q*26;engF.frequency.setTargetAtTime(760-q*400,t,.05)}
  if(garageRev(t)){const r=GREV.rpm;eg=.04+r*.08;ef=23+r*64+(Math.random()-.5)*1.2;engF.frequency.setTargetAtTime(300+r*1250,t,.04)}
@@ -659,10 +658,10 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
  if(t>nextCrow){if(nextCrow>0)crow(inG?.18:scr=='race'?.3:.45);nextCrow=t+6+Math.random()*14}
  if(scr=='garage'&&save&&save.callQ&&save.callQ.length&&!callOpen&&t>nextRing){nextRing=t+ring()+1.4}
  if(inG)garageAmb(t);if(ambGust>0)ambGust--;
- if(scr=='race'&&RS)brakeSqueal(t,RS.player);else if(sqG){sqG.gain.setTargetAtTime(0,t,.03);sqWas=false}
+ if(RP)brakeSqueal(t,RP,ph,vol);else if(sqG){sqG.gain.setTargetAtTime(0,t,.03);sqWas=false}
  {if(!scrO){scrO=AC.createOscillator();scrO.type='sawtooth';scrO.frequency.value=1000;scrF=AC.createBiquadFilter();scrF.type='bandpass';scrF.frequency.value=1150;scrF.Q.value=5;scrG=AC.createGain();scrG.gain.value=0;scrO.connect(scrF);scrF.connect(scrG);scrG.connect(master);scrO.start()}
   scrG.gain.setTargetAtTime(scrch,t,.05);if(scrch>0){scrO.frequency.setTargetAtTime(900+Math.random()*260,t,.02);scrF.frequency.setTargetAtTime(1050+Math.random()*250,t,.03)}}
- engG.gain.setTargetAtTime(eg,t,.08);eng.frequency.setTargetAtTime(ef,t,.05);eng2.frequency.setTargetAtTime(ef*.5,t,.05);eng3.frequency.setTargetAtTime(ef*1.5,t,.05);skG.gain.setTargetAtTime(sk,t,.05);if(echoIn)echoIn.gain.setTargetAtTime(scr=='race'&&RS&&RS.player&&TUN[RS.player.idx]?.8:0,t,.12);humG.gain.setTargetAtTime(hum,t,.2);
+ engG.gain.setTargetAtTime(eg,t,.08);eng.frequency.setTargetAtTime(ef,t,.05);eng2.frequency.setTargetAtTime(ef*.5,t,.05);eng3.frequency.setTargetAtTime(ef*1.5,t,.05);skG.gain.setTargetAtTime(sk,t,.05);if(echoIn)echoIn.gain.setTargetAtTime(RP&&TUN[RP.idx]?.8*vol:0,t,.12);humG.gain.setTargetAtTime(hum,t,.2);
  const gust=.045+.03*Math.sin(fr*.004)+.02*Math.sin(fr*.0173)+.012*Math.sin(fr*.041);windG.gain.setTargetAtTime(inG?.003+(ambGust>0?ambGustV*Math.sin(Math.PI*ambGust/ambGustL):0):Math.max(.01,gust)+(scr=='race'&&TI==1?.03:0),t,.3)}
 
 function step(){fr++;
