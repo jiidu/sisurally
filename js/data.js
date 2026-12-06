@@ -1,9 +1,13 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.16';
+const VERSION='0.4.18';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.16',date:'2026-12-06',d:['The recovery code screen says it more simply: the code brings your name and records back on any computer or profile.',
+ {v:'0.4.18',date:'2026-12-06',d:['The replay has sound: the engine, the gravel, the tires, the brakes and every bump and crash, quieter when a TV camera watches from down the road.',
+  'The WORLD TOP 10 has a DRIVE THIS STAGE button (or D): it takes you straight to the start of that stage, with START SOLO ready for a run at the record.',
+  'The William Tell Overture is no longer played on PASIRADIO.',
+  'Search engines and shared links now tell what Sisu Rally is: a free browser rally game.',
+  'The recovery code screen says it more simply: the code brings your name and records back on any computer or profile.',
   'SPRING on PASIRADIO keeps the right rhythm: both phrases are played twice, loud and then the echo, and the tune comes home to E.']},
  {v:'0.4.14',date:'2026-12-05',d:['A new career starts in a rusty old BAAS 96 V4, with the chase camera. New paint gets rid of the rust.',
   'A new career asks your name for the world leaderboard right after the story. Esc leaves it for later. The radio keeps quiet while you think of a name, and the recovery code can wait: LATER.',

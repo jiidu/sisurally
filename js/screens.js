@@ -1294,11 +1294,12 @@ function resOpts(){const o=[];if(RES&&RES.mode=='attack'&&pending&&pending.mode=
 function pauseOpts(){const snd='SOUND: '+(muted?'OFF':'ON');return RS.test?['RESUME','BACK TO GARAGE','RESTART',snd]:RS.mode=='practice'?['RESUME','END SESSION','RESTART',snd]:['RESUME','RESTART','RETIRE TO GARAGE',snd]}
 /* ---------- replay: the whole stage again, from TV cameras by the road ---------- */
 let REPLAY=null;
-function startReplay(ret){const Rp=REPLAY;Rp.ret=ret;Rp.f=0;Rp.spd=1;Rp.cam=0;Rp.camP=null;Rp.tv=null;fx.length=0;fadeTo(()=>{scr='replay';sel=0})}
-function replayApply(Rp,fi){const F=Rp.rec.frames[fi];Rp.cars.forEach((c,i)=>{const a=F.c[i];c.x=a[0];c.z=a[1];c.h=a[2];c.air=a[3]>-998;c.yc=c.air?a[3]:null;c.bounce=a[4];c.vlat=a[5];c.r=a[6];c.u=a[7];c.delta=a[8];c.ax=a[9];c.spd=a[10];c.slipAmt=a[11];c.off=!!a[12];c.spin=!!a[13];c.brkOn=!!a[14];c.revOn=!!a[15];c.idx=a[17]|0;c.cel=false;
+function startReplay(ret){const Rp=REPLAY;Rp.ret=ret;Rp.f=0;Rp.lf=null;Rp.spd=1;Rp.cam=0;Rp.camP=null;Rp.tv=null;fx.length=0;fadeTo(()=>{scr='replay';sel=0})}
+function replayApply(Rp,fi){const F=Rp.rec.frames[fi];Rp.cars.forEach((c,i)=>{const a=F.c[i];c.x=a[0];c.z=a[1];c.h=a[2];c.air=a[3]>-998;c.yc=c.air?a[3]:null;c.bounce=a[4];c.vlat=a[5];c.r=a[6];c.u=a[7];c.delta=a[8];c.ax=a[9];c.spd=a[10];c.slipAmt=a[11];c.off=!!a[12];c.spin=!!a[13];c.brkOn=!!a[14];c.revOn=!!a[15];c.idx=a[17]|0;c.thrOn=!!a[18];c.lim=!!a[19];c.cel=false;
   const pl=Rp.rec.parts[i];let pp=pl[0][1];for(const q of pl)if(q[0]<=fi)pp=q[1];c.parts=pp})}
 function stepReplay(){const Rp=REPLAY;if(!Rp)return;const n=Rp.rec.frames.length;Rp.f+=Rp.spd;if(Rp.f>=n-1){Rp.f=0;Rp.camP=null;Rp.tv=null;fx.length=0}
- const fi=Math.floor(Rp.f);replayApply(Rp,fi);if(Rp.spd<=1||(fr&1))for(const c of Rp.cars)spawnSnow(c);
+ const fi=Math.floor(Rp.f);replayApply(Rp,fi);
+ /* the bumps and crashes heard in the race, at the frames they happened on */if(Rp.lf==null||fi<Rp.lf)Rp.lf=-1;if(Rp.rec.ev&&Rp.camP){const v=replayVol();for(const e of Rp.rec.ev)if(e[0]>Rp.lf&&e[0]<=fi){if(e[1])sfxCrash(e[2]*v,e[3]);else sfxThump((e[2]||.08)*v)}}Rp.lf=fi;if(Rp.spd<=1||(fr&1))for(const c of Rp.cars)spawnSnow(c);
  for(let k=fx.length-1;k>=0;k--){const q=fx[k];q.x+=q.vx;q.y+=q.vy;q.z+=q.vz;q.vy-=q.smoke==2?-.00008:q.smoke?-.0004:.005;if(q.grow)q.s+=q.grow;q.vx*=.97;q.vz*=.97;const gh=hAt(q.x,q.z);if(q.y<gh){q.y=gh+.01;q.vx=q.vy=q.vz=0;q.l-=2}if(--q.l<=0)killFx(k)}
  const p=Rp.player,py=carY(p);let want,wantT=[p.x,py+.5,p.z],lp=.12;
  if(Rp.cam==0){let tv=Rp.tv;const ahead=k=>{const a=pi(k);return(p.x-PX[a])*TX[a]+(p.z-PZ[a])*TZ[a]};
@@ -1307,6 +1308,8 @@ function stepReplay(){const Rp=REPLAY;if(!Rp)return;const n=Rp.rec.frames.length
  else if(Rp.cam==1){const a=p.h+Math.PI;want=[p.x+Math.cos(a)*5.5,py+2.6,p.z+Math.sin(a)*5.5];lp=.15}
  else{const a=p.h+Math.PI+.6+Math.sin(fr*.004)*.5;want=[p.x+Math.cos(a)*10,py+8.5,p.z+Math.sin(a)*10];lp=.06}
  if(!Rp.camP){Rp.camP=want.slice();Rp.camT=wantT.slice()}for(let k=0;k<3;k++){Rp.camP[k]+=(want[k]-Rp.camP[k])*lp;Rp.camT[k]+=(wantT[k]-Rp.camT[k])*.3}Rp.camP[1]=Math.max(Rp.camP[1],hAt(Rp.camP[0],Rp.camP[2])+.8)}
+/* how loud the car sounds in the replay: full from the chase camera, quieter from a TV camera far down the road */
+function replayVol(){const Rp=REPLAY,p=Rp.player,c=Rp.camP;return clamp(1.25-Math.hypot(c[0]-p.x,c[1]-carY(p),c[2]-p.z)/45,.3,1)}
 function drawReplay(){const Rp=REPLAY;if(!Rp||!Rp.camP){g.fillStyle='#000';g.fillRect(0,0,LW,LH);return}HIDECAR=null;FOGOV=null;renderWorld(Rp.camP,Rp.camT,Rp.cars,Rp.player,0,FLAKES);if(WX.th)wxFlash(true);uiT();
  g.fillStyle='rgba(4,7,14,.6)';g.fillRect(0,0,LW,11);g.fillRect(0,LH-11,LW,11);if((fr>>5)&1){g.fillStyle='#ff3020';g.beginPath();g.arc(7,5.5,2.6,0,TAU);g.fill()}txt('REPLAY',13,8,PAL.txt,7);
  const F=Rp.rec.frames[Math.floor(Rp.f)];if(F)txt(fmt(F.t),LW/2,8,'#eef2f8',8,'center');txt(['TV CAMERAS','CHASE','HELICOPTER'][Rp.cam]+(Rp.spd!=1?'  x'+Rp.spd:''),LW-4,8,PAL.warm,6.5,'right');
