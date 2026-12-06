@@ -7,7 +7,21 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#04060c">
-<title>Sisu Rally</title>
+<title>Sisu Rally – Free Browser Rally Game by JP Hakoluoto</title>
+<meta name="description" content="Sisu Rally is a free browser rally game by JP Hakoluoto. Drift through gravel, tarmac and snow stages, build up your car in the garage and race for the world leaderboard. No download, plays on desktop and mobile.">
+<meta name="author" content="JP Hakoluoto">
+<link rel="canonical" href="https://sisurally.net/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sisu Rally">
+<meta property="og:title" content="Sisu Rally – Free Browser Rally Game">
+<meta property="og:description" content="A free browser rally game by JP Hakoluoto. Drift, tune your car in the garage and race for the world leaderboard. No download needed.">
+<meta property="og:url" content="https://sisurally.net/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Sisu Rally – Free Browser Rally Game">
+<meta name="twitter:description" content="A free browser rally game by JP Hakoluoto. No download needed.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"Sisu Rally","url":"https://sisurally.net/","description":"A free browser rally game by JP Hakoluoto. Drift through the stages, build up your car in the garage and race for the world leaderboard.","genre":["Racing","Rally"],"gamePlatform":["Web browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","inLanguage":"en","isAccessibleForFree":true,"author":{"@type":"Person","name":"JP Hakoluoto"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
 :root{color-scheme:dark}
@@ -16,12 +30,18 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 canvas{display:block;touch-action:none;width:min(100vw,calc(100vh*1.6));width:min(100vw,calc(100dvh*1.6));aspect-ratio:8/5;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;outline:none;background:#000}
 #rot{display:none;position:fixed;inset:0;background:#04060c;color:#e8ecf4;font:bold 16px/1.5 monospace;text-align:center;align-items:center;justify-content:center;flex-direction:column;z-index:9}
 #rot b{font-size:44px;display:block;margin-bottom:10px;color:#f0c840}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
 </style>
 </head>
 <body>
 <div id="rot"><b>⟳</b>TURN YOUR PHONE SIDEWAYS<br><small style="color:#7d8aa3">Sisu Rally is played in landscape</small></div>
-<canvas id="c" width="480" height="300" tabindex="0"></canvas>
+<header class="sr">
+<h1>Sisu Rally – Free Browser Rally Game by JP Hakoluoto</h1>
+<p>Sisu Rally is a free rally game that runs right in your web browser, with no download and no sign-up. Drift through the stages, earn prize money, fix and tune your car in the garage and race your best times onto the world leaderboard.</p>
+<p>Plays with a keyboard or a gamepad on a computer, and with touch controls on a phone or tablet held sideways.</p>
+</header>
+<canvas id="c" width="480" height="300" tabindex="0" aria-label="Sisu Rally game"></canvas>
 <script src="js/core.js"></script>
 <script src="js/data.js"></script>
 <script src="js/world.js"></script>
