@@ -21,10 +21,10 @@ function lbLoad(ti,force){const c=LB.cache[ti];if(c&&!force&&(c.busy||Date.now()
 /* a new personal best waits in the save until it has been sent under the player's name */
 function lbTop1(ti){const c=LB.cache[ti];return c&&c.d&&c.d.rows[0]||null}
 function lbMine(ti){const c=LB.cache[ti];return c&&c.d&&c.d.me||null}
-function lbQueue(ti,t,car){save.lbQ=save.lbQ||{};const q=save.lbQ[ti];if(!q||t<q.t)save.lbQ[ti]={t,car,v:VERSION};lbFlush()}
+function lbQueue(ti,t,car,s){save.lbQ=save.lbQ||{};const q=save.lbQ[ti];if(!q||t<q.t)save.lbQ[ti]={t,car,v:VERSION,s:s||null};lbFlush()}
 async function lbFlush(){if(!save||!save.lbName||!save.lbQ||LB.off||LB.flushing)return;LB.flushing=true;const sv=save;
  try{for(const k of Object.keys(sv.lbQ)){const q=sv.lbQ[k],ti=+k;
-   try{const j=await lbCall('/api/time',{pid:lbPid(),ti,t:q.t,car:q.car,v:q.v||VERSION});LB.cache[ti]={at:Date.now(),d:j};delete sv.lbQ[k];LB.sent=true}
+   try{const j=await lbCall('/api/time',{pid:lbPid(),ti,t:q.t,car:q.car,v:q.v||VERSION,s:q.s||null});LB.cache[ti]={at:Date.now(),d:j};delete sv.lbQ[k];LB.sent=true}
    catch(e){if(e.status>=400&&e.status<500&&e.status!=429&&e.status!=409)delete sv.lbQ[k];else break}}}
  finally{LB.flushing=false;if(save===sv)writeSave();if(LB.sent){LB.sent=false;lbRankLoad(true)}}}
 

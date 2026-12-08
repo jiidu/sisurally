@@ -1421,10 +1421,14 @@ function nowPlaying(x,y){if(!psNow||!musicOn||(mGenre!='ps1'&&mGenre!='theme'))r
 function hud(){const R=RS,p=R.player,cp=camMode==2&&R.phase!='done';if(cp)cockpit(p);g.fillStyle='rgba(4,7,14,.6)';g.fillRect(0,0,LW,11);if(!cp)g.fillRect(0,LH-16,LW,16);
  const lapN=Math.min(R.laps,Math.max(1,p.laps+1));if(OPEN){const pc=clamp(p.prog/R.finP,0,1);txt((R.mode=='practice'?'PRACTICE  ':'')+'STAGE '+Math.round(pc*100)+'%',4,8,PAL.txt,7);g.fillStyle='#1c2640';g.fillRect(4,12.5,84,2.5);g.fillStyle=PAL.warm;g.fillRect(4,12.5,84*pc,2.5)}else txt(R.test?'TEST AREA · LAP '+(p.laps+1):R.mode=='practice'?'PRACTICE · LAP '+lapN:'LAP '+lapN+'/'+R.laps,4,8,PAL.txt,7);
  nowPlaying(4,36);
- txt(fmt(p.fin!=null?p.fin:R.test?R.time-(p.lapStart||0):R.time),LW/2,8,p.fin!=null&&(fr>>4)&1?PAL.warm:'#eef2f8',8,'center');
- if(R.mode=='race'){const ord=raceOrd(R.cars);txt('POS '+(ord.indexOf(p)+1)+'/'+R.cars.length,LW-4,8,PAL.txt,7,'right')}
- else if(R.test){if(p.lapT.length)txt('LAST '+fmt(p.lapT[p.lapT.length-1]),LW-4,8,PAL.txt,7,'right')}else{const tp=lbTop1(R.ti);if(tp)txt('WORLD #1 '+fmt(tp.t),LW-4,8,PAL.warm,7,'right')}
- if(p.lapT.length){const b=Math.min(...p.lapT),tp=lbTop1(R.ti);txt('BEST '+fmt(b),LW-4,19,!R.test&&tp&&b<tp.t?PAL.grn:PAL.dim,6.5,'right')}
+ txt(fmt(p.fin!=null?p.fin:R.test?(R.runup?0:R.time-(p.lapStart||0)):R.time),LW/2,8,p.fin!=null&&(fr>>4)&1?PAL.warm:'#eef2f8',8,'center');
+ /* top right: the place in a race, the world record on every stage and the test area, then your laps */
+ {let ry=8;const tp=R.test||R.ti>=0?lbTop1(R.test?LB_TEST:R.ti):null;
+  if(R.mode=='race'){const ord=raceOrd(R.cars);txt('POS '+(ord.indexOf(p)+1)+'/'+R.cars.length,LW-4,ry,PAL.txt,7,'right');ry+=11}
+  if(tp){txt('WORLD #1 '+fmt(tp.t),LW-4,ry,PAL.warm,7,'right');ry+=11}
+  if(R.test&&p.lapT.length){txt('LAST '+fmt(p.lapT[p.lapT.length-1]),LW-4,ry,PAL.txt,6.5,'right');ry+=9}
+  if(p.lapT.length){const b=Math.min(...p.lapT);txt('BEST '+fmt(b),LW-4,ry,tp&&b<tp.t?PAL.grn:PAL.dim,6.5,'right');ry+=9}
+  R.hudY=ry}
  const kmh=Math.round(p.spd*3.6),ratio=clamp(p.u/p.vmax,0,1),gear=Math.min(5,1+Math.floor(ratio*5)),cnt=R.phase=='count',rev=cnt?.15+(p.lrpm||0)*.85:ratio>=.999?1:(ratio*5)%1*.85+.15;
  if(!cp){txt(String(kmh),36,LH-4,'#eef2f8',11,'right');txt('KM/H',39,LH-4,PAL.lab,6);txt(String(gear),72,LH-4,PAL.warm,10);
  for(let i=0;i<16;i++){const on=i/16<rev,f=i/16,band=cnt&&f>=.56&&f<.84,red=cnt?f>=.9:i>=13;g.fillStyle=on?(red?(p.lim&&(fr>>2)&1?'#ff6050':PAL.red):band?'#5ae06a':'#c8d2e4'):band?'#1d4a2a':'#1c2640';g.fillRect(84+i*5,LH-11,4,7)}
@@ -1441,10 +1445,10 @@ function hud(){const R=RS,p=R.player,cp=camMode==2&&R.phase!='done';if(cp)cockpi
   for(const c_ of R.cars){if(c_===p)continue;const v=P_(c_.x,c_.z),cc=PAINTS[c_.look.pi][1];g.fillStyle=c_.dnf?'#555':rgbs(cc[0],cc[1],cc[2]);g.fillRect(v[0]-1.4,v[1]-1.4,2.8,2.8);g.strokeStyle='#000';g.lineWidth=.4;g.strokeRect(v[0]-1.4,v[1]-1.4,2.8,2.8)}
   {const v=P_(p.x,p.z),ch=Math.cos(p.h),sh=Math.sin(p.h);g.fillStyle=(fr>>3)&1?'#ffe060':'#ffffff';g.beginPath();g.moveTo(v[0]+ch*3.6,v[1]+sh*3.6);g.lineTo(v[0]-ch*2.4-sh*2.2,v[1]-sh*2.4+ch*2.2);g.lineTo(v[0]-ch*2.4+sh*2.2,v[1]-sh*2.4-ch*2.2);g.closePath();g.fill();g.strokeStyle='#000';g.lineWidth=.5;g.stroke()}}
  noteSign(R,p);
- if(R.splitShow&&R.splitShow.T>0&&R.phase!='done'){const S_=R.splitShow;S_.T--;const x0=LW-96,y0=26;g.fillStyle='rgba(4,7,14,.72)';g.fillRect(x0,y0,92,S_.db!=null?30:21);g.fillStyle=PAL.warm;g.fillRect(x0,y0,92,1);
+ if(R.splitShow&&R.splitShow.T>0&&R.phase!='done'){const S_=R.splitShow;S_.T--;const x0=LW-96,y0=Math.max(26,(R.hudY||0)+2);g.fillStyle='rgba(4,7,14,.72)';g.fillRect(x0,y0,92,12+(S_.db!=null?9:0)+(S_.dm!=null?9:0));g.fillStyle=PAL.warm;g.fillRect(x0,y0,92,1);
   txt('SPLIT '+(S_.i+1)+'   '+fmt(S_.t),x0+4,y0+8,PAL.txt,6);const sg=d=>(d<0?'-':'+')+Math.abs(d).toFixed(2);let yy=y0+17;
   if(S_.db!=null){txt('YOUR BEST',x0+4,yy,PAL.lab,5.5);txt(sg(S_.db),x0+88,yy,S_.db<0?PAL.grn:PAL.red,6.5,'right');yy+=9}
-  if(S_.dm!=null){txt('REF',x0+4,yy,PAL.lab,5.5);txt(sg(S_.dm),x0+88,yy,S_.dm<0?PAL.grn:PAL.red,6.5,'right')}}
+  if(S_.dm!=null){txt('WORLD #1',x0+4,yy,PAL.lab,5.5);txt(sg(S_.dm),x0+88,yy,S_.dm<0?PAL.grn:PAL.red,6.5,'right')}}
  if(R.msgT>0&&R.phase!='done'){txt(R.msg,LW/2,36,'#eef2f8',9,'center');if(R.msg2)txt(R.msg2,LW/2,48,PAL.warm,8,'center')}
  /* a world record lap on the test area */if(R.wrT>0){R.wrT--;drawWRBanner(LW/2,64,300-R.wrT)}
  if(R.phase!='done'&&p.fin==null&&p.wrong>60&&(fr>>4)&1)txt('WRONG WAY',LW/2,70,PAL.red,10,'center');

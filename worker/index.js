@@ -66,9 +66,10 @@ async function limited(env, req) {
 
 async function top(env, ti, pid) {
   const rows = (await env.DB.prepare(
-    'SELECT t.pid, n.name, t.t, t.car FROM times t JOIN names n ON n.pid = t.pid WHERE t.ti = ?1 ORDER BY t.t ASC, t.ts ASC LIMIT ?2'
+    'SELECT t.pid, n.name, t.t, t.car, t.s FROM times t JOIN names n ON n.pid = t.pid WHERE t.ti = ?1 ORDER BY t.t ASC, t.ts ASC LIMIT ?2'
   ).bind(ti, TOP).all()).results || [];
-  const out = { ti, rows: rows.map(r => ({ name: r.name, t: r.t, car: r.car, me: !!pid && r.pid === pid })) };
+    /* the world record's split times, for the split comparison in the game */
+  const out = { ti, rows: rows.map((r, i) => ({ name: r.name, t: r.t, car: r.car, me: !!pid && r.pid === pid, s: i === 0 ? readSplits(r.s) : undefined })) };
   if (pid) {
     const mine = await env.DB.prepare('SELECT t FROM times WHERE ti = ?1 AND pid = ?2').bind(ti, pid).first();
     if (mine) {
@@ -81,10 +82,21 @@ async function top(env, ti, pid) {
   return out;
 }
 
+/* split times: three rising times inside the run, kept as JSON text */
+function cleanSplits(s, t) {
+  if (!Array.isArray(s) || s.length !== 3) return null;
+  let prev = 0;
+  for (const x of s) { if (typeof x !== 'number' || !isFinite(x) || x <= prev || x >= t) return null; prev = x; }
+  return JSON.stringify(s.map(x => Math.round(x * 1000) / 1000));
+}
+function readSplits(txt) { try { const s = JSON.parse(txt); return Array.isArray(s) ? s : null; } catch (e) { return null; } }
+
 /* who is playing: the tables are made on first use, so no manual migration is needed */
 let ready = false;
 async function ensure(env) {
   if (ready) return;
+  /* the split column came later: adding it fails once it is there */
+  try { await env.DB.prepare('ALTER TABLE times ADD COLUMN s TEXT').run(); } catch (e) {}
   await env.DB.batch([
     env.DB.prepare('CREATE TABLE IF NOT EXISTS seen (pid TEXT PRIMARY KEY, ts INTEGER NOT NULL, first INTEGER NOT NULL)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS seen_ts ON seen (ts)'),
@@ -147,6 +159,7 @@ async function api(req, env, url) {
   if (!env.DB) return bad('offline', 503);
   const path = url.pathname;
 
+  await ensure(env);
   if (req.method === 'GET' && path === '/api/stats') return json(await stats(env));
 
   if (req.method === 'GET' && path === '/api/rank') {
@@ -211,9 +224,9 @@ async function api(req, env, url) {
     if (!named) return bad('no name', 409);
     const tt = Math.round(t * 1000) / 1000;
     await env.DB.prepare(
-      'INSERT INTO times (pid, ti, t, car, v, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ' +
-      'ON CONFLICT(pid, ti) DO UPDATE SET t = excluded.t, car = excluded.car, v = excluded.v, ts = excluded.ts WHERE excluded.t < times.t'
-    ).bind(b.pid, ti, tt, b.car, b.v, Date.now()).run();
+      'INSERT INTO times (pid, ti, t, car, v, ts, s) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ' +
+      'ON CONFLICT(pid, ti) DO UPDATE SET t = excluded.t, car = excluded.car, v = excluded.v, ts = excluded.ts, s = excluded.s WHERE excluded.t < times.t'
+    ).bind(b.pid, ti, tt, b.car, b.v, Date.now(), cleanSplits(b.s, tt)).run();
     return json(await top(env, ti, b.pid));
   }
 
