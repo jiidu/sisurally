@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS times (
   car  TEXT NOT NULL,
   v    TEXT NOT NULL,
   ts   INTEGER NOT NULL,
+  s    TEXT,              -- split times of the run as JSON, e.g. [8.1,16.4,24.9] (the worker adds this column itself)
   PRIMARY KEY (pid, ti)
 );
 CREATE INDEX IF NOT EXISTS times_stage ON times (ti, t);
