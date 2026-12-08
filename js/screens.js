@@ -857,16 +857,20 @@ const SCREENS={
    /* what is being worked on for the next version: its own page, in a new tab */
    btn('COMING IN THE NEXT PATCH >',LW/2-62,175,124,openNextPatch);backBtn()},
   key(k){if(k=='up'){patchY=Math.max(0,patchY-24);sfxSel()}else if(k=='down'){patchY+=24;sfxSel()}else if(k=='esc'||k=='enter')back(shelfIx('patch'),2)}},
- credits:{draw(){drawGarage();dim();panel(40,18,240,164,'CREDITS & FEEDBACK');let y=44;
-   txt('SISU RALLY',LW/2,y,PAL.warm,11,'center');y+=9;txt('VERSION '+VERSION,LW/2,y,PAL.lab,5.5,'center');y+=15;
-   txt('A GAME BY',LW/2,y,PAL.lab,5.5,'center');y+=14;
+ credits:{draw(){drawGarage();dim();panel(40,18,240,164,'CREDITS & FEEDBACK');let y=42;
+   txt('SISU RALLY',LW/2,y,PAL.warm,11,'center');y+=8;txt('VERSION '+VERSION+'  -  BUILT ON SISUENGINE',LW/2,y,PAL.lab,5.5,'center');y+=11;
+   txt('A GAME BY',LW/2,y,PAL.lab,5.5,'center');y+=12;
    /* the maker's name rides a wave: each letter rises and falls in turn, and the colour runs from gold to pale with it */
    {const s='JP HAKOLUOTO',sz=11;g.font='bold '+sz+'px monospace';const cw=g.measureText('M').width,x0=LW/2-cw*s.length/2;
     for(let i=0;i<s.length;i++){if(s[i]==' ')continue;const ph=fr*.07-i*.55,k=.5+.5*Math.sin(ph+1.2);txt(s[i],x0+cw*(i+.5),y+Math.sin(ph)*2.4,rgbs(240+15*k,190+60*k,70+130*k),sz,'center')}}
-   y+=24;
-   txt('FEEDBACK',LW/2,y,PAL.warm,7,'center');y+=9;y+=para('Found a bug, have an idea, or just want to say hello? Every message is read.',52,y,216,PAL.dim,7,5.4)+9;
+   y+=15;
+   /* the games and films that made this one */
+   txt('INSPIRED BY',LW/2,y,PAL.lab,5.5,'center');y+=8;
+   for(const n of['RALLYSPORT (DOS, 1996)','DEATH RALLY (DOS, 1996)','GENERALLY (WINDOWS, 2002)']){txt(n,LW/2,y,PAL.warm,6.2,'center');y+=7}
+   txt('AND OLD FILMS OF TIMO MÄKINEN',LW/2,y,PAL.dim,5.2,'center');y+=6;txt('FLYING THROUGH THE FINNISH FORESTS',LW/2,y,PAL.dim,5.2,'center');y+=13;
+   txt('FOUND A BUG OR HAVE AN IDEA? EVERY MESSAGE IS READ.',LW/2,y,PAL.txt,5.4,'center');y+=14;
    {const w=120,x=LW/2-w/2,on=hot(x,y-8,w,12,{act:1,i:0,click:()=>SCREENS.credits.key('enter')})||lastInput=='key';g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y-8,w,12);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.6;g.strokeRect(x+.3,y-7.7,w-.6,11.4);txt(FEEDBACK_MAIL.toUpperCase(),LW/2,y,on?PAL.txt:PAL.warm,7,'center',0)}
-   y+=14;txt('CLICK THE ADDRESS TO WRITE AN EMAIL',LW/2,y,PAL.lab,4.8,'center');
+   y+=11;txt('CLICK THE ADDRESS TO WRITE AN EMAIL',LW/2,y,PAL.lab,4.8,'center');
    txt('(C) 2026 JP HAKOLUOTO. ALL RIGHTS RESERVED.',LW/2,174,PAL.lab,4.8,'center');backBtn()},
   key(k){if(k=='enter'){sfxOk();try{location.href='mailto:'+FEEDBACK_MAIL+'?subject='+encodeURIComponent('Sisu Rally '+VERSION+' feedback')}catch(e){}}else if(k=='esc')back(shelfIx('credits'),2)}},
  records:{draw(){drawGarage();dim();panel(8,14,304,172,null);goldBar(11,17,298,'WORLD LEADERBOARD');
