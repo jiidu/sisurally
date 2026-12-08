@@ -1,11 +1,8 @@
 /* Sisu Rally: world leaderboard API on Cloudflare Workers + D1.
    Everything except /api/* is served from the static assets. */
 
-/* reference times from a bot in the fastest cars, same order as TRACKS in js/data.js, then the test area lap.
-   A time far below these is not believed. */
-const REC = [36.0, 35.1, 49.0, 25.6, 62.2, 30.5, 38.2, 37.8, 38.6, 40.1];
-const MIN_FACTOR = 0.9;
-const MAX_TIME = 900;
+/* the boards: every stage in TRACKS (js/data.js), then the test area lap. Every finished time is accepted. */
+const BOARDS = 10;
 const TOP = 10;
 const HITS_PER_HOUR = 60;
 const ONLINE_MS = 150e3;   /* a player counts as online this long after the last ping */
@@ -159,7 +156,7 @@ async function api(req, env, url) {
 
   if (req.method === 'GET' && path === '/api/top') {
     const ti = +url.searchParams.get('ti'), pid = url.searchParams.get('pid');
-    if (!Number.isInteger(ti) || ti < 0 || ti >= REC.length) return bad('stage');
+    if (!Number.isInteger(ti) || ti < 0 || ti >= BOARDS) return bad('stage');
     return json(await top(env, ti, pid && PID_RE.test(pid) ? pid : null));
   }
 
@@ -207,8 +204,8 @@ async function api(req, env, url) {
 
   if (path === '/api/time') {
     const ti = b.ti, t = b.t;
-    if (!Number.isInteger(ti) || ti < 0 || ti >= REC.length) return bad('stage');
-    if (typeof t !== 'number' || !isFinite(t) || t < REC[ti] * MIN_FACTOR || t > MAX_TIME) return bad('time');
+    if (!Number.isInteger(ti) || ti < 0 || ti >= BOARDS) return bad('stage');
+    if (typeof t !== 'number' || !isFinite(t) || t <= 0) return bad('time');
     if (!CAR_RE.test(b.car || '') || !VER_RE.test(b.v || '')) return bad('car');
     const named = await env.DB.prepare('SELECT 1 FROM names WHERE pid = ?1').bind(b.pid).first();
     if (!named) return bad('no name', 409);
