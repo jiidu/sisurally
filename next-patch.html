@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sisu Rally - Coming in the Next Patch</title>
+<meta name="description" content="What is being worked on for the next version of Sisu Rally, the free browser rally game.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* the colours of the title screen: a winter twilight sky from blue through lilac to a peach horizon, lavender hills,
+   snow, dark navy pines and the gold START button. The panel keeps the game's bold monospace and frame */
+:root{--sky0:#4c639d;--sky1:#8e87b0;--sky2:#b998ad;--sky3:#eba88f;--hill:#8a80b0;--hill2:#6e6a9c;--snow:#dcd2e2;--pine:#22304a;
+ --panel:rgba(30,38,70,.86);--bar:rgba(20,26,52,.92);--bd:#8a80b0;--txt:#f2eef8;--dim:#c6bfdc;--lab:#a59fbb;--gold:#f0c840;--warm:#f3c98e;--cream:#f7edb8}
+*{box-sizing:border-box}
+html{background:var(--sky0)}
+body{margin:0;min-height:100vh;color:var(--txt);font:bold 15px/1.55 monospace;letter-spacing:.02em;
+ background:linear-gradient(180deg,var(--sky0) 0%,var(--sky1) 30%,var(--sky2) 48%,var(--sky3) 62%,var(--sky3) 66%,var(--hill) 66.2%,var(--hill) 80%,var(--snow) 80.2%) fixed}
+/* snowflakes */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.8;
+ background-image:radial-gradient(1.6px 1.6px at 20px 30px,#fff,transparent),radial-gradient(1.2px 1.2px at 90px 120px,#fff,transparent),radial-gradient(1.8px 1.8px at 160px 60px,#fff,transparent),radial-gradient(1.2px 1.2px at 230px 170px,#fff,transparent),radial-gradient(1.5px 1.5px at 60px 200px,#fff,transparent);
+ background-size:260px 230px;animation:snow 14s linear infinite}
+@keyframes snow{to{background-position:-60px 230px}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+/* the low sun on the horizon and a row of pines along the hills */
+.sun{position:fixed;left:50%;top:56%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle,rgba(255,214,170,.55) 0 22%,rgba(255,200,170,.18) 23% 45%,transparent 46%)}
+.pines{position:fixed;left:0;right:0;bottom:20%;height:46px;pointer-events:none;
+ background:linear-gradient(transparent,transparent),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='46'%3E%3Cpath fill='%236e6a9c' d='M6 46 L14 14 L22 46 Z M30 46 L36 24 L42 46 Z M52 46 L62 6 L72 46 Z M80 46 L86 26 L92 46 Z M98 46 L106 16 L114 46 Z'/%3E%3C/svg%3E") repeat-x bottom/120px 46px}
+.wrap{position:relative;max-width:760px;margin:0 auto;padding:36px 16px 48px}
+.panel{background:var(--panel);border:1px solid var(--bd);box-shadow:0 0 0 1px var(--pine),0 14px 40px rgba(20,24,52,.5);backdrop-filter:blur(3px)}
+.bar{background:var(--bar);border-bottom:1px solid var(--bd);padding:10px 14px;text-align:center;font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:var(--cream)}
+.intro{padding:22px 22px 6px;text-align:center}
+.intro h1{margin:0;color:#fff;font-size:30px;font-style:italic;letter-spacing:.06em;text-transform:uppercase;text-shadow:2px 2px 0 var(--pine),-1px -1px 0 var(--pine),1px -1px 0 var(--pine),-1px 1px 0 var(--pine)}
+.intro p{margin:10px 0 0;color:var(--dim)}
+.list{padding:12px 22px 8px}
+.item{padding:12px 0;border-top:1px dashed rgba(165,159,187,.35)}
+.item:first-child{border-top:0}
+.item h2{margin:0 0 4px;color:var(--gold);font-size:15px;text-transform:uppercase;letter-spacing:.05em}
+.item p{margin:0;color:var(--txt);font-weight:normal}
+.item p::before{content:"- ";color:var(--warm)}
+.foot{padding:14px 22px 22px;text-align:center}
+/* the START button: dark with a gold frame */
+.btn{display:inline-block;padding:7px 18px;border:2px solid #c9a640;background:#3c3428;color:var(--cream);text-decoration:none;text-transform:uppercase;letter-spacing:.06em}
+.btn:hover,.btn:focus-visible{background:#5a4a30;border-color:var(--gold);color:#fff;outline:none}
+.note{margin-top:18px;color:var(--pine);text-align:center;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+@media (max-width:560px){body{font-size:14px}.intro h1{font-size:22px}.bar{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="sun"></div><div class="pines"></div>
+<div class="wrap">
+ <div class="panel">
+  <div class="bar">Sisu Rally &middot; Workshop</div>
+  <div class="intro">
+   <h1>Coming in the next patch</h1>
+   <p>What is being worked on in the garage right now.</p>
+  </div>
+  <div class="list">
+   <div class="item"><h2>AI improvements</h2><p>Rivals take the jumps at a speed they can land from, so fewer of them end up in the trees.</p></div>
+   <div class="item"><h2>Voiced garage calls</h2><p>The people calling the garage phone speak, each caller with a voice of their own.</p></div>
+   <div class="item"><h2>Audio &amp; music update</h2><p>Music, fanfares and voices no longer play on top of each other, and the steady hiss is gone from the garage.</p></div>
+   <div class="item"><h2>Sponsor improvements</h2><p>Up to ten sponsors, and the whole list fits on the sponsors screen.</p></div>
+   <div class="item"><h2>Rally calendar</h2><p>The calendar on the garage wall shows clearly that the racing starts there.</p></div>
+   <div class="item"><h2>Fixes &amp; polish</h2><p>Bug fixes, performance improvements and small touches all over.</p></div>
+  </div>
+  <div class="foot"><a href="/" class="btn" id="close">Close</a></div>
+ </div>
+ <div class="note">More updates coming soon</div>
+</div>
+<script>
+/* the game opens this page in a tab of its own: the button closes it and the game is right there in its tab.
+   A browser that will not let the page close itself (the page was opened straight from a link) goes to the game instead */
+document.getElementById('close').onclick=function(e){e.preventDefault();window.close();setTimeout(function(){location.href='/'},200)};
+</script>
+</body>
+</html>

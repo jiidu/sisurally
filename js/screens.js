@@ -20,8 +20,10 @@ const SAY={
  declined:[' - said no. Brave... or stupid.',' - turned them down. There will be other offers. Probably.',' - not this time. Hope I do not regret it in the spring.']};
 /* every career starts in a rusty old BAAS 96 that has seen better winters */
 function newSave(){const st=Object.assign(newOwn(),{look:Object.assign(defLook(carBy('sappo')),{rust:1,stripes:0,txt:'',number:0,lights:0,rim:0,wheels:0,flaps:1,flapsV:1,seed:1+((Math.random()*999)|0)})}),s={money:2000,cls:0,car:'sappo',owned:{sappo:st},results:{},best:[],beat:[],raceN:0,legend:false,ended:false,sponsors:[],callQ:[],called:[],numV:1};return s}
-function queueFirstOffers(){const early=SPONSORS.filter(q=>q.cls==0&&!save.sponsors.includes(q.id)&&!save.called.includes(q.id)&&!save.callQ.includes(q.id)).sort(()=>Math.random()-.5);if(early.length)save.callQ.push(early[0].id)}
-function queueCall(){save.callQ=save.callQ||[];save.called=save.called||[];save.sponsors=save.sponsors||[];const cc=save.cls,c=SPONSORS.filter(q=>q.cls<=cc&&q.cls>=cc-1&&!save.sponsors.includes(q.id)&&!save.called.includes(q.id)&&!save.callQ.includes(q.id));if(c.length)save.callQ.push(c[(Math.random()*c.length)|0].id)}
+/* the car has room for ten stickers and the list on the sponsors screen for ten rows: with ten deals nobody new calls */
+const SPON_MAX=10;const sponFull=()=>(save.sponsors||[]).length>=SPON_MAX;
+function queueFirstOffers(){if(sponFull())return;const early=SPONSORS.filter(q=>q.cls==0&&!save.sponsors.includes(q.id)&&!save.called.includes(q.id)&&!save.callQ.includes(q.id)).sort(()=>Math.random()-.5);if(early.length)save.callQ.push(early[0].id)}
+function queueCall(){save.callQ=save.callQ||[];save.called=save.called||[];save.sponsors=save.sponsors||[];if(sponFull())return;const cc=save.cls,c=SPONSORS.filter(q=>q.cls<=cc&&q.cls>=cc-1&&!save.sponsors.includes(q.id)&&!save.called.includes(q.id)&&!save.callQ.includes(q.id));if(c.length)save.callQ.push(c[(Math.random()*c.length)|0].id)}
 function callOf(e){return typeof e=='string'?{t:'offer',id:e}:e}
 function queueMisc(){save.callQ=save.callQ||[];let i;do{i=(Math.random()*MISC.length)|0}while(i==save.lastMisc&&MISC.length>1);save.lastMisc=i;save.callQ.push({t:'misc',i})}
 function sponsorMood(pos){const ch=pos>=4?.25:pos==3?.1:pos==2?.04:0;for(const id of (save.sponsors||[]).slice())if(Math.random()<ch){save.sponsors.splice(save.sponsors.indexOf(id),1);save.called.push(id);save.callQ.push({t:'quit',id,why:'lose'});return}}
@@ -29,6 +31,8 @@ function answerCall(yes){const e=callOf(save.callQ.shift());callOpen=null;
  /* the new version call: restart now, or it waits for the next start */
  if(e.t=='update'){if(yes){sfxOk();writeSave();setTimeout(()=>location.reload(),150)}else{sfxSel();msgBox='The new version is waiting. It comes in the next time the game starts.'}return}
  if(e.t=='offer'){const sp=SPONSORS.find(q=>q.id==e.id);save.called.push(e.id);
+  /* an offer that was already waiting when the tenth deal was signed: there is no room left on the car */
+  if(yes&&sponFull()){msgBox='No room left on the car: ten sponsors is the most it takes. End a deal on the sponsors screen first.';save.called.pop();sfxNo();autoSave();return}
   if(yes){const rv=save.sponsors.filter(id=>{const q=SPONSORS.find(z=>z.id==id);return q&&q.cat==sp.cat});save.sponsors.push(e.id);msgBox=sp.n+' is now on your car. They pay '+mk(sp.per)+' every race.';
    for(const r of rv)if(Math.random()<.6){save.sponsors.splice(save.sponsors.indexOf(r),1);save.callQ.push({t:'quit',id:r,why:'rival',rival:e.id})}
    sfxCash()}else{msgBox=sp.n+sayOne('declined',SAY.declined);sfxSel()}}
@@ -37,7 +41,7 @@ function answerCall(yes){const e=callOf(save.callQ.shift());callOpen=null;
  autoSave()}
 function newOwn(){return{parts:{},tyres:TYRES.map(t=>t.id),setups:{}}}
 function hasSave(n){try{return !!localStorage.getItem(slotKey(n==null?SLOT:n))}catch(e){return false}}
-function loadSave(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n==null?SLOT:n)));if(s&&s.owned){s.sponsors=s.sponsors||[];s.callQ=(s.callQ||[]).filter(c=>!(c&&c.t=='update'));s.called=s.called||[];s.visitQ=s.visitQ||[];if(!s.raceN)s.callQ=[];
+function loadSave(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n==null?SLOT:n)));if(s&&s.owned){s.sponsors=s.sponsors||[];if(s.sponsors.length>SPON_MAX){const per=id=>{const q=SPONSORS.find(z=>z.id==id);return q?q.per:0};const keep=s.sponsors.slice().sort((a,b)=>per(b)-per(a)).slice(0,SPON_MAX);s.called=(s.called||[]).concat(s.sponsors.filter(id=>!keep.includes(id)));s.sponsors=s.sponsors.filter(id=>keep.includes(id))}s.callQ=(s.callQ||[]).filter(c=>!(c&&c.t=='update'));s.called=s.called||[];s.visitQ=s.visitQ||[];if(!s.raceN)s.callQ=[];
   /* 0.3.4 added rally numbers: old saves stored the place in the shorter list */if(!s.numV){const OLD=['','1','7','11','23','37','55','69','99'];for(const k in s.owned){const L=s.owned[k]&&s.owned[k].look;if(L&&L.number)L.number=Math.max(0,KIT.number.o.indexOf(OLD[L.number]||''))}s.numV=1}return s}}catch(e){}return null}
 function writeSave(){SLOTC=null;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(save))}catch(e){}}
 /* autosave at sensible moments (after a race, a purchase, a deal, leaving the tuning bench) with a small note in the corner */
@@ -240,8 +244,9 @@ function drawGarage(lookOv){garLk=lookOv||null;const look=Object.assign({},lookO
  g.fillStyle='rgba(255,206,150,.13)';g.beginPath();g.moveTo(wx,wy+wh);g.lineTo(wx+ww,wy+wh);g.lineTo(wx-40,200);g.lineTo(wx-150,200);g.closePath();g.fill();
  g.fillStyle='rgba(255,230,190,.5)';for(let i=0;i<14;i++){const t=(fr*.002+i*.37)%1,mx=wx+20-t*130+Math.sin(fr*.01+i)*6,my=wy+wh+t*120;g.fillRect(mx,my,.8,.8)}
  drawTyreClock(88,28);
- /* calendar, scaled down */g.save();g.translate(166,48);g.rotate(.035);g.scale(.72,.72);g.translate(-190,-38);g.fillStyle='#8a8a86';g.fillRect(205,38,2,3);g.fillStyle='#ece8dc';g.fillRect(190,41,32,44);/* a chequered flag along the bottom: this is where the racing is */for(let i=0;i<8;i++)for(let r=0;r<2;r++){g.fillStyle=(i+r)%2?'#f4f2ec':'#1c1c20';g.fillRect(190+i*4,80+r*2.5,4,2.5)}g.fillStyle='#a03028';g.fillRect(190,41,32,11);txt('1996',206,48,'#f6eee6',7,'center',0);txt('JANUARY',206,58,'#3a3a3a',5,'center',0);
- g.fillStyle='#55555a';for(let r=0;r<4;r++)for(let cc=0;cc<7;cc++)g.fillRect(193+cc*3.8,62+r*4.6,2.2,2.2);g.strokeStyle='#c03028';g.lineWidth=.7;g.strokeRect(203.8,66,4.4,4.2);g.restore();
+ /* the racing calendar: the biggest thing on the wall after the tyre clock, as it is where the racing starts */g.save();g.translate(160,43);g.rotate(.035);g.scale(.84,.84);g.translate(-188,-38);g.fillStyle='#8a8a86';g.fillRect(205,38,2,3);g.fillStyle='#ece8dc';g.fillRect(188,41,36,46);/* a chequered flag along the bottom */for(let i=0;i<9;i++)for(let r=0;r<2;r++){g.fillStyle=(i+r)%2?'#f4f2ec':'#1c1c20';g.fillRect(188+i*4,82+r*2.5,4,2.5)}
+ /* rally green, the circled day still red */g.fillStyle='#2e6b3c';g.fillRect(188,41,36,15);txt('RACING',206,47,'#f6eee6',5.4,'center',0);txt('1996',206,54,'#f6eee6',7,'center',0);txt('JANUARY',206,61.5,'#3a3a3a',4.6,'center',0);
+ g.fillStyle='#55555a';for(let r=0;r<4;r++)for(let cc=0;cc<7;cc++)g.fillRect(191.5+cc*4.4,64.5+r*4.1,2.4,2.4);g.strokeStyle='#c03028';g.lineWidth=.7;g.strokeRect(203.9,67.6,4.4,4.4);g.restore();
  drawRecBoard();
  /* work table under the window: coffee maker, phone and radio */g.save();g.translate(118,0);g.fillStyle='#5a4630';g.fillRect(118,100,72,5);g.fillStyle='#3a2c1e';g.fillRect(120,105,3,18);g.fillRect(185,105,3,18);g.fillRect(118,114,72,2);
  
@@ -385,9 +390,9 @@ function drawLeftWall(){
  g.fillStyle='#202022';g.fillRect(60,126,4,3);g.fillRect(102,126,4,3);g.fillStyle='#b8b8c0';g.fillRect(55,90,2,14);
  g.fillStyle='#9aa0a8';g.fillRect(64,85.5,14,1.6);g.fillStyle='#d0a030';g.fillRect(84,84.5,4,2.2);g.fillStyle='#9aa0a8';g.fillRect(88,85.2,10,1)}
 const GSPOTS=[
- {id:'race',x:164,y:43,w:28,h:38,tip:'GO RACING',act:()=>go('events',evSel)},
+ {id:'race',x:158,y:42,w:34,h:44,tip:'GO RACING',act:()=>go('events',evSel)},
  {id:'tune',x:56,y:82,w:54,h:46,tip:'TUNE THE CAR',act:()=>{tuneTrack=0;go('tune')}},
- {id:'records',x:117,y:38,w:44,h:38,tip:'WORLD LEADERBOARD',act:()=>go('records',evSel||0)},
+ {id:'records',x:116,y:42,w:38,h:33,tip:'WORLD LEADERBOARD',act:()=>go('records',evSel||0)},
  /* a secret: a magazine lying on top of the trophy cabinet. Not in the keyboard order, it has to be found */
  {id:'mag',x:200,y:36,w:24,h:9,tip:'SOMETHING ON TOP OF THE CABINET...',act:()=>{magPage=0;magLoad();sfxPage();go('mag')}},
  {id:'trophies',x:196,y:43,w:35,h:39,tip:'TROPHY CABINET',act:()=>go('trophies')},
@@ -434,7 +439,7 @@ let shelfRet=false,picked=false;const MC=document.createElement('canvas');MC.wid
 function back(si,gi){if(shelfRet)go('shelf',si);else go('garage',gi)}
 function cashTag(x,y){const s='CASH '+mk(save.money),w=s.length*3.95+9;g.fillStyle='rgba(6,10,20,.94)';g.fillRect(x-w,y,w,11);g.strokeStyle=PAL.warm;g.lineWidth=.6;g.strokeRect(x-w+.3,y+.3,w-.6,10.4);txt(s,x-4.5,y+7.8,PAL.warm,6.5,'right',0)}
 function phc(c,bw){if(!bw)return c;let r,gg,b,a=1;if(c[0]=='#'){if(c.length==4)c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];r=parseInt(c.slice(1,3),16);gg=parseInt(c.slice(3,5),16);b=parseInt(c.slice(5,7),16)}else{const v=c.match(/[\d.]+/g).map(Number);r=v[0];gg=v[1];b=v[2];a=v[3]!=null?v[3]:1}const l=Math.round(r*.3+gg*.59+b*.11);return 'rgba('+l+','+l+','+l+','+a+')'}
-function drawJumpPhoto(x,y,w,h,bw,car){g.save();g.translate(x,y);g.scale(w/40,h/32);g.beginPath();g.rect(0,0,40,32);g.clip();
+function drawJumpPhoto(x,y,w,h,bw,car){car=car||makinenParts();g.save();g.translate(x,y);g.scale(w/40,h/32);g.beginPath();g.rect(0,0,40,32);g.clip();
  const sk=g.createLinearGradient(0,0,0,20);sk.addColorStop(0,phc('#aeb4ba',bw));sk.addColorStop(1,phc('#e2ded2',bw));g.fillStyle=sk;g.fillRect(0,0,40,32);
  g.fillStyle=phc('#4e544a',bw);for(let i=0;i<15;i++){const tx=i*3-1,th=3.5+((i*37)%5);tri(tx,17.5-th,tx-1.9,18.5,tx+1.9,18.5)}g.fillRect(0,18,40,2);
  g.fillStyle=phc('#ecebe4',bw);g.beginPath();g.moveTo(0,32);g.lineTo(0,23.5);g.quadraticCurveTo(9,19.5,17,24.8);g.lineTo(40,26.5);g.lineTo(40,32);g.closePath();g.fill();
@@ -455,7 +460,7 @@ function drawJumpPhoto(x,y,w,h,bw,car){g.save();g.translate(x,y);g.scale(w/40,h/
  for(let i=0;i<70;i++){g.fillStyle=i%2?phc('rgba(0,0,0,.09)',bw):phc('rgba(255,255,255,.1)',bw);g.fillRect((i*53)%40,(i*29+i*.37)%32,.5,.5)}
  const vg=g.createRadialGradient(20,16,9,20,16,27);vg.addColorStop(0,phc('rgba(0,0,0,0)',bw));vg.addColorStop(1,phc('rgba(50,36,12,.38)',bw));g.fillStyle=vg;g.fillRect(0,0,40,32);
  g.fillStyle=phc('rgba(190,150,80,.13)',bw);g.fillRect(0,0,40,32);g.restore()}
-const REC_BOARD={x:120,y:44,w:38,h:30};
+const REC_BOARD={x:119,y:46,w:32,h:25};
 /* the framed black-and-white jump photo on the wall: Timo's MINI, or once you are the Flying Finn, your own car */
 function drawRecBoard(r,finn){r=r||REC_BOARD;if(finn==null)finn=!!(save&&save.flyin)&&scr!='crown';const X=r.x,Y=r.y,Wd=r.w,Hd=r.h,k=Wd/50;
  g.strokeStyle='#1a1612';g.lineWidth=.5*k;g.beginPath();g.moveTo(X+10*k,Y+1*k);g.lineTo(X+Wd/2,Y-4*k);g.lineTo(X+Wd-10*k,Y+1*k);g.stroke();g.fillStyle='#8a8a90';g.fillRect(X+Wd/2-.8*k,Y-5*k,1.6*k,1.6*k);
@@ -604,7 +609,7 @@ function drawVisit(){const cv=curVisit();if(!cv){visitOpen=false;return}const{e,
   if(e.again)btn('PAY UP',125,152,70,()=>answerVisit(true));else{btn('PAY',84,152,70,()=>answerVisit(true));btn('NOT TODAY',166,152,70,()=>answerVisit(false))}}}
 
 /* ---------- sponsor list: see who is on the car, end a deal ---------- */
-function drawSponsors(){drawGarage();dim();panel(8,14,304,172,'YOUR SPONSORS');cashTag(312,1);const L=(save.sponsors||[]).map(id=>SPONSORS.find(q=>q.id==id)).filter(Boolean);
+function drawSponsors(){drawGarage();dim();panel(8,14,304,172,'YOUR SPONSORS '+(save.sponsors||[]).length+'/'+SPON_MAX);cashTag(312,1);const L=(save.sponsors||[]).map(id=>SPONSORS.find(q=>q.id==id)).filter(Boolean);
  if(!L.length){para('Nobody is paying to be on your car yet. Win races and answer the phone in the garage - sponsors will call.',24,50,272,PAL.dim,9,7);backBtn();return}
  if(sel>=L.length)sel=L.length-1;const tot=L.reduce((a,q)=>a+q.per,0),totW=L.reduce((a,q)=>a+q.win,0);
  L.forEach((sp,i)=>{const y=38+i*13;selRow(12,y-8.6,150,12.4,sel==i);hot(12,y-8.6,150,12.4,{i,noEnter:1});g.fillStyle=rgbs(...sp.col);g.fillRect(16,y-6.6,8,8);g.strokeStyle='#000';g.lineWidth=.5;g.strokeRect(16,y-6.6,8,8);
@@ -615,6 +620,7 @@ function drawSponsors(){drawGarage();dim();panel(8,14,304,172,'YOUR SPONSORS');c
  y+=para('Ending a deal is for good: they will not call again. Rivals of theirs might.',176,y,124,PAL.dim,7.5,6)+4;
  btn(dropAsk==sel?'SURE? CLICK AGAIN':'END THIS DEAL',180,152,114,()=>SCREENS.sponsors.key('enter'),dropAsk==sel);
  txt('ALL SPONSORS: '+mk(tot)+' PER RACE, +'+mk(totW)+' PER WIN',LW/2-24,182,PAL.lab,5.6,'center');backBtn()}
+function openNextPatch(){sfxOk();try{window.open('next-patch.html','_blank','noopener')}catch(e){}}
 function dropSponsor(id){const sp=SPONSORS.find(q=>q.id==id);save.sponsors.splice(save.sponsors.indexOf(id),1);if(!save.called.includes(id))save.called.push(id);
  const rv=SPONSORS.filter(q=>q.cat==sp.cat&&q.id!=id&&Math.abs(q.cls-save.cls)<=1&&!save.sponsors.includes(q.id)&&!save.callQ.some(c=>callOf(c).id==q.id));save.called=save.called.filter(c=>!rv.some(q=>q.id==c));
  msgBox='You ended the deal with '+sp.n+'. The sticker comes off with a hair dryer.';autoSave();sfxNo()}
@@ -848,7 +854,8 @@ const SCREENS={
    g.restore();const max=Math.max(0,y+patchY-38-130);patchY=clamp(patchY,0,max);
    if(max>0){const up=hot(286,29,16,12,{click:()=>SCREENS.patch.key('up')}),dn=hot(286,158,16,12,{click:()=>SCREENS.patch.key('down')});
     g.fillStyle=patchY>0?(up?PAL.warm:PAL.txt):PAL.lab;tri(294,31,289,38,299,38);g.fillStyle=patchY<max?(dn?PAL.warm:PAL.txt):PAL.lab;tri(294,168,289,161,299,161)}
-   backBtn()},
+   /* what is being worked on for the next version: its own page, in a new tab */
+   btn('COMING IN THE NEXT PATCH >',LW/2-62,175,124,openNextPatch);backBtn()},
   key(k){if(k=='up'){patchY=Math.max(0,patchY-24);sfxSel()}else if(k=='down'){patchY+=24;sfxSel()}else if(k=='esc'||k=='enter')back(shelfIx('patch'),2)}},
  credits:{draw(){drawGarage();dim();panel(40,18,240,164,'CREDITS & FEEDBACK');let y=44;
    txt('SISU RALLY',LW/2,y,PAL.warm,11,'center');y+=9;txt('VERSION '+VERSION,LW/2,y,PAL.lab,5.5,'center');y+=15;
@@ -986,12 +993,17 @@ function paintBase(){return Object.assign({},curOwn().look,garSaved())}
 /* ---------- THE FLYING FINN: crowned when every gold trophy is in the cabinet ---------- */
 let crownT=0,crownPrev=false,crownRet='garage',CONF=[],finnKey='',finnP=null;
 /* the player's car in black and white for the photo on the wall */
-function finnParts(){if(!garageParts)return null;if(finnKey!==garageKey){finnKey=garageKey;const gy=c=>{if(!Array.isArray(c))return c;const l=c[0]*.3+c[1]*.59+c[2]*.11;return[l,l,l]},
+function greyParts(P){const gy=c=>{if(!Array.isArray(c))return c;const l=c[0]*.3+c[1]*.59+c[2]*.11;return[l,l,l]},
   fc=o=>{if(!o||typeof o!='object'||Array.isArray(o))return o;const r={};for(const k in o)r[k]=gy(o[k]);return r};
-  finnP=garageParts.map(p=>{if(Array.isArray(p)){const q=p.slice();q[6]=gy(q[6]);q[7]=fc(q[7]);return q}return Object.assign({},p,{c:gy(p.c)})})}return finnP}
+  return P.map(p=>{if(Array.isArray(p)){const q=p.slice();q[6]=gy(q[6]);q[7]=fc(q[7]);return q}return Object.assign({},p,{c:gy(p.c)})})}
+function finnParts(){if(!garageParts)return null;if(finnKey!==garageKey){finnKey=garageKey;finnP=greyParts(garageParts)}return finnP}
+/* Timo's car in the old photo: the game's own MINI, the JOHN KOOPA S, red with the white roof, built like any car in the game */
+let makP=null;function makinenParts(){if(!makP){try{const d=carBy('minni');makP=greyParts(carParts(d,defLook(d),{},0,null))}catch(e){makP=[]}}return makP.length?makP:null}
 let fanBus=null,fanUntil=0;/* the music pauses while a fanfare plays */
-function sfxFanfare(){if(!AC)return;if(!fanBus){fanBus=AC.createBiquadFilter();fanBus.type='lowpass';fanBus.frequency.value=2800;const o=AC.createGain();o.gain.value=.9;fanBus.connect(o);o.connect(master)}
- const t0=AC.currentTime+.05;fanUntil=t0+4.7;const br=(m,s,d,v)=>{for(const dt of[-8,8])nt(mF(m),t0+s,d,v||.034,'sawtooth',fanBus,.025,dt)},bs=(m,s,d)=>nt(mF(m),t0+s,d,.11,'triangle',master,.01),tim=(s,v)=>{kick(t0+s,v,master);nzb(t0+s,.18,v*.12,'lowpass',300,master)};
+/* one fanfare at a time: a second one asked for while the first is still playing (a world record on the results
+   screen, the crown going up) is left out, so two never play on top of each other */
+function sfxFanfare(){if(!AC||AC.currentTime<fanUntil)return;if(!fanBus){fanBus=AC.createBiquadFilter();fanBus.type='lowpass';fanBus.frequency.value=2800;const o=AC.createGain();o.gain.value=.9;fanBus.connect(o);o.connect(master)}
+ const t0=AC.currentTime+.05;fanUntil=t0+5.3;/* the music waits until the last crash has died away */const br=(m,s,d,v)=>{for(const dt of[-8,8])nt(mF(m),t0+s,d,v||.034,'sawtooth',fanBus,.025,dt)},bs=(m,s,d)=>nt(mF(m),t0+s,d,.11,'triangle',master,.01),tim=(s,v)=>{kick(t0+s,v,master);nzb(t0+s,.18,v*.12,'lowpass',300,master)};
  /* ta-ta-ta TAAA, a rising call, a held dominant, a timpani roll and the big C major landing with a crash */
  br(67,0,.11);br(67,.13,.11);br(67,.26,.11);br(72,.4,.5);bs(48,.4,.5);tim(.4,.6);
  br(76,.95,.21);bs(45,.95,.42);br(74,1.18,.21);br(72,1.41,.19);bs(41,1.41,.42);br(76,1.62,.2);

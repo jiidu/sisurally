@@ -1,8 +1,18 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.18';
+const VERSION='0.4.19';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.19',date:'2026-12-08',d:['Rivals take the jumps at a speed they can land from: on AITTAJÄRVI and KAAMOS the fast cars no longer fly off the road into the trees after the jump.',
+  'The people calling the garage phone speak, each caller with a voice of their own, and hanging up cuts them off.',
+  'Music, fanfares and voices no longer play on top of each other: one fanfare at a time, the music waits until it is over, and the phone does not ring through it.',
+  'The steady hiss is gone from the garage: the wind is heard only in the gusts, and the radio hisses only in the quiet between programmes.',
+  'The garage radio plays more quietly, in the background.',
+  'TOREADOR on PASIRADIO and as a ringtone follows the score: the right rhythm, the notes that were missing and the right chords.',
+  'A car takes ten sponsors at most, and all ten fit in the list on the sponsors screen. With ten, nobody new calls until a deal ends.',
+  'The calendar on the garage wall is bigger, rally green and says RACING 1996, the picture next to it a little smaller.',
+  'The old photo of Timo flying through the air shows the MINI of the game, the JOHN KOOPA S.',
+  'The patch notes have a COMING IN THE NEXT PATCH button: it opens a page about what is being worked on.']},
  {v:'0.4.18',date:'2026-12-06',d:['The replay has sound: the engine, the gravel, the tires, the brakes and every bump and crash, quieter when a TV camera watches from down the road.',
   'The WORLD TOP 10 has a DRIVE THIS STAGE button (or D): it takes you straight to the start of that stage, with START SOLO ready for a run at the record.',
   'The William Tell Overture is no longer played on PASIRADIO.',
