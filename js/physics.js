@@ -101,11 +101,26 @@ function paceNotes(p,R){if(!OPEN||!NOTES.length)return;R.noteT=(R.noteT||0)+1;
  n.called=true;R.note=n;R.noteT=0;const nx=NOTES[R.ni+1];R.noteInto=nx&&CUM[nx.s]-CUM[n.e]<35?nx:null;
  if(typeof voxCall=='function')voxCall(({EASY:3,MEDIUM:4,SHARP:4,HAIRPIN:5,JUMP:3})[n.sev]+(R.noteInto?3:0)+(Math.random()*2|0),n.sev=='HAIRPIN'||n.sev=='JUMP')}
 function hazWarn(p,R){for(const h of HAZ){if(h.warned)continue;let dm=CUM[h.k]-CUM[p.idx];if(!OPEN&&dm<0)dm+=CUM[PN-1];if(dm>0&&dm<190){h.warned=true;R.msg='CAUTION!';R.msg2=h.t=='rock'?'ROCK ON THE ROAD':'FALLEN TREE ON THE ROAD';R.msgT=110}}}
-function aiInput(cr){const ai=cr.ai,segM=pathLen/PN*S,u=cr.u,au=Math.abs(u);
+/* jumps: a rival takes each jump only as fast as lets it land on the road. Off the lip the car flies straight on, and where the
+   road bends after the jump a flat-out car came down off the road, sideways, into the trees. For every jump the flight is played out
+   as physStep does it (the ramp's kick and the floaty gravity) at falling speeds, and the fastest one that lands close to the line
+   and nearly straight becomes the speed limit at the lip. aiInput brakes for it like for a corner. */
+let JUMPV=null,JUMPT=null;
+function jumpSpeeds(){JUMPT=T;JUMPV=new Float32Array(PN).fill(99);const GU=GR/S;
+ for(const k0 of JUMPS){/* the car leaves where the ramp is steepest, a few points before the crest; the ramp is not even across
+   the road, so the steepest line anywhere on it counts */let ks=k0,slope=0;
+  for(let k=k0-8;k<=k0;k++)for(let lat=-1.5;lat<=1.5;lat+=.5){const q=pi(k),x=PX[q]-TZ[q]*lat,z=PZ[q]+TX[q]*lat,hS=d=>hAt(x+TX[q]*d,z+TZ[q]*d),sl=Math.max((hS(0)-hS(-1.2))/1.2,(hS(1.5)-hS(-1.5))/3);if(sl>slope){slope=sl;ks=q}}
+  const lx=PX[ks],lz=PZ[ks],dx=TX[ks],dz=TZ[ks],h0=hAt(lx,lz);let vOk=12;
+  for(let v=46;v>=12;v-=1){const sp=v/S;let x=lx,z=lz,y=h0,vy=slope*sp*1.3,t=0;
+   while(t<4){t+=DT;x+=dx*sp*DT;z+=dz*sp*DT;vy-=GU*.78*DT;y+=vy*DT;if(t>.05&&y<=hAt(x,z))break}
+   let bi=k0,bd=1e9;for(let j=0;j<220;j++){const q=pi(k0+j),d=Math.hypot(PX[q]-x,PZ[q]-z);if(d<bd){bd=d;bi=q}}
+   const across=Math.abs(dx*TZ[bi]-dz*TX[bi]);if(bd<.9&&v*across<4){vOk=v;break}}
+  for(let j=-14;j<=2;j++)JUMPV[pi(k0+j)]=Math.min(JUMPV[pi(k0+j)],vOk)}}
+function aiInput(cr){const ai=cr.ai,segM=pathLen/PN*S,u=cr.u,au=Math.abs(u);if(JUMPT!==T)jumpSpeeds();
  if(cr.dnf)return{thr:0,brk:au>1?.35:1,steer:0,hb:false,stop:true};const E=cr.err;
  const muE=Math.min(cr.muF,cr.muR)*(ai.mu||.78)*ai.skill;
  let tgt=99,dist=0;const need=u*u/(2*muE*GR*.5)+12;const late=E&&E.t=='late'?1.4:1;
- for(let j=0;j<200&&dist<need;j++){const k=pi(cr.idx+j),vl=Math.sqrt(muE*GR/(CURV[k]+1e-4)),allow=Math.sqrt(vl*vl+2*muE*GR*.5*Math.max(0,dist-3))*late;if(allow<tgt)tgt=allow;dist+=SEGL[k]}
+ for(let j=0;j<200&&dist<need;j++){const k=pi(cr.idx+j),vl=Math.min(Math.sqrt(muE*GR/(CURV[k]+1e-4)),JUMPV[k]),allow=Math.sqrt(vl*vl+2*muE*GR*.5*Math.max(0,dist-3))*late;if(allow<tgt)tgt=allow;dist+=SEGL[k]}
  const ahead=Math.max(3,Math.round((6+au*.5)/segM)),k=pi(cr.idx+ahead),lo=hazLo(cr.idx,ai.line*Math.sin(cr.idx*.02+ai.ph)*.5+(E&&E.t=='wide'?E.side*3.2:0));
  const tx=PX[k]-TZ[k]*lo,tz=PZ[k]+TX[k]*lo,Ld=Math.max(3,Math.hypot(tx-cr.x,tz-cr.z)*S),errH=wrapA(Math.atan2(tz-cr.z,tx-cr.x)-cr.h);
  const beta=au>3?Math.atan2(cr.vlat,au):0,maxD=.55/(1+u*u/600);

@@ -165,8 +165,9 @@ const PD=[
   ch:['Am','E','Am','C'],
   mel:[[69,2],[71,2],[72,2],[74,2],[76,2],[72,2],[76,4],[75,2],[71,2],[75,4],[74,2],[70,2],[74,4],[69,2],[71,2],[72,2],[74,2],[76,2],[72,2],[76,2],[81,2],[79,2],[76,2],[72,2],[76,2],[79,8]]},
  {n:'TOREADOR',by:'G. BIZET 1875',sty:'march',bpm:116,per:16,ld:'brass',ld2:'trp',race:1,
-  ch:['F','F','C7','C'],
-  mel:[[72,6],[74,2],[72,4],[69,4],[69,4],[69,2],[67,2],[69,2],[70,2],[69,4],[70,6],[67,2],[72,4],[69,4],[65,6],[62,2],[67,4],[60,4]]},
+  /* the refrain as it stands in the Prelude to Carmen (Schirmer score, Mutopia Project): two bars of 2/4 in each bar here */
+  cpb:2,ch:['F','F','F','F','Gm7','F','G7','C'],
+  mel:[[72,4],[74,3],[72,1],[69,4],[69,4],[69,3],[67,1],[69,3],[70,1],[69,4],[65,4],[70,4],[67,3],[72,1],[69,4],[65,4],[65,4],[62,3],[67,1],[60,8]]},
  {n:'AMAZING GRACE',by:'TRADITIONAL 1835',sty:'pipes',bpm:110,per:12,ld:'pipes',ld2:'pipes',
   ch:['G','G','G','C','G','G','D','D','G','G','C','G','G','G','D','G'],
   mel:[[0,8],[62,4],[67,8],[71,2],[67,2],[71,8],[69,4],[67,8],[64,4],[62,8],[62,4],[67,8],[71,2],[67,2],[71,8],[69,4],[74,12],
@@ -431,9 +432,9 @@ function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts
  /* a fanfare is playing: every music bus fades out and nothing new is scheduled until it is over */
  /* the same while the garage phone rings and while the call is on: the music waits where it was */const phone=scr=='garage'&&save&&(callOpen||save.callQ&&save.callQ.length),hush=typeof fanUntil!='undefined'&&t<fanUntil?fanUntil:phone?t+.1:0;
  if(hush){for(const b of[acG,rapG,talkBus,adBus,musG])if(b)b.gain.setTargetAtTime(0,t,.06);mNext=Math.max(mNext,hush);nextChord=Math.max(nextChord,hush);return}
- musG.gain.setTargetAtTime(genre=='calm'?.75:0,t,.5);const rk=genre=='radio'?RCH[rCh].k:'';radHiss.gain.setTargetAtTime(genre=='radio'?.0012:0,t,.4);
- /* the station's own rap track plays on its own bus */const own=rk&&rk!='talk'&&pdS().own=='rap';if(talkBus)talkBus.gain.setTargetAtTime(rk=='talk'?1:0,t,.2);if(adBus)adBus.gain.setTargetAtTime(rk?1:0,t,.2);if(rapG)rapG.gain.setTargetAtTime(own?.2:0,t,.3);if(genre=='ps1'&&!acG)raceNext();
- if(acG){const rad=!!rk&&rk!='talk'&&!own,on=genre=='ps1'||genre=='theme'||genre=='win'||rad;acG.gain.setTargetAtTime(genre=='ps1'||genre=='win'?.6:rad?.22:genre=='theme'?.85:on?.45:0,t,on?.3:.15);acMain.gain.setTargetAtTime(rad?0:1,t,.05);acRad.gain.setTargetAtTime(rad?1:0,t,.05)}
+ musG.gain.setTargetAtTime(genre=='calm'?.75:0,t,.5);const rk=genre=='radio'?RCH[rCh].k:'';/* the radio hisses only in the dead air, never under the songs: a steady hiss in the garage was tiring */const dead=genre=='radio'&&adNow&&adNow[0].A.n=='...'&&t<adEnd;radHiss.gain.setTargetAtTime(dead?.0012:0,t,.4);
+ /* the station's own rap track plays on its own bus */const own=rk&&rk!='talk'&&pdS().own=='rap';/* the garage radio plays in the background, about two thirds as loud as it used to */if(talkBus)talkBus.gain.setTargetAtTime(rk=='talk'?.65:0,t,.2);if(adBus)adBus.gain.setTargetAtTime(rk?.65:0,t,.2);if(rapG)rapG.gain.setTargetAtTime(own?.13:0,t,.3);if(genre=='ps1'&&!acG)raceNext();
+ if(acG){const rad=!!rk&&rk!='talk'&&!own,on=genre=='ps1'||genre=='theme'||genre=='win'||rad;acG.gain.setTargetAtTime(genre=='ps1'||genre=='win'?.6:rad?.14:genre=='theme'?.85:on?.45:0,t,on?.3:.15);acMain.gain.setTargetAtTime(rad?0:1,t,.05);acRad.gain.setTargetAtTime(rad?1:0,t,.05)}
  if(genre=='calm')return calmTick();if(genre=='none')return;
  while(mNext<t+.25){if(rk&&adEnd>mNext){mNext=adEnd;break}const sd=genre=='theme'?60/TH_BPM/4:60/pdBpm(mStep)/4;
   if(genre=='theme')themeStep(mStep,mNext,sd);
@@ -461,7 +462,7 @@ const RINGS=[
  {n:'ELISE',st:.095,mel:[[88,1],[87,1],[88,1],[87,1],[88,1],[83,1],[86,1],[84,1],[81,2],[0,1],[72,1],[76,1],[81,1],[83,2],[0,1],[76,1],[80,1],[83,1],[84,2],[0,1],[76,1],[88,1],[87,1],[88,1],[87,1],[88,1],[83,1],[86,1],[84,1],[81,3]]},
  {n:'MOZART 40',st:.12,mel:[[87,1],[86,1],[86,2],[87,1],[86,1],[86,2],[87,1],[86,1],[86,2],[94,3],[0,1],[94,1],[93,1],[91,2],[91,1],[89,1],[87,2],[87,1],[86,1],[84,2],[84,3]]},
  {n:'TURKISH MARCH',st:.08,mel:[[83,1],[81,1],[80,1],[81,1],[84,3],[0,1],[86,1],[84,1],[83,1],[84,1],[88,3],[0,1],[89,1],[88,1],[87,1],[88,1],[95,1],[93,1],[92,1],[93,1],[95,1],[93,1],[92,1],[93,1],[96,4]]},
- {n:'TOREADOR',st:.11,mel:[[84,3],[86,1],[84,2],[81,2],[81,2],[81,1],[79,1],[81,1],[82,1],[81,4],[82,3],[79,1],[84,2],[81,2],[77,3],[74,1],[79,2],[72,4]]},
+ {n:'TOREADOR',st:.06,mel:[[84,4],[86,3],[84,1],[81,4],[81,4],[81,3],[79,1],[81,3],[82,1],[81,4],[77,4],[82,4],[79,3],[84,1],[81,4],[77,4],[77,4],[74,3],[79,1],[72,8]]},
  {n:'WILLIAM TELL',st:.085,mel:[[83,1],[83,1],[83,2],[83,1],[83,1],[83,2],[83,1],[83,1],[88,2],[90,2],[92,2],[83,1],[83,1],[83,2],[83,1],[83,1],[88,2],[92,1],[92,1],[90,2],[87,2],[83,3]]},
  {n:'BADINERIE',st:.075,mel:[[95,2],[98,1],[95,1],[90,2],[95,1],[90,1],[86,2],[90,1],[86,1],[83,4],[78,1],[83,1],[86,1],[83,1],[85,1],[83,1],[85,1],[83,1],[82,1],[85,1],[88,1],[85,1],[86,2],[83,2]]}];
 let ringFor=null,ringI=(Math.random()*RINGS.length)|0;
@@ -574,6 +575,21 @@ function voxCall(nSyl,urgent){if(!AC||muted)return;if(!voxBus)initVox();const no
  {const sN=AC.createBufferSource();sN.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.5;const gg=AC.createGain();gg.gain.value=.05;sN.connect(f);f.connect(gg);gg.connect(voxBus);sN.start(t0-.06,Math.random());sN.stop(t+.02)}
  nzb(t,.14,.4,'bandpass',3000,voxBus,.5);voxT=t+.22}
 
+/* ---- the caller's voice on the garage phone: made-up syllables through a thin telephone band, one voice at a time.
+   Each caller has a voice of their own (the pitch comes from who it is) and talks about as long as the text on the screen.
+   The radio is quiet while the call is on (musicTick), and hanging up cuts the voice off. ---- */
+let callVoxFor=null,callVoxG=null;
+function callVoxStop(){if(callVoxG){const g0=callVoxG;callVoxG=null;try{g0.gain.setTargetAtTime(0,AC.currentTime,.03);setTimeout(()=>{try{g0.disconnect()}catch(e){}},300)}catch(e){}}}
+function callVoxText(e){if(e.t=='offer'){const sp=SPONSORS.find(q=>q.id==e.id);return[e.id,sp?sp.text:'']}if(e.t=='quit'){const sp=SPONSORS.find(q=>q.id==e.id);return[e.id,e.why=='rival'?QUIT_RIVAL:QUIT_LOSE[(sp?sp.id.length:0)%QUIT_LOSE.length]]}
+ if(e.t=='update')return['workshop','hello a new version of the game is ready it comes in when the game starts again'];const m=MISC[e.i]||MISC[0];return[m.who||'misc',m.text||'']}
+function callVoxStart(c){if(!AC||muted)return;const e=callOf(c),[who,text]=callVoxText(e);let h=0;for(const ch of String(who))h=(h*31+ch.charCodeAt(0))>>>0;
+ /* a low or a high voice, the same one every time this caller rings */const base=h%2?82+h%30:165+h%45;
+ callVoxG=AC.createGain();callVoxG.gain.value=1;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=420;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3000;const o=AC.createGain();o.gain.value=.32;
+ callVoxG.connect(hp);hp.connect(lp);lp.connect(o);o.connect(master);
+ let t=AC.currentTime+.35,n=Math.min(60,Math.max(8,Math.round(String(text).split(/\s+/).length*1.3)));
+ while(n>0){const k=Math.min(n,4+(Math.random()*6|0));t=talkPhrase(t,base*(1+(Math.random()-.5)*.05),k,callVoxG)+.16+Math.random()*.22;n-=k}}
+function callVoxTick(){const c=scr=='garage'&&callOpen&&save&&save.callQ?save.callQ[0]:null;if(c===callVoxFor)return;callVoxFor=c;callVoxStop();if(c)callVoxStart(c)}
+
 /* ---- garage ambience: occasional gusts, the coffee maker, Loki, the neighbour's cows and someone fixing a car next door ---- */
 let ambGust=0,ambGustL=1,ambGustV=0,nextGust=0,nextSnore=0,nextPerc=0,nextRepair=0,nextMoo=0;
 function snore(){const t=AC.currentTime,sN=AC.createBufferSource();sN.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=380;f.Q.value=4;const gg=AC.createGain();
@@ -656,13 +672,13 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
  if(scr=='garage'&&Math.random()<.002)buzz();
  musicTick();
  if(t>nextCrow){if(nextCrow>0)crow(inG?.18:scr=='race'?.3:.45);nextCrow=t+6+Math.random()*14}
- if(scr=='garage'&&save&&save.callQ&&save.callQ.length&&!callOpen&&t>nextRing){nextRing=t+ring()+1.4}
+ callVoxTick();if(scr=='garage'&&save&&save.callQ&&save.callQ.length&&!callOpen&&t>nextRing&&!(typeof fanUntil!='undefined'&&t<fanUntil)){nextRing=t+ring()+1.4}
  if(inG)garageAmb(t);if(ambGust>0)ambGust--;
  if(RP)brakeSqueal(t,RP,ph,vol);else if(sqG){sqG.gain.setTargetAtTime(0,t,.03);sqWas=false}
  {if(!scrO){scrO=AC.createOscillator();scrO.type='sawtooth';scrO.frequency.value=1000;scrF=AC.createBiquadFilter();scrF.type='bandpass';scrF.frequency.value=1150;scrF.Q.value=5;scrG=AC.createGain();scrG.gain.value=0;scrO.connect(scrF);scrF.connect(scrG);scrG.connect(master);scrO.start()}
   scrG.gain.setTargetAtTime(scrch,t,.05);if(scrch>0){scrO.frequency.setTargetAtTime(900+Math.random()*260,t,.02);scrF.frequency.setTargetAtTime(1050+Math.random()*250,t,.03)}}
  engG.gain.setTargetAtTime(eg,t,.08);eng.frequency.setTargetAtTime(ef,t,.05);eng2.frequency.setTargetAtTime(ef*.5,t,.05);eng3.frequency.setTargetAtTime(ef*1.5,t,.05);skG.gain.setTargetAtTime(sk,t,.05);if(echoIn)echoIn.gain.setTargetAtTime(RP&&TUN[RP.idx]?.8*vol:0,t,.12);humG.gain.setTargetAtTime(hum,t,.2);
- const gust=.045+.03*Math.sin(fr*.004)+.02*Math.sin(fr*.0173)+.012*Math.sin(fr*.041);windG.gain.setTargetAtTime(inG?.003+(ambGust>0?ambGustV*Math.sin(Math.PI*ambGust/ambGustL):0):Math.max(.01,gust)+(scr=='race'&&TI==1?.03:0),t,.3)}
+ const gust=.045+.03*Math.sin(fr*.004)+.02*Math.sin(fr*.0173)+.012*Math.sin(fr*.041);windG.gain.setTargetAtTime(inG?(ambGust>0?ambGustV*Math.sin(Math.PI*ambGust/ambGustL):0):Math.max(.01,gust)+(scr=='race'&&TI==1?.03:0),t,.3)}
 
 function step(){fr++;
  for(const f of FLAKES){f.y+=.12+f.z*.33;f.x+=Math.sin(fr*.01+f.z*10)*.1-.08*f.z;if(f.y>LH){f.y=-2;f.x=Math.random()*LW}if(f.x<-2)f.x=LW+1}
