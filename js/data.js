@@ -1,9 +1,9 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.22';
+const VERSION='0.4.23';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.22',date:'2026-12-08',d:['The tuning menu shows an arrow on both sides of the chosen value, not only on the left.','The test area lap starts with a run-up: the car waits a little before the line and the clock starts when you cross it.','Split times are compared with the world record too, and the world record is shown in the top corner on every stage and in the test area. A new record keeps its splits on the leaderboard.','Every finished time now goes on the world leaderboard: a new world record faster than the old time limit is no longer thrown away.','Rivals take the jumps at a speed they can land from: on AITTAJÄRVI and KAAMOS the fast cars no longer fly off the road into the trees after the jump.',
+ {v:'0.4.23',date:'2026-12-08',d:['The credits name the games that inspired Sisu Rally: RallySport, Death Rally and GeneRally, and the wild Mini rally films of Timo Mäkinen. The game is built on its own engine, SisuEngine.','The tuning menu shows an arrow on both sides of the chosen value, not only on the left.','The test area lap starts with a run-up: the car waits a little before the line and the clock starts when you cross it.','Split times are compared with the world record too, and the world record is shown in the top corner on every stage and in the test area. A new record keeps its splits on the leaderboard.','Every finished time now goes on the world leaderboard: a new world record faster than the old time limit is no longer thrown away.','Rivals take the jumps at a speed they can land from: on AITTAJÄRVI and KAAMOS the fast cars no longer fly off the road into the trees after the jump.',
   'The people calling the garage phone speak, each caller with a voice of their own, and hanging up cuts them off.',
   'Music, fanfares and voices no longer play on top of each other: one fanfare at a time, the music waits until it is over, and the phone does not ring through it.',
   'The steady hiss is gone from the garage: the wind is heard only in the gusts, and the radio hisses only in the quiet between programmes.',
