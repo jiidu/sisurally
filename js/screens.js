@@ -765,10 +765,10 @@ const SCREENS={
   key(k){if(k=='left'||k=='right'){loadPick=loadPick?0:1;sfxSel()}
    else if(k=='enter'){if(loadT>=110&&!fade){const Q=pending;if(loadPick)Object.assign(Q,{mode:'attack',wx:'clear',night:false,sky:null});else Q.mode='race';sfxOk();/* the car drives out of the garage only now */departThen(()=>{WX=WXS[Q.wx]||WXS.clear;NIGHT=!!Q.night;DAWN=Q.sky||false;startSession(Q.mode,Q.ti,Q.cls,Q.slot)})}}else if(k=='esc'&&!fade){fadeTo(()=>{pending=null;go('garage',0)})}}},
  tune:{draw(){drawGarage();dim();const d=curDef(),own=curOwn(),su=getSetup(tuneTrack),tr=TRACKS[tuneTrack];panel(8,14,304,172,'TUNE - '+d.n);
-  const rows=tuneRows();rows.forEach((r,i)=>{const y=39+i*12.5;selRow(12,y-8.5,160,11.5,sel==i);hot(12,y-8.5,160,11.5,{i,lr:112,noEnter:1});if(sel==i&&r.k!='track'){txt('<',114,y,PAL.lab,7,'left',0)}
+  const rows=tuneRows();rows.forEach((r,i)=>{const y=39+i*12.5;selRow(12,y-8.5,160,11.5,sel==i);hot(12,y-8.5,160,11.5,{i,lr:112,noEnter:1});const ar=sel==i&&r.k!='track';if(ar){txt('<',114,y,PAL.lab,7,'left',0);txt('>',169,y,PAL.lab,7,'right',0)}
    if(r.k=='track'){txt('SETUP FOR',16,y,sel==i?PAL.txt:PAL.dim,7);txt('< '+tr.n+' >',168,y,PAL.warm,7,'right');return}
    const locked=r.req&&!own.parts[r.req];txt(r.n,16,y,locked?'#4a5470':(sel==i?PAL.txt:PAL.dim),7);
-   txt(locked?'LOCKED':r.f(su[r.k]),168,y,locked?'#4a5470':PAL.txt,7,'right')});
+   txt(locked?'LOCKED':r.f(su[r.k]),ar?162:168,y,locked?'#4a5470':PAL.txt,7,'right')});
   const r=rows[sel];panel(176,30,132,140,null);let y=42;
   if(r.k=='track'){txt('TRACK NOTES',182,y,PAL.warm,7);y+=10;txt(surfName(tr),182,y,PAL.txt,7);y+=9;txt(tr.bumpTxt,182,y,PAL.txt,7);y+=10;y+=para(tr.ch,182,y,120,PAL.dim,8,6.5)+6;
    para('Each track keeps its own setup. Pick a track, then work down the list.',182,y,120,PAL.dim,8,6.5)}
