@@ -867,7 +867,7 @@ const SCREENS={
    /* the games and films that made this one */
    txt('INSPIRED BY',LW/2,y,PAL.lab,5.5,'center');y+=8;
    for(const n of['RALLYSPORT (DOS, 1996)','DEATH RALLY (DOS, 1996)','GENERALLY (WINDOWS, 2002)']){txt(n,LW/2,y,PAL.warm,6.2,'center');y+=7}
-   txt('AND OLD FILMS OF TIMO MÄKINEN',LW/2,y,PAL.dim,5.2,'center');y+=6;txt('FLYING THROUGH THE FINNISH FORESTS',LW/2,y,PAL.dim,5.2,'center');y+=13;
+   txt("AND TIMO MÄKINEN'S WILD MINI RALLY FILMS",LW/2,y,PAL.warm,6.2,'center');y+=16;
    txt('FOUND A BUG OR HAVE AN IDEA? EVERY MESSAGE IS READ.',LW/2,y,PAL.txt,5.4,'center');y+=14;
    {const w=120,x=LW/2-w/2,on=hot(x,y-8,w,12,{act:1,i:0,click:()=>SCREENS.credits.key('enter')})||lastInput=='key';g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y-8,w,12);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.6;g.strokeRect(x+.3,y-7.7,w-.6,11.4);txt(FEEDBACK_MAIL.toUpperCase(),LW/2,y,on?PAL.txt:PAL.warm,7,'center',0)}
    y+=11;txt('CLICK THE ADDRESS TO WRITE AN EMAIL',LW/2,y,PAL.lab,4.8,'center');
