@@ -7,7 +7,7 @@ let HOLE=new Uint8Array(1),ASPH=new Uint8Array(PN),TUN=new Uint8Array(PN),TUNS=[
 function startLights(){if(typeof RS=='undefined'||!RS||RS.test)return[0,0];if(RS.phase=='count')return[Math.min(3,Math.floor(RS.t/60)+1),0];return RS.time<2.5?[0,1]:[0,0]}
 let T,TI=0,hm,qs,qBase,qDay,trees,tgrid,poles,PX,PZ,TX,TZ,KV,pathLen,archParts,SEGL,CURV;const KV2=new Float32Array(PN);
 let HAZ=[];let MMAP=null,NOTES=[],CUM=null,fx=[],OPEN=0,SIDX=0,FIDX=PN;const FXFREE=[],segs=[];let segHead=0;for(let i=0;i<900;i++)segs.push({p:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],a:0,on:false});
-function addFx(o){if(DET<.9&&Math.random()>DET+.1)return;const q=FXFREE.pop()||{c:[0,0,0]};q.x=o.x;q.y=o.y;q.z=o.z;q.vx=o.vx;q.vy=o.vy;q.vz=o.vz;q.l=o.l;q.s=o.s;q.c[0]=o.c[0];q.c[1]=o.c[1];q.c[2]=o.c[2];q.smoke=o.smoke||0;q.grow=o.grow||0;q.hot=o.hot||0;fx.push(q);if(fx.length>1500)FXFREE.push(fx.shift())}
+function addFx(o){if(DET<.9&&Math.random()>DET+.1)return;const q=FXFREE.pop()||{c:[0,0,0]};q.x=o.x;q.y=o.y;q.z=o.z;q.vx=o.vx;q.vy=o.vy;q.vz=o.vz;q.l=o.l;q.s=o.s;q.c[0]=o.c[0];q.c[1]=o.c[1];q.c[2]=o.c[2];q.smoke=o.smoke||0;q.grow=o.grow||0;q.hot=o.hot||0;fx.push(q);if(fx.length>1500)killFx(0)}
 function killFx(k){const q=fx[k];fx[k]=fx[fx.length-1];fx.pop();FXFREE.push(q)}
 function addSeg(ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz){const s=segs[segHead];segHead=(segHead+1)%segs.length;const P=s.p;P[0][0]=ax;P[0][1]=ay;P[0][2]=az;P[1][0]=bx;P[1][1]=by;P[1][2]=bz;P[2][0]=cx;P[2][1]=cy;P[2][2]=cz;P[3][0]=dx;P[3][1]=dy;P[3][2]=dz;s.a=0;s.on=true}
 const pi=k=>OPEN?(k<0?0:k>PN-1?PN-1:k):((k%PN)+PN)%PN;
@@ -513,7 +513,13 @@ function setCam(pos,tgt){cam=pos;cF=nrm(sub(tgt,pos));cR=nrm(crs(cF,[0,1,0]));cU
 function pr3(x,y,z){const vx=x-cam[0],vy=y-cam[1],vz=z-cam[2],zz=vx*cF[0]+vy*cF[1]+vz*cF[2];if(zz<.3)return null;return[W/2+(vx*cR[0]+vy*cR[1]+vz*cR[2])/zz*FOC,H/2-(vx*cU[0]+vy*cU[1]+vz*cU[2])/zz*FOC,zz]}
 const VX=new Float32Array(M*M),VY=new Float32Array(M*M),VZ=new Float32Array(M*M);
 let LIGHTCARS=[];const QPOOL=[],ITEMS=[];
-function headB(x,z){let b=0;for(const cr of LIGHTCARS){const dx=x-cr.x,dz=z-cr.z;if(dx*dx+dz*dz>256)continue;const ch=Math.cos(cr.h),sh=Math.sin(cr.h),al=dx*ch+dz*sh;if(al<.4||al>15)continue;const lat=Math.abs(-dx*sh+dz*ch),w=al*.42+.6;if(lat>w*1.2)continue;b=Math.max(b,(1-al/15)*clamp(1.2-lat/w,0,1))}return b}
+/* ?perf in the address: time spent in renderWorld (mirror included), ground quads and items of the last render */
+const PERF={on:/[?&]perf\b/.test(location.search),w:0,d:0,dr:0,q:0,n:0,sw:0,sd:0};
+/* headlight cars for this render: position and heading worked out once, plus a box around all of them
+   (a light reaches 16 units at most), so the thousands of ground cells outside it skip the loop */
+const LITE=[];let LHX0=0,LHX1=-1,LHZ0=0,LHZ1=-1;
+function lightPrep(){LITE.length=0;LHX0=LHZ0=1e9;LHX1=LHZ1=-1e9;for(const cr of LIGHTCARS){LITE.push(cr.x,cr.z,Math.cos(cr.h),Math.sin(cr.h));if(cr.x<LHX0)LHX0=cr.x;if(cr.x>LHX1)LHX1=cr.x;if(cr.z<LHZ0)LHZ0=cr.z;if(cr.z>LHZ1)LHZ1=cr.z}LHX0-=16;LHX1+=16;LHZ0-=16;LHZ1+=16}
+function headB(x,z){if(x<LHX0||x>LHX1||z<LHZ0||z>LHZ1)return 0;let b=0;for(let i=0;i<LITE.length;i+=4){const dx=x-LITE[i],dz=z-LITE[i+1];if(dx*dx+dz*dz>256)continue;const ch=LITE[i+2],sh=LITE[i+3],al=dx*ch+dz*sh;if(al<.4||al>15)continue;const lat=Math.abs(-dx*sh+dz*ch),w=al*.42+.6;if(lat>w*1.2)continue;b=Math.max(b,(1-al/15)*clamp(1.2-lat/w,0,1))}return b}
 function fogF(d){const fd=FOGOV||T.fogD;return clamp((d-fd[0])/(fd[1]-fd[0]),0,1)}
 function shadeCol(col,d,x,z,lit){let r=col[0]*T.amb*T.tint[0],gg=col[1]*T.amb*T.tint[1],b=col[2]*T.amb*T.tint[2];
  let hb=0;if(T.head&&lit){hb=headB(x,z)*T.head*.9;if(hb>0){r+=(col[0]-r)*hb;gg+=(col[1]-gg)*hb;b+=(col[2]-b)*hb}}
@@ -608,8 +614,10 @@ const CABIN=(()=>{const p=[],B=(a0,a1,b0,b1,h0,h1,c,fc,e)=>p.push([a0,a1,b0,b1,h
  B(-1.4,1.4,-1,1,-.4,1.4,wl);for(const a of[-1.38,1.38])for(const b of[-.98,.98])B(a-.05,a+.05,b-.05,b+.05,-.4,1.4,wt);
  B(1.4,1.43,-.25,.25,0,.95,[90,60,40]);B(1.4,1.43,.45,.8,.5,.95,[255,214,140],0,1);B(-.6,-.1,1,1.03,.55,.95,[255,214,140],0,1);B(.2,.7,-1.03,-1,.55,.95,[255,214,140],0,1);
  B(.5,.75,-.5,-.25,1.8,2.4,[110,60,50]);return p})();
+/* cabin boxes with the roof, one list for summer and one for winter, made once instead of every frame */
+const CABINP=[];
 function cabinItems(t,items){const roof=T.summer?[70,60,56]:[236,240,246],co=Math.cos(t.rot),si=Math.sin(t.rot),P=(a,b,h)=>[t.x+co*a-si*b,t.y+h,t.z+si*a+co*b];
- const parts=CABIN.concat([[-1.6,1.6,-1.15,1.15,1.4,1.6,roof],[-1.6,1.6,-.82,.82,1.6,1.8,roof],[-1.6,1.6,-.48,.48,1.8,2,roof],[-1.6,1.6,-.16,.16,2,2.15,roof]]);
+ const ck=T.summer?1:0,parts=CABINP[ck]||(CABINP[ck]=CABIN.concat([[-1.6,1.6,-1.15,1.15,1.4,1.6,roof],[-1.6,1.6,-.82,.82,1.6,1.8,roof],[-1.6,1.6,-.48,.48,1.8,2,roof],[-1.6,1.6,-.16,.16,2,2.15,roof]]));
  const fs=[];boxesTo(parts,P,[co,0,si],[-si,0,co],cam,v=>pr3(v[0],v[1],v[2]),shadeBox,fs);if(!fs.length)return;fs.sort((a,b)=>b[0]-a[0]);items.push({d:fs[fs.length-1][0]+.5,k:4,f:fs})}
 /* town house for street stages: plaster walls, window strips (lit after dark), tiled or flat roof */
 /* the garage on the test area: red boards, white corner trim, a gable roof with snow on it and a big white door with panels */
@@ -689,11 +697,13 @@ let FLAT2=null,FLAT2K=null;
 function flat2(bi,bj){if(FLAT2K!==qs){FLAT2K=qs;FLAT2=new Uint8Array(N*N);for(let i=0;i+1<N;i+=2)for(let j=0;j+1<N;j+=2){const c=[i*N+j,i*N+j+1,(i+1)*N+j,(i+1)*N+j+1];let ok=qs[c[0]]!=1&&qs[c[0]]!=2&&c.every(k=>qs[k]==qs[c[0]]);
   if(ok)for(let t=0;t<3&&ok;t++){let lo=1e9,hi=-1e9;for(const k of c){const v=qDay[k*3+t];if(v<lo)lo=v;if(v>hi)hi=v}if(hi-lo>14)ok=false}FLAT2[i*N+j]=ok?1:0}}return FLAT2[bi*N+bj]==1}
 function renderWorld(camP,camT,cars,focus,shake,flakes){
- rawT();LIGHTCARS=cars;const CU=VIEW&&VIEW.cull||[0,0,W,H],CX0=CU[0],CY0=CU[1],CX1=CU[2],CY1=CU[3];
+ const pt0=PERF.on?performance.now():0;rawT();LIGHTCARS=cars;lightPrep();const CU=VIEW&&VIEW.cull||[0,0,W,H],CX0=CU[0],CY0=CU[1],CX1=CU[2],CY1=CU[3];
  const sx=shake*.03*(Math.random()-.5),sy=shake*.03*(Math.random()-.5);setCam([camP[0]+sx,camP[1]+sy,camP[2]],camT);
  drawSky();
  let nq=0;const items=ITEMS;items.length=0;const RAD=VIEW&&VIEW.rad||Math.round((HIDECAR?36:30)*(.55+.45*DET)),ci=clamp(camT[0]|0,0,N),cj=clamp(camT[2]|0,0,N),i0=Math.max(0,ci-RAD),i1=Math.min(N,ci+RAD),j0=Math.max(0,cj-RAD),j1=Math.min(N,cj+RAD);
- for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const a=i*M+j,p=pr3(i,hm[a],j);if(p){VX[a]=p[0];VY[a]=p[1];VZ[a]=p[2]}else VZ[a]=-1}
+ /* the same sums as pr3, written straight into VX/VY/VZ: no new array for each of the thousands of vertices */
+ {const c0=cam[0],c1=cam[1],c2=cam[2],f0=cF[0],f1_=cF[1],f2=cF[2],r0=cR[0],r1=cR[1],r2=cR[2],u0=cU[0],u1=cU[1],u2=cU[2];
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const a=i*M+j,vx=i-c0,vy=hm[a]-c1,vz=j-c2,zz=vx*f0+vy*f1_+vz*f2;if(zz<.3){VZ[a]=-1;continue}VX[a]=W/2+(vx*r0+vy*r1+vz*r2)/zz*FOC;VY[a]=H/2-(vx*u0+vy*u1+vz*u2)/zz*FOC;VZ[a]=zz}}
  const f1=(FOGOV||T.fogD)[1]+3,fg=T.fog;
  /* level of detail: past LODD the ground is drawn in 2x2 blocks, a quarter of the quads where they are small on screen */
  const LODD=Math.max(9,f1*(.3+.15*DET)),far2=(bi,bj)=>{if(bi<i0||bj<j0||bi+2>i1||bj+2>j1||!flat2(bi,bj))return false;const a=bi*M+bj;return VZ[a]>LODD&&VZ[a+2*M]>LODD&&VZ[a+2]>LODD&&VZ[a+2*M+2]>LODD};
@@ -740,8 +750,10 @@ function renderWorld(camP,camT,cars,focus,shake,flakes){
  for(const cr of cars)carItems(cr,items);
  for(const q of fx){const p=pr3(q.x,q.y,q.z);if(!p||p[2]>f1)continue;const sz=Math.max(1,q.s*FOC/p[2]*Math.min(1,q.l/20));items.push({d:p[2]-.05,k:3,x:p[0],y:p[1],s:sz,al:q.smoke==2?Math.min(.4,q.l/40):0,c:q.hot?rgbs(q.c[0],q.c[1],q.c[2]):shadeCol(q.c,p[2],q.x,q.z,1)})}
  items.sort((a,b)=>b.d-a.d);g.lineWidth=.6;g.lineJoin='miter';
- for(const it of items){switch(it.k){
-  case 0:{const a=it.a,s=it.s,b=a+M*s;g.fillStyle=it.c;g.strokeStyle=it.c;g.beginPath();g.moveTo(VX[a],VY[a]);g.lineTo(VX[b],VY[b]);g.lineTo(VX[b+s],VY[b+s]);g.lineTo(VX[a+s],VY[a+s]);g.closePath();g.fill();g.stroke();break}
+ /* lc: the colour the last ground quad set; neighbouring quads often share it (fog, flat snow), so it is not set again */
+ let lc=null;
+ for(const it of items){if(it.k!==0)lc=null;switch(it.k){
+  case 0:{const a=it.a,s=it.s,b=a+M*s;if(it.c!==lc){g.fillStyle=it.c;g.strokeStyle=it.c;lc=it.c}g.beginPath();g.moveTo(VX[a],VY[a]);g.lineTo(VX[b],VY[b]);g.lineTo(VX[b+s],VY[b+s]);g.lineTo(VX[a+s],VY[a+s]);g.closePath();g.fill();g.stroke();break}
   case 1:poly(it.p,it.c);break;
   case 2:g.globalAlpha=it.al;drawTree(it);g.globalAlpha=1;break;
   case 3:g.fillStyle=it.c;if(it.al){g.globalAlpha=it.al;g.fillRect(it.x-it.s/2,it.y-it.s/2,it.s,it.s);g.globalAlpha=1}else g.fillRect(it.x-it.s/2,it.y-it.s/2,it.s,it.s);break;
@@ -759,6 +771,7 @@ case 17:g.globalAlpha=it.al;drawPine(it);g.globalAlpha=1;break;case 18:drawFlora
   case 6:{const mx=it.q[0]+(it.p[0]-it.q[0])*.2,my=it.q[1]+(it.p[1]-it.q[1])*.2;g.lineWidth=it.w;g.strokeStyle=it.c1;g.beginPath();g.moveTo(it.p[0],it.p[1]);g.lineTo(mx,my);g.stroke();g.strokeStyle=it.c2;g.beginPath();g.moveTo(mx,my);g.lineTo(it.q[0],it.q[1]);g.stroke();g.lineWidth=.6;break}
   case 9:g.fillStyle=it.c;g.beginPath();g.moveTo(it.p[0][0],it.p[0][1]);for(let k=1;k<it.p.length;k++)g.lineTo(it.p[k][0],it.p[k][1]);g.closePath();g.fill();break;
   case 7:g.globalAlpha=it.al;g.fillStyle=it.c;g.beginPath();g.moveTo(it.p[0][0],it.p[0][1]);for(let k=1;k<4;k++)g.lineTo(it.p[k][0],it.p[k][1]);g.closePath();g.fill();g.globalAlpha=1;break}}
- const sc=T.snowCol,nSnow=T.snow*(.4+.6*DET);for(let i=0;i<nSnow&&i<flakes.length;i++){const f=flakes[i];g.fillStyle='rgba('+sc[0]+','+sc[1]+','+sc[2]+','+(.35+f.z*.55).toFixed(2)+')';const s=f.z>.75?2:1;if(WX.hv){const x=((f.x*1.5-fr*(2+f.z*4))%W+W)%W,y=(f.y*1.5+fr*(1.5+f.z*2.5))%H;g.fillRect(x|0,y|0,f.z>.8?4:f.z>.45?3:2,f.z>.8?3:2)}else g.fillRect(f.x*1.5|0,f.y*1.5|0,s,s)}
+ const sc=T.snowCol,nSnow=T.snow*(.4+.6*DET);let lf=null;for(let i=0;i<nSnow&&i<flakes.length;i++){const f=flakes[i];if(f._s!==sc){f._s=sc;f._c='rgba('+sc[0]+','+sc[1]+','+sc[2]+','+(.35+f.z*.55).toFixed(2)+')'}if(f._c!==lf){g.fillStyle=f._c;lf=f._c}const s=f.z>.75?2:1;if(WX.hv){const x=((f.x*1.5-fr*(2+f.z*4))%W+W)%W,y=(f.y*1.5+fr*(1.5+f.z*2.5))%H;g.fillRect(x|0,y|0,f.z>.8?4:f.z>.45?3:2,f.z>.8?3:2)}else g.fillRect(f.x*1.5|0,f.y*1.5|0,s,s)}
  if(WX.k=='rain'){g.strokeStyle=WX.hv?'rgba(200,210,226,.5)':'rgba(196,206,222,.42)';g.lineWidth=1;g.beginPath();for(let i=0;i<(WX.hv?480:170)*(.4+.6*DET)&&i<flakes.length;i++){const f=flakes[i],l=(7+f.z*10)*(WX.hv?1.5:1),x=(f.x*1.5+fr*1.1*(1+f.z))%W,y=(f.y*1.5+fr*(9+f.z*9))%(H+l)-l;g.moveTo(x,y);g.lineTo(x-l*.2,y+l)}g.stroke()}
+ if(PERF.on){PERF.w+=performance.now()-pt0;PERF.q=nq;PERF.n=items.length}
 }

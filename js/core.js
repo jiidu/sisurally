@@ -1,6 +1,6 @@
 'use strict';
 /* Sisu Rally - core helpers. 3D renders at 480x300, UI is laid out in 320x200 logical units scaled 1.5x. */
-const c=document.getElementById('c');let g=c.getContext('2d');
+const c=document.getElementById('c');let g=c.getContext('2d',{alpha:false});
 const W=480,H=300,US=1.5,LW=320,LH=200,TAU=Math.PI*2;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
