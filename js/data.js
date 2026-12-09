@@ -1,8 +1,9 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.23';
+const VERSION='0.4.24';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.24',date:'2026-12-09',d:['The game draws a little faster: on 120 and 144 Hz screens the same picture is no longer drawn two or three times over, and night stages and snowstorms take less work per frame.']},
  {v:'0.4.23',date:'2026-12-08',d:['The credits name the games that inspired Sisu Rally: RallySport, Death Rally and GeneRally, and the wild Mini rally films of Timo Mäkinen. The game is built on its own engine, SisuEngine.','The tuning menu shows an arrow on both sides of the chosen value, not only on the left.','The test area lap starts with a run-up: the car waits a little before the line and the clock starts when you cross it.','Split times are compared with the world record too, and the world record is shown in the top corner on every stage and in the test area. A new record keeps its splits on the leaderboard.','Every finished time now goes on the world leaderboard: a new world record faster than the old time limit is no longer thrown away.','Rivals take the jumps at a speed they can land from: on AITTAJÄRVI and KAAMOS the fast cars no longer fly off the road into the trees after the jump.',
   'The people calling the garage phone speak, each caller with a voice of their own, and hanging up cuts them off.',
   'Music, fanfares and voices no longer play on top of each other: one fanfare at a time, the music waits until it is over, and the phone does not ring through it.',
