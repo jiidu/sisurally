@@ -532,7 +532,7 @@ addEventListener('mouseup',()=>{if(mDrag){mDrag=false;c.style.cursor='grab'}});
 
 /* ---- touch: taps work like clicks in the menus; while driving the screen corners are pedals and steering buttons ---- */
 let touchUI=false,TOUCH=new Map(),TCH=null,tapId=null,firstTouch=true;
-const TZONES={left:[2,106,54,76],right:[58,106,54,76],gas:[264,100,54,82],brake:[206,142,56,40],hb:[206,100,56,38]};
+const TZONES={left:[4,128,40,54],right:[48,128,40,54],gas:[278,112,38,70],brake:[234,146,40,36],hb:[234,112,40,30]};
 function inZ(z,x,y){const q=TZONES[z];return x>=q[0]-2&&x<=q[0]+q[2]+2&&y>=q[1]-2&&y<=q[1]+q[3]+(q[1]+q[3]>170?20:2)}
 function touchDriving(){return scr=='race'&&RS&&RS.phase!='pause'&&RS.phase!='done'}
 function tPos(t){const r=c.getBoundingClientRect();return[(t.clientX-r.left)/r.width*LW,(t.clientY-r.top)/r.height*LH]}
@@ -549,10 +549,25 @@ c.addEventListener('touchend',touchEnd,{passive:false});c.addEventListener('touc
 addEventListener('keydown',()=>{touchUI=false},true);addEventListener('mousemove',e=>{if(e.movementX||e.movementY)touchUI=false});
 /* on-screen buttons, drawn over everything when the last input was a touch */
 function tBtn(x,y,w,h,lab,on,sz){g.fillStyle=on?'rgba(240,200,64,.42)':'rgba(10,14,28,.34)';g.fillRect(x,y,w,h);g.strokeStyle=on?'rgba(255,230,140,.9)':'rgba(220,228,255,.4)';g.lineWidth=.8;g.strokeRect(x+.5,y+.5,w-1,h-1);txt(lab,x+w/2,y+h/2+(sz||8)*.36,on?'#ffffff':'rgba(235,240,255,.8)',sz||8,'center',0)}
+/* the driving buttons carry icons, not words: arrows, two pedals, the (P) lamp of the parking brake, and reset, camera and menu (three lines) up top */
+const TICON={
+ left(x,y,c){g.fillStyle=c;g.beginPath();g.moveTo(x-8,y);g.lineTo(x+5,y-9);g.lineTo(x+5,y-4);g.lineTo(x-1,y);g.lineTo(x+5,y+4);g.lineTo(x+5,y+9);g.closePath();g.fill()},
+ right(x,y,c){g.fillStyle=c;g.beginPath();g.moveTo(x+8,y);g.lineTo(x-5,y-9);g.lineTo(x-5,y-4);g.lineTo(x+1,y);g.lineTo(x-5,y+4);g.lineTo(x-5,y+9);g.closePath();g.fill()},
+ gas(x,y,c){tPedal(x,y,7,5,13,c,5)},brake(x,y,c){tPedal(x,y,11,9,7,c,3)},
+ hb(x,y,c){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=1.3;g.beginPath();g.arc(x,y,6,0,TAU);g.stroke();g.beginPath();g.arc(x,y,9,Math.PI*.72,Math.PI*1.28);g.stroke();g.beginPath();g.arc(x,y,9,-Math.PI*.28,Math.PI*.28);g.stroke();
+  g.font='bold 8px monospace';g.textAlign='center';g.fillText('P',x,y+2.9);g.textAlign='left'},
+ menu(x,y,c){g.fillStyle=c;for(let i=-1;i<=1;i++)g.fillRect(x-5,y+i*3-.6,10,1.3)},
+ cam(x,y,c){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=1;g.strokeRect(x-5.5,y-3,11,7);g.fillRect(x-2,y-4.6,4,1.8);g.beginPath();g.arc(x,y+.5,2,0,TAU);g.stroke()},
+ reset(x,y,c){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=1.2;g.beginPath();g.arc(x,y,3.8,-Math.PI*.35,Math.PI*1.45);g.stroke();tri(x+1.2,y-6.6,x+4.8,y-2.2,x+.2,y-2.4)}};
+/* a pedal: a trapezoid, wider at the top, with grip ribs across it and its arm below */
+function tPedal(x,y,wt,wb,hh,c,ribs){g.fillStyle=c;g.strokeStyle=c;g.lineWidth=1.3;g.lineJoin='round';g.beginPath();g.moveTo(x-wt,y-hh);g.lineTo(x+wt,y-hh);g.lineTo(x+wb,y+hh);g.lineTo(x-wb,y+hh);g.closePath();
+ g.globalAlpha=.25;g.fill();g.globalAlpha=1;g.stroke();for(let i=0;i<ribs;i++){const yy=y-hh+(i+1)*2*hh/(ribs+1),w=wt+(wb-wt)*(yy-y+hh)/(2*hh)-3;g.fillRect(x-w,yy-.6,2*w,1.2)}g.fillRect(x-1,y+hh,2,3.5)}
+function tIcon(x,y,w,h,ic,on){tBtn(x,y,w,h,'',on);TICON[ic](x+w/2,y+h/2,on?'#ffffff':'rgba(235,240,255,.85)')}
 function drawTouchUI(){if(!touchUI)return;uiT();
  if(scr=='race'&&RS){const R=RS;if(R.phase!='pause'&&R.phase!='done'){const T=TCH||{steer:0,thr:0,brk:0,hb:false},Z=TZONES;
-   tBtn(...Z.left,'◀',T.steer<0,14);tBtn(...Z.right,'▶',T.steer>0,14);tBtn(...Z.gas,'GAS',T.thr>0,7);tBtn(...Z.brake,'BRAKE',T.brk>0,6);tBtn(...Z.hb,'HAND',T.hb,6);}
-  if(R.phase!='pause'&&R.phase!='done'){hot(LW-22,13,20,13,{touch:1,click:()=>SCREENS.race.key('esc')});tBtn(LW-22,13,20,13,'II',false,6);hot(LW-46,13,22,13,{touch:1,click:()=>SCREENS.race.key('c')});tBtn(LW-46,13,22,13,'CAM',false,5);if(R.phase=='go'){hot(LW-76,13,28,13,{touch:1,click:()=>SCREENS.race.key('r')});tBtn(LW-76,13,28,13,'RESET',false,5)}}
+   tIcon(...Z.left,'left',T.steer<0);tIcon(...Z.right,'right',T.steer>0);tIcon(...Z.gas,'gas',T.thr>0);tIcon(...Z.brake,'brake',T.brk>0);tIcon(...Z.hb,'hb',T.hb);
+   hot(LW-20,13,18,13,{touch:1,click:()=>SCREENS.race.key('esc')});tIcon(LW-20,13,18,13,'menu',false);hot(LW-40,13,18,13,{touch:1,click:()=>SCREENS.race.key('c')});tIcon(LW-40,13,18,13,'cam',false);
+   if(R.phase=='go'){hot(LW-60,13,18,13,{touch:1,click:()=>SCREENS.race.key('r')});tIcon(LW-60,13,18,13,'reset',false)}}
   return}
  if(scr=='garage'&&!callOpen&&!visitOpen&&driveIn>=1){hot(2,LH-46,30,12,{click:()=>SCREENS.garage.key('esc')});tBtn(2,LH-46,30,12,'< MENU',false,5)}
  if(scr=='depart'){hot(0,0,LW,LH,{click:()=>SCREENS.depart.key('enter')})}
