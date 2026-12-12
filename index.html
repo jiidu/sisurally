@@ -61,40 +61,93 @@
     a{color:var(--warm)}
 
     /* ---- the landing page: the title screen's winter twilight, real text for search engines and people ---- */
-    .hero{position:relative;overflow:hidden;padding:42px 20px 0;text-align:center;
-     background:linear-gradient(180deg,#2c2f5e 0%,#5a5390 30%,#a97fa6 55%,#f1a77a 75%,#f7c99a 86%,#e4e2f2 86.2%,#d8d8ee 100%)}
-    .hero:before{content:"";position:absolute;left:50%;top:58%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,180,.55),rgba(255,200,150,0) 65%)}
-    .pines{position:absolute;left:0;right:0;bottom:13.8%;height:60px;opacity:.85;
+    .hero{position:relative;overflow:hidden;min-height:100vh;min-height:100svh;padding:clamp(16px,4vh,40px) 16px clamp(20px,4vh,40px);text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;
+     background:linear-gradient(180deg,#2c2f5e 0%,#5a5390 28%,#a97fa6 50%,#f1a77a 68%,#f7c99a 76%,#e4e2f2 76.2%,#d8d8ee 100%)}
+    .hero:before{content:"";position:absolute;left:50%;top:52%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,180,.6),rgba(255,200,150,0) 65%)}
+    .pines{position:absolute;left:0;right:0;bottom:23.8%;height:60px;opacity:.85;
      background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='60'%3E%3Cpath d='M11 0L22 60H0Z' fill='%233f416e'/%3E%3C/svg%3E") 0 100%/22px 60px repeat-x}
-    .logo{position:relative;margin:0;font:italic 900 clamp(44px,12vw,104px)/1.05 "Arial Black",Impact,sans-serif;transform:skewX(-12deg);
+    .logo{position:relative;margin:0;font:italic 900 clamp(42px,min(12vw,12vh),100px)/1.05 "Arial Black",Impact,sans-serif;transform:skewX(-12deg);
      background:linear-gradient(180deg,#fff 0%,#dce8fa 38%,#7a8cc0 50%,#2a3466 53%,#ff9a5a 62%,#ffd49a 85%,#fff2cc 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
      -webkit-text-stroke:2px #0a0c20;filter:drop-shadow(3px 4px 0 #0a0c20)}
-    .stripes{position:relative;max-width:720px;margin:10px auto 0}
+    .stripes{position:relative;width:min(720px,100%);margin:8px auto 0}
     .stripes i{display:block;height:4px;margin-bottom:2px;transform:skewX(-35deg)}
     .stripes i:nth-child(1){background:#e8402a}.stripes i:nth-child(2){background:#f08a2a}.stripes i:nth-child(3){background:#f0c840}
-    .tag{position:relative;margin:10px 0 0;font:italic bold clamp(10px,2.6vw,13px) "Arial Black",Impact,sans-serif;letter-spacing:.35em;color:#fff0dc;text-shadow:1px 1px 0 #0a0c20}
-    .lead{position:relative;max-width:620px;margin:18px auto 0;font-size:16px;color:#fff;text-shadow:1px 1px 0 #1a1530}
-    .play{position:relative;display:inline-flex;align-items:center;gap:14px;margin:24px 0 10px;padding:14px 40px;border:2px solid var(--gold);background:linear-gradient(180deg,#3a3418,#1c1a0c);
+    .tag{position:relative;margin:8px 0 0;font:italic bold clamp(10px,2.6vw,13px) "Arial Black",Impact,sans-serif;letter-spacing:.35em;color:#fff0dc;text-shadow:1px 1px 0 #0a0c20}
+    .lead{position:relative;max-width:620px;margin:14px auto 0;font-size:16px;line-height:1.55;color:#fff;text-shadow:1px 1px 0 #1a1530}
+    .play{position:relative;display:inline-flex;align-items:center;gap:14px;margin:clamp(12px,2.6vh,24px) 0 8px;padding:13px 40px;border:2px solid var(--gold);background:linear-gradient(180deg,#3a3418,#1c1a0c);
      color:#fff;font:bold 26px/1 ui-monospace,Consolas,monospace;letter-spacing:.12em;cursor:pointer;box-shadow:0 0 0 3px #0a0c20,0 0 24px rgba(240,200,64,.5);transition:transform .1s,box-shadow .2s}
     .play:hover,.play:focus-visible{transform:scale(1.04);box-shadow:0 0 0 3px #0a0c20,0 0 34px rgba(240,200,64,.85);outline:none}
     .play svg{width:30px;height:30px}
     .note{position:relative;font-size:12px;color:#2a2c50;margin:0}
-    .shot{position:relative;display:block;width:min(820px,100%);height:auto;margin:26px auto 0;aspect-ratio:8/5;border:3px solid #0a0c20;box-shadow:0 10px 40px rgba(10,12,32,.5);image-rendering:pixelated;background:#000}
-    main{max-width:860px;margin:0 auto;padding:28px 20px 40px}
-    h2{font:italic 900 22px "Arial Black",Impact,sans-serif;color:var(--warm);margin:34px 0 8px;letter-spacing:.02em}
+
+    /* three photos from the game, lying in the snow like prints from a camera */
+    .photos{position:relative;display:flex;justify-content:center;align-items:flex-start;margin-top:clamp(14px,3vh,30px);width:100%}
+    .photo{position:relative;margin:0 -8px;width:clamp(200px,min(29vw,42vh),340px);padding:8px 8px 0;background:#f2efe6;box-shadow:0 2px 0 #c9c4b4,0 12px 26px rgba(20,16,50,.45);
+     transform:rotate(var(--r)) translateY(var(--y,0));transition:transform .2s;z-index:1}
+    .photo:hover{transform:rotate(0) scale(1.06);z-index:3}
+    .photo:before{content:"";position:absolute;top:-9px;left:50%;width:58px;height:18px;margin-left:-29px;background:rgba(240,200,64,.55);transform:rotate(calc(var(--r)*-1.4))}
+    .photo img{display:block;width:100%;height:auto;aspect-ratio:8/5;image-rendering:pixelated;background:#000}
+    .photo figcaption{padding:5px 2px 7px;font:italic 15px/1.2 "Segoe Print","Bradley Hand","Marker Felt","Comic Sans MS",cursive;color:#3a3866}
+    .photo:nth-child(1){--r:-5deg;--y:8px}.photo:nth-child(2){--r:2.5deg;--y:-6px;z-index:2}.photo:nth-child(3){--r:-2deg;--y:10px}
+    @media (max-width:640px){
+     .lead{font-size:14px}
+     .photos{display:block;height:calc(88vw + 50px);margin-top:16px}
+     .photo{position:absolute;width:58vw;margin:0}
+     .photo:nth-child(1){left:2vw;top:0}.photo:nth-child(2){right:2vw;top:25vw}.photo:nth-child(3){left:12vw;top:50vw}
+     .photo figcaption{font-size:12px}
+    }
+
+    /* ---- below the fold: the night after the stage, aurora over the snow ---- */
+    .night{position:relative;overflow:hidden;color:#e8e6f6;
+     background:radial-gradient(ellipse 55% 26% at 18% 12%,rgba(80,230,170,.28),transparent 70%),radial-gradient(ellipse 50% 24% at 82% 30%,rgba(170,110,255,.26),transparent 70%),
+      radial-gradient(ellipse 60% 22% at 40% 70%,rgba(80,200,230,.14),transparent 70%),linear-gradient(180deg,#24224e 0%,#16163a 55%,#0c0c22 100%)}
+    .night:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.8;
+     background-image:radial-gradient(1.2px 1.2px at 23px 41px,#fff,transparent),radial-gradient(1px 1px at 117px 13px,#fff,transparent),radial-gradient(1.4px 1.4px at 171px 97px,#ffe9b0,transparent),
+      radial-gradient(1px 1px at 61px 143px,#fff,transparent),radial-gradient(1px 1px at 201px 177px,#cfe0ff,transparent),radial-gradient(1.2px 1.2px at 9px 199px,#fff,transparent);background-size:220px 220px}
+    .night:after{content:"";position:absolute;left:0;right:0;top:0;height:36px;
+     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='36' preserveAspectRatio='none'%3E%3Cpath d='M0 0H240V14C200 30 170 6 120 18S40 34 0 14Z' fill='%23d8d8ee'/%3E%3C/svg%3E") 0 0/240px 36px repeat-x}
+    main{position:relative;max-width:900px;margin:0 auto;padding:60px 20px 40px}
+    h2{margin:40px 0 10px;font:italic 900 clamp(22px,4vw,30px)/1.2 "Arial Black",Impact,sans-serif;letter-spacing:.01em;
+     background:linear-gradient(180deg,#fff 0%,#dce8fa 40%,#ff9a5a 62%,#ffd49a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(2px 2px 0 #0a0c20)}
     /* a rally tyre with a gold rim before each heading */
-    h2:before{content:"";display:inline-block;width:24px;height:24px;margin-right:10px;vertical-align:-4px;
+    h2:before{content:"";display:inline-block;width:30px;height:30px;margin-right:12px;vertical-align:-5px;
      background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11.5' fill='%2315151c'/%3E%3Ccircle cx='12' cy='12' r='10.2' fill='none' stroke='%23464656' stroke-width='2' stroke-dasharray='2.2 1.8'/%3E%3Ccircle cx='12' cy='12' r='6' fill='%23d8b46a'/%3E%3Ccircle cx='12' cy='12' r='4.4' fill='%237a6034'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23d8b46a'/%3E%3C/svg%3E") center/contain no-repeat}
-    .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:18px 0 0}
-    .shots figure{margin:0}
-    .shots img{display:block;width:100%;height:auto;aspect-ratio:8/5;border:2px solid #0a0c20;image-rendering:pixelated;background:#000}
-    .shots figcaption{margin-top:4px;color:var(--dim);font-size:13px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
-    .card{background:rgba(6,10,20,.88);border:1px solid var(--bd);padding:12px 14px}
-    .card h3{margin:0 0 2px;font-size:15px;color:var(--ink)}
-    .card p{margin:0;color:var(--dim);font-size:14px}
-    kbd{border:1px solid var(--bd);background:#101830;padding:0 5px;font:inherit;font-size:13px}
-    footer{border-top:1px solid #1a2440;padding:18px 20px;text-align:center;color:var(--dim);font-size:13px}
+    main>p{font-size:15.5px;color:#d6d4ec}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:18px}
+    .card{position:relative;background:#1c1a44;border:2px solid #0a0c20;border-top:5px solid var(--c);padding:14px 14px 16px;box-shadow:5px 5px 0 #0a0c20;transition:transform .15s}
+    .card:hover{transform:translate(-2px,-2px) rotate(-1deg)}
+    .card svg{width:34px;height:34px;color:var(--c);filter:drop-shadow(2px 2px 0 #0a0c20)}
+    .card h3{margin:6px 0 4px;font:italic 900 15px "Arial Black",Impact,sans-serif;letter-spacing:.04em;color:#fff;text-transform:uppercase}
+    .card p{margin:0;color:#b8b6d8;font-size:14px}
+    .c1{--c:#e8402a}.c2{--c:#f08a2a}.c3{--c:#f0c840}.c4{--c:#5fd8a0}
+
+    /* the shelf of the games that inspired it: three floppy disks and a video tape */
+    .shelf{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:22px 26px;margin:26px 0 8px;padding-bottom:14px;border-bottom:6px solid #5a3a28;box-shadow:0 6px 0 #2a1a12}
+    .disk{position:relative;width:128px;height:132px;background:#22233a;border-radius:3px;box-shadow:4px 4px 0 #0a0c20;transform:rotate(var(--r));transition:transform .15s}
+    .disk:hover{transform:translateY(-8px) rotate(0)}
+    .disk:before{content:"";position:absolute;top:0;left:30%;width:46%;height:34%;background:linear-gradient(90deg,#9aa0b2,#d8dce6 40%,#9aa0b2);border-radius:0 0 2px 2px}
+    .disk:after{content:"";position:absolute;top:5%;left:58%;width:9%;height:22%;background:#22233a}
+    .disk .lb{position:absolute;left:9%;right:9%;bottom:6%;height:52%;background:#f2efe6;border-top:7px solid var(--c);padding:5px 6px;color:#1a1a2a;text-align:left;line-height:1.15}
+    .disk b{display:block;font:italic 900 12.5px "Arial Black",Impact,sans-serif}
+    .disk small{font-size:11px;color:#55546a}
+    .vhs{position:relative;width:200px;height:120px;background:#17171f;border-radius:4px;box-shadow:4px 4px 0 #0a0c20;transform:rotate(var(--r));transition:transform .15s}
+    .vhs:hover{transform:translateY(-8px) rotate(0)}
+    .vhs .win{position:absolute;left:22%;right:22%;top:16%;height:30%;background:#3a3846;border-radius:3px;display:flex;justify-content:space-around;align-items:center}
+    .vhs .win i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#ddd 0 22%,#3a2a20 24% 100%)}
+    .vhs .lb{position:absolute;left:8%;right:8%;bottom:10%;height:32%;background:#f2efe6;border-left:8px solid var(--c);padding:4px 8px;color:#1a1a2a;text-align:left;line-height:1.15}
+    .vhs b{display:block;font:italic 900 12.5px "Arial Black",Impact,sans-serif}.vhs small{font-size:11px;color:#55546a}
+
+    /* the end of the page: sisu, pines, and a rally car driving past on the stripes */
+    footer{position:relative;overflow:hidden;background:#0a0a1c;padding:96px 20px 22px;text-align:center;color:#9a98c0;font-size:13px}
+    footer:before{content:"";position:absolute;left:0;right:0;top:0;height:54px;
+     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='54'%3E%3Cpath d='M13 0L26 54H0Z' fill='%231a1838'/%3E%3C/svg%3E") 0 100%/26px 54px repeat-x}
+    .road{position:absolute;left:0;right:0;top:60px;height:22px}
+    .road .stripes{position:absolute;left:-20px;right:-20px;bottom:0;width:auto;margin:0}
+    .car{position:absolute;bottom:13px;left:-90px;width:70px;animation:drive 11s linear infinite}
+    @keyframes drive{to{transform:translateX(calc(100vw + 180px))}}
+    .sisu{max-width:560px;margin:16px auto 12px;font:italic 15px/1.5 Georgia,serif;color:#e8e6f6}
+    .sisu b{font:italic 900 16px "Arial Black",Impact,sans-serif;color:var(--gold);letter-spacing:.06em}
+    @media (prefers-reduced-motion:reduce){.car{animation:none;left:10%}}
 
     /* ---- the game: hidden until PLAY, then as big as fits, 8:5, sharp pixels ---- */
     #game{display:none;position:fixed;inset:0;background:#04060c;align-items:center;justify-content:center;touch-action:none}
@@ -128,28 +181,43 @@
       <p class="lead">Drift through snow, ice, gravel and tarmac, earn prize money, tune your car in the garage and race for the world leaderboard. No download, no sign&#8209;up.</p>
       <button class="play" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v20" stroke="#fff" stroke-width="2"/><path d="M4 3h16v10H4z" fill="#fff"/><path d="M4 3h4v3.3H4zM12 3h4v3.3h-4zM8 6.3h4v3.4H8zM16 6.3h4v3.4h-4zM4 9.7h4V13H4zM12 9.7h4V13h-4z" fill="#111"/></svg>PLAY</button>
       <p class="note">Keyboard, gamepad or touch · on a phone, hold it sideways</p>
-      <img class="shot" src="img/screenshot.png" width="960" height="600" alt="Sisu Rally: the view from the driver's seat on a frozen lake at sunset, two rivals ahead and a pace note for a sharp left">
+      <div class="photos">
+        <figure class="photo"><img src="img/screenshot.png" width="960" height="600" alt="Sisu Rally cockpit view: a frozen lake at sunset, two rivals ahead and a pace note for a sharp left"><figcaption>Sarriojärvi, from the driver's seat</figcaption></figure>
+        <figure class="photo"><img src="img/chase.png" width="960" height="600" alt="Sisu Rally chase camera: a green rally car sliding through a snowy pine forest at sunrise, rivals ahead"><figcaption>Mustalampi, chase cam</figcaption></figure>
+        <figure class="photo"><img src="img/monaco.png" width="960" height="600" alt="Sisu Rally helicopter camera over the Monaco stage: palm trees, the harbour and the city streets"><figcaption>Monaco, from the helicopter</figcaption></figure>
+      </div>
     </header>
 
+    <div class="night">
     <main>
       <h2>What is Sisu Rally?</h2>
-      <p>Sisu Rally is a free rally game that runs right in your web browser, with no download and no sign&#8209;up. Race three rivals or the clock, win prize money, fix and tune your car in the garage, answer the phone when sponsors call and put your best times on the world leaderboard.</p>
+      <p>Sisu Rally is a free rally game that runs right in your web browser, with no download and no sign&#8209;up. Race your rivals or the clock, win prize money, build up your car in the garage and put your best times on the world leaderboard.</p>
       <div class="grid">
-        <div class="card"><h3>Drift the stages</h3><p>Nine stages on snow, ice, gravel and tarmac, with pace notes and changing weather.</p></div>
-        <div class="card"><h3>Build your car</h3><p>From the Rust Bucket Cup to Group B Legends: parts, setups and your own livery.</p></div>
-        <div class="card"><h3>World leaderboard</h3><p>Every finished time goes on the board, with splits against the record.</p></div>
-        <div class="card"><h3>Plays anywhere</h3><p>Keyboard, gamepad or touch, on a computer, phone or tablet.</p></div>
-      </div>
-      <div class="shots">
-        <figure><img src="img/chase.png" width="960" height="600" loading="lazy" alt="Sisu Rally chase camera: a green rally car sliding through a snowy pine forest at sunrise, rivals ahead"><figcaption>Chase camera in the snowy forest at sunrise</figcaption></figure>
-        <figure><img src="img/monaco.png" width="960" height="600" loading="lazy" alt="Sisu Rally helicopter camera over the Monaco stage: palm trees, the harbour and the city streets"><figcaption>Helicopter camera over the streets of Monaco</figcaption></figure>
+        <div class="card c1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20" stroke="currentColor" stroke-width="2"/><path d="M5 3h15v11H5z" fill="currentColor"/><path d="M5 3h3.75v3.67H5zM12.5 3h3.75v3.67H12.5zM8.75 6.67h3.75v3.66H8.75zM16.25 6.67H20v3.66h-3.75zM5 10.33h3.75V14H5zM12.5 10.33h3.75V14H12.5z" fill="#1c1a44"/></svg><h3>Drift the stages</h3><p>Nine stages on snow, ice, gravel and tarmac, with pace notes and changing weather.</p></div>
+        <div class="card c2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 6.5a5.5 5.5 0 0 1-7.3 5.2L6 19.9a2.1 2.1 0 0 1-3-3l8.2-8.2A5.5 5.5 0 0 1 17.5 1l-3.2 3.2.8 3.7 3.7.8z" fill="currentColor"/></svg><h3>Tune it your way</h3><p>Deep tuning: parts, setup and looks, from the Rust Bucket Cup to Group B Legends.</p></div>
+        <div class="card c3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v3h4.5v2.5a5 5 0 0 1-5 5 5 5 0 0 1-3.5 3V18h3.5v4h-9v-4H11v-2.5a5 5 0 0 1-3.5-3 5 5 0 0 1-5-5V5H7zM4.5 7c0 1.3.9 2.5 2.5 2.9V7zm15 0H17v2.9c1.6-.4 2.5-1.6 2.5-2.9z" fill="currentColor"/></svg><h3>World leaderboard</h3><p>Every finished time goes on the board, with splits against the record.</p></div>
+        <div class="card c4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h10a5 5 0 0 1 4.9 6l-.9 4.6a2.4 2.4 0 0 1-4.1 1.2L14.5 15.5h-5l-2.4 2.3A2.4 2.4 0 0 1 3 16.6L2.1 12A5 5 0 0 1 7 6z" fill="currentColor"/><path d="M7 9v5M4.5 11.5h5" stroke="#1c1a44" stroke-width="1.8"/><circle cx="16" cy="10" r="1.3" fill="#1c1a44"/><circle cx="18.4" cy="12.6" r="1.3" fill="#1c1a44"/></svg><h3>Plays anywhere</h3><p>Keyboard, gamepad or touch, on a computer, phone or tablet.</p></div>
       </div>
 
       <h2>Inspired by the classics</h2>
       <p>Sisu Rally is a love letter to the PC rally games of the 1990s and 2000s. It is inspired above all by RallySport (DOS, 1996), Death Rally (DOS, 1996) and GeneRally (Windows, 2002), and by the wild Mini rally films of the Finnish rally legend Timo Mäkinen. If you grew up with top-down and early 3D rally games on DOS, this is for you.</p>
+      <div class="shelf" aria-hidden="true">
+        <div class="disk" style="--c:#e8402a;--r:-4deg"><div class="lb"><b>RALLYSPORT</b><small>DOS · 1996</small></div></div>
+        <div class="disk" style="--c:#f08a2a;--r:3deg"><div class="lb"><b>DEATH RALLY</b><small>DOS · 1996</small></div></div>
+        <div class="disk" style="--c:#5fd8a0;--r:-2deg"><div class="lb"><b>GENERALLY</b><small>Windows · 2002</small></div></div>
+        <div class="vhs" style="--c:#f0c840;--r:2deg"><div class="win"><i></i><i></i></div><div class="lb"><b>TIMO MÄKINEN</b><small>Mini rally films</small></div></div>
+      </div>
     </main>
+    </div>
 
-    <footer>© 2026 JP Hakoluoto · Sisu Rally</footer>
+    <footer>
+      <div class="road" aria-hidden="true">
+        <div class="stripes"><i></i><i></i><i></i></div>
+        <svg class="car" viewBox="0 0 70 30"><path d="M4 20 L8 12 L22 11 L30 3 L50 3 L57 11 L66 13 L67 21 Z" fill="#e8e2d0"/><path d="M32 5 L48 5 L53 11 L28 11Z" fill="#5a6aa8"/><path d="M8 15h58v3H8z" fill="#e8402a"/><path d="M8 18h58v2H8z" fill="#f0c840"/><circle cx="17" cy="22" r="6" fill="#15151c"/><circle cx="17" cy="22" r="2.6" fill="#d8b46a"/><circle cx="54" cy="22" r="6" fill="#15151c"/><circle cx="54" cy="22" r="2.6" fill="#d8b46a"/><rect x="58" y="12" width="7" height="3" fill="#fff6b0"/></svg>
+      </div>
+      <p class="sisu"><b>SISU</b> · Finnish for grit: the stubborn will to keep your foot down when the road says lift.</p>
+      <p>© 2026 JP Hakoluoto · Sisu Rally</p>
+    </footer>
   </div>
 
   <div id="game"><canvas id="c" width="480" height="300" tabindex="0" aria-label="Sisu Rally game"></canvas></div>
