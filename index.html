@@ -82,20 +82,18 @@
 
     /* three photos from the game, lying in the snow like prints from a camera */
     .photos{position:relative;display:flex;justify-content:center;align-items:flex-start;margin-top:clamp(14px,3vh,30px);width:100%}
-    .photo{position:relative;margin:0 -8px;width:clamp(200px,min(29vw,42vh),340px);padding:8px 8px 0;background:#f2efe6;box-shadow:0 2px 0 #c9c4b4,0 12px 26px rgba(20,16,50,.45);
+    .photo{position:relative;margin:0 -8px;width:clamp(200px,min(29vw,42vh),340px);padding:8px 8px 26px;background:#f2efe6;box-shadow:0 2px 0 #c9c4b4,0 12px 26px rgba(20,16,50,.45);
      transform:rotate(var(--r)) translateY(var(--y,0));transition:transform .2s;z-index:1}
     .photo:hover{transform:rotate(0) scale(1.06);z-index:3}
     .photo:before{content:"";position:absolute;top:-9px;left:50%;width:58px;height:18px;margin-left:-29px;background:rgba(240,200,64,.55);transform:rotate(calc(var(--r)*-1.4))}
     .photo img{display:block;width:100%;height:auto;aspect-ratio:8/5;image-rendering:pixelated;background:#000}
-    .photo figcaption{padding:5px 2px 7px;font:italic 15px/1.2 "Segoe Print","Bradley Hand","Marker Felt","Comic Sans MS",cursive;color:#3a3866}
     .photo:nth-child(1){--r:-5deg;--y:8px}.photo:nth-child(2){--r:2.5deg;--y:-6px;z-index:2}.photo:nth-child(3){--r:-2deg;--y:10px}
     @media (max-width:640px){
      .lead{font-size:14px}
      .photos{display:block;height:calc(88vw + 50px);margin-top:16px}
      .photo{position:absolute;width:58vw;margin:0}
      .photo:nth-child(1){left:2vw;top:0}.photo:nth-child(2){right:2vw;top:25vw}.photo:nth-child(3){left:12vw;top:50vw}
-     .photo figcaption{font-size:12px}
-    }
+     }
 
     /* ---- below the fold: the night after the stage, aurora over the snow ---- */
     .night{position:relative;overflow:hidden;color:#e8e6f6;
@@ -137,16 +135,14 @@
     .vhs .lb{position:absolute;left:8%;right:8%;bottom:10%;height:32%;background:#f2efe6;border-left:8px solid var(--c);padding:4px 8px;color:#1a1a2a;text-align:left;line-height:1.15}
     .vhs b{display:block;font:italic 900 12.5px "Arial Black",Impact,sans-serif}.vhs small{font-size:11px;color:#55546a}
 
-    /* the end of the page: sisu, pines, and a rally car driving past on the stripes */
-    footer{position:relative;overflow:hidden;background:#0a0a1c;padding:96px 20px 22px;text-align:center;color:#9a98c0;font-size:13px}
+    /* the end of the page: pines, and a rally car driving past on the stripes */
+    footer{position:relative;overflow:hidden;background:#0a0a1c;padding:100px 20px 22px;text-align:center;color:#9a98c0;font-size:13px}
     footer:before{content:"";position:absolute;left:0;right:0;top:0;height:54px;
      background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='54'%3E%3Cpath d='M13 0L26 54H0Z' fill='%231a1838'/%3E%3C/svg%3E") 0 100%/26px 54px repeat-x}
     .road{position:absolute;left:0;right:0;top:60px;height:22px}
     .road .stripes{position:absolute;left:-20px;right:-20px;bottom:0;width:auto;margin:0}
     .car{position:absolute;bottom:13px;left:-90px;width:70px;animation:drive 11s linear infinite}
     @keyframes drive{to{transform:translateX(calc(100vw + 180px))}}
-    .sisu{max-width:560px;margin:16px auto 12px;font:italic 15px/1.5 Georgia,serif;color:#e8e6f6}
-    .sisu b{font:italic 900 16px "Arial Black",Impact,sans-serif;color:var(--gold);letter-spacing:.06em}
     @media (prefers-reduced-motion:reduce){.car{animation:none;left:10%}}
 
     /* ---- the game: hidden until PLAY, then as big as fits, 8:5, sharp pixels ---- */
@@ -178,30 +174,28 @@
       <h1 class="logo">SISU RALLY</h1>
       <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
       <p class="tag">FREE BROWSER RALLY GAME</p>
-      <p class="lead">Drift through snow, ice, gravel and tarmac, earn prize money, tune your car in the garage and race for the world leaderboard. No download, no sign&#8209;up.</p>
+      <p class="lead">Slide sideways through the corners and win the prize money. No download, no sign&#8209;up.</p>
       <button class="play" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v20" stroke="#fff" stroke-width="2"/><path d="M4 3h16v10H4z" fill="#fff"/><path d="M4 3h4v3.3H4zM12 3h4v3.3h-4zM8 6.3h4v3.4H8zM16 6.3h4v3.4h-4zM4 9.7h4V13H4zM12 9.7h4V13h-4z" fill="#111"/></svg>PLAY</button>
       <p class="note">Keyboard, gamepad or touch · on a phone, hold it sideways</p>
       <div class="photos">
-        <figure class="photo"><img src="img/screenshot.png" width="960" height="600" alt="Sisu Rally cockpit view: a frozen lake at sunset, two rivals ahead and a pace note for a sharp left"><figcaption>Sarriojärvi, from the driver's seat</figcaption></figure>
-        <figure class="photo"><img src="img/chase.png" width="960" height="600" alt="Sisu Rally chase camera: a green rally car sliding through a snowy pine forest at sunrise, rivals ahead"><figcaption>Mustalampi, chase cam</figcaption></figure>
-        <figure class="photo"><img src="img/monaco.png" width="960" height="600" alt="Sisu Rally helicopter camera over the Monaco stage: palm trees, the harbour and the city streets"><figcaption>Monaco, from the helicopter</figcaption></figure>
+        <figure class="photo"><img src="img/screenshot.png" width="960" height="600" alt="Sisu Rally cockpit view: a frozen lake at sunset, two rivals ahead and a pace note for a sharp left"></figure>
+        <figure class="photo"><img src="img/chase.png" width="960" height="600" alt="Sisu Rally chase camera: a green rally car sliding through a snowy pine forest at sunrise, rivals ahead"></figure>
+        <figure class="photo"><img src="img/monaco.png" width="960" height="600" alt="Sisu Rally helicopter camera over the Monaco stage: palm trees, the harbour and the city streets"></figure>
       </div>
     </header>
 
     <div class="night">
     <main>
       <h2>What is Sisu Rally?</h2>
-      <p>Sisu Rally is a free rally game that runs right in your web browser, with no download and no sign&#8209;up. Race your rivals or the clock, win prize money, build up your car in the garage and put your best times on the world leaderboard.</p>
       <div class="grid">
         <div class="card c1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20" stroke="currentColor" stroke-width="2"/><path d="M5 3h15v11H5z" fill="currentColor"/><path d="M5 3h3.75v3.67H5zM12.5 3h3.75v3.67H12.5zM8.75 6.67h3.75v3.66H8.75zM16.25 6.67H20v3.66h-3.75zM5 10.33h3.75V14H5zM12.5 10.33h3.75V14H12.5z" fill="#1c1a44"/></svg><h3>Drift the stages</h3><p>Nine stages on snow, ice, gravel and tarmac, with pace notes and changing weather.</p></div>
         <div class="card c2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 6.5a5.5 5.5 0 0 1-7.3 5.2L6 19.9a2.1 2.1 0 0 1-3-3l8.2-8.2A5.5 5.5 0 0 1 17.5 1l-3.2 3.2.8 3.7 3.7.8z" fill="currentColor"/></svg><h3>Tune it your way</h3><p>Deep tuning: parts, setup and looks, from the Rust Bucket Cup to Group B Legends.</p></div>
         <div class="card c3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v3h4.5v2.5a5 5 0 0 1-5 5 5 5 0 0 1-3.5 3V18h3.5v4h-9v-4H11v-2.5a5 5 0 0 1-3.5-3 5 5 0 0 1-5-5V5H7zM4.5 7c0 1.3.9 2.5 2.5 2.9V7zm15 0H17v2.9c1.6-.4 2.5-1.6 2.5-2.9z" fill="currentColor"/></svg><h3>World leaderboard</h3><p>Every finished time goes on the board, with splits against the record.</p></div>
-        <div class="card c4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h10a5 5 0 0 1 4.9 6l-.9 4.6a2.4 2.4 0 0 1-4.1 1.2L14.5 15.5h-5l-2.4 2.3A2.4 2.4 0 0 1 3 16.6L2.1 12A5 5 0 0 1 7 6z" fill="currentColor"/><path d="M7 9v5M4.5 11.5h5" stroke="#1c1a44" stroke-width="1.8"/><circle cx="16" cy="10" r="1.3" fill="#1c1a44"/><circle cx="18.4" cy="12.6" r="1.3" fill="#1c1a44"/></svg><h3>Plays anywhere</h3><p>Keyboard, gamepad or touch, on a computer, phone or tablet.</p></div>
       </div>
 
       <h2>Inspired by the classics</h2>
-      <p>Sisu Rally is a love letter to the PC rally games of the 1990s and 2000s. It is inspired above all by RallySport (DOS, 1996), Death Rally (DOS, 1996) and GeneRally (Windows, 2002), and by the wild Mini rally films of the Finnish rally legend Timo Mäkinen. If you grew up with top-down and early 3D rally games on DOS, this is for you.</p>
-      <div class="shelf" aria-hidden="true">
+      <p>A love letter to the PC rally games of the 1990s and 2000s, and to the wild Mini rally films of Timo Mäkinen. If you grew up with them, this is for you.</p>
+      <div class="shelf">
         <div class="disk" style="--c:#e8402a;--r:-4deg"><div class="lb"><b>RALLYSPORT</b><small>DOS · 1996</small></div></div>
         <div class="disk" style="--c:#f08a2a;--r:3deg"><div class="lb"><b>DEATH RALLY</b><small>DOS · 1996</small></div></div>
         <div class="disk" style="--c:#5fd8a0;--r:-2deg"><div class="lb"><b>GENERALLY</b><small>Windows · 2002</small></div></div>
@@ -215,7 +209,6 @@
         <div class="stripes"><i></i><i></i><i></i></div>
         <svg class="car" viewBox="0 0 70 30"><path d="M4 20 L8 12 L22 11 L30 3 L50 3 L57 11 L66 13 L67 21 Z" fill="#e8e2d0"/><path d="M32 5 L48 5 L53 11 L28 11Z" fill="#5a6aa8"/><path d="M8 15h58v3H8z" fill="#e8402a"/><path d="M8 18h58v2H8z" fill="#f0c840"/><circle cx="17" cy="22" r="6" fill="#15151c"/><circle cx="17" cy="22" r="2.6" fill="#d8b46a"/><circle cx="54" cy="22" r="6" fill="#15151c"/><circle cx="54" cy="22" r="2.6" fill="#d8b46a"/><rect x="58" y="12" width="7" height="3" fill="#fff6b0"/></svg>
       </div>
-      <p class="sisu"><b>SISU</b> · Finnish for grit: the stubborn will to keep your foot down when the road says lift.</p>
       <p>© 2026 JP Hakoluoto · Sisu Rally</p>
     </footer>
   </div>
