@@ -40,8 +40,8 @@
     "name": "Sisu Rally",
     "url": "https://sisurally.net/",
     "image": "https://sisurally.net/img/screenshot.png",
-    "screenshot": "https://sisurally.net/img/screenshot.png",
-    "description": "A free browser rally game by JP Hakoluoto, built on its own SisuEngine and inspired by RallySport (DOS, 1996), Death Rally (DOS, 1996) and GeneRally (Windows, 2002). Drift through the stages, build up your car in the garage and race for the world leaderboard.",
+    "screenshot": ["https://sisurally.net/img/screenshot.png", "https://sisurally.net/img/chase.png", "https://sisurally.net/img/monaco.png"],
+    "description": "A free browser rally game by JP Hakoluoto, inspired by RallySport (DOS, 1996), Death Rally (DOS, 1996) and GeneRally (Windows, 2002). Drift through the stages, build up your car in the garage and race for the world leaderboard.",
     "genre": ["Racing", "Rally"],
     "gamePlatform": ["Web browser", "Desktop", "Mobile"],
     "applicationCategory": "Game",
@@ -82,8 +82,14 @@
     .shot{position:relative;display:block;width:min(820px,100%);height:auto;margin:26px auto 0;aspect-ratio:8/5;border:3px solid #0a0c20;box-shadow:0 10px 40px rgba(10,12,32,.5);image-rendering:pixelated;background:#000}
     main{max-width:860px;margin:0 auto;padding:28px 20px 40px}
     h2{font:italic 900 22px "Arial Black",Impact,sans-serif;color:var(--warm);margin:34px 0 8px;letter-spacing:.02em}
-    h2:before{content:"";display:inline-block;width:26px;height:9px;margin-right:10px;vertical-align:middle;background:linear-gradient(180deg,#e8402a 0 33%,#f08a2a 0 66%,#f0c840 0);transform:skewX(-35deg)}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+    /* a rally tyre with a gold rim before each heading */
+    h2:before{content:"";display:inline-block;width:24px;height:24px;margin-right:10px;vertical-align:-4px;
+     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11.5' fill='%2315151c'/%3E%3Ccircle cx='12' cy='12' r='10.2' fill='none' stroke='%23464656' stroke-width='2' stroke-dasharray='2.2 1.8'/%3E%3Ccircle cx='12' cy='12' r='6' fill='%23d8b46a'/%3E%3Ccircle cx='12' cy='12' r='4.4' fill='%237a6034'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23d8b46a'/%3E%3C/svg%3E") center/contain no-repeat}
+    .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:18px 0 0}
+    .shots figure{margin:0}
+    .shots img{display:block;width:100%;height:auto;aspect-ratio:8/5;border:2px solid #0a0c20;image-rendering:pixelated;background:#000}
+    .shots figcaption{margin-top:4px;color:var(--dim);font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
     .card{background:rgba(6,10,20,.88);border:1px solid var(--bd);padding:12px 14px}
     .card h3{margin:0 0 2px;font-size:15px;color:var(--ink)}
     .card p{margin:0;color:var(--dim);font-size:14px}
@@ -119,7 +125,7 @@
       <h1 class="logo">SISU RALLY</h1>
       <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
       <p class="tag">FREE BROWSER RALLY GAME</p>
-      <p class="lead">Drift through snowy Finnish stages, earn prize money, tune your car in the garage and race for the world leaderboard. No download, no sign&#8209;up.</p>
+      <p class="lead">Drift through snow, ice, gravel and tarmac, earn prize money, tune your car in the garage and race for the world leaderboard. No download, no sign&#8209;up.</p>
       <button class="play" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v20" stroke="#fff" stroke-width="2"/><path d="M4 3h16v10H4z" fill="#fff"/><path d="M4 3h4v3.3H4zM12 3h4v3.3h-4zM8 6.3h4v3.4H8zM16 6.3h4v3.4h-4zM4 9.7h4V13H4zM12 9.7h4V13h-4z" fill="#111"/></svg>PLAY</button>
       <p class="note">Keyboard, gamepad or touch · on a phone, hold it sideways</p>
       <img class="shot" src="img/screenshot.png" width="960" height="600" alt="Sisu Rally: the view from the driver's seat on a frozen lake at sunset, two rivals ahead and a pace note for a sharp left">
@@ -127,20 +133,20 @@
 
     <main>
       <h2>What is Sisu Rally?</h2>
-      <p>Sisu Rally is a free rally game that runs right in your web browser, with no download and no sign-up. Race three rivals or the clock, win prize money, fix and tune your car in the garage, answer the phone when sponsors call and put your best times on the world leaderboard.</p>
+      <p>Sisu Rally is a free rally game that runs right in your web browser, with no download and no sign&#8209;up. Race three rivals or the clock, win prize money, fix and tune your car in the garage, answer the phone when sponsors call and put your best times on the world leaderboard.</p>
       <div class="grid">
-        <div class="card"><h3>Drift the stages</h3><p>Nine stages on snow, sheet ice, gravel and tarmac, with pace notes before every corner and weather that changes over the career.</p></div>
-        <div class="card"><h3>Build your car</h3><p>From the Rust Bucket Cup to Group B Legends: buy parts and cars, set them up for each stage and paint your own livery.</p></div>
-        <div class="card"><h3>World leaderboard</h3><p>Every finished time goes on the board, with split times against the world record.</p></div>
-        <div class="card"><h3>Plays anywhere</h3><p>On a computer with a keyboard or a gamepad, on a phone or tablet with touch controls.</p></div>
+        <div class="card"><h3>Drift the stages</h3><p>Nine stages on snow, ice, gravel and tarmac, with pace notes and changing weather.</p></div>
+        <div class="card"><h3>Build your car</h3><p>From the Rust Bucket Cup to Group B Legends: parts, setups and your own livery.</p></div>
+        <div class="card"><h3>World leaderboard</h3><p>Every finished time goes on the board, with splits against the record.</p></div>
+        <div class="card"><h3>Plays anywhere</h3><p>Keyboard, gamepad or touch, on a computer, phone or tablet.</p></div>
       </div>
-
-      <h2>How to play</h2>
-      <p><kbd>↑</kbd> gas · <kbd>↓</kbd> brake · <kbd>←</kbd> <kbd>→</kbd> steer · <kbd>Space</kbd> handbrake · <kbd>C</kbd> camera · <kbd>R</kbd> back on the road · <kbd>Esc</kbd> menu. WASD works too. On a phone, turn it sideways: steering on the left, pedals and handbrake on the right.</p>
+      <div class="shots">
+        <figure><img src="img/chase.png" width="960" height="600" loading="lazy" alt="Sisu Rally chase camera: a green rally car sliding through a snowy pine forest at sunrise, rivals ahead"><figcaption>Chase camera in the snowy forest at sunrise</figcaption></figure>
+        <figure><img src="img/monaco.png" width="960" height="600" loading="lazy" alt="Sisu Rally helicopter camera over the Monaco stage: palm trees, the harbour and the city streets"><figcaption>Helicopter camera over the streets of Monaco</figcaption></figure>
+      </div>
 
       <h2>Inspired by the classics</h2>
       <p>Sisu Rally is a love letter to the PC rally games of the 1990s and 2000s. It is inspired above all by RallySport (DOS, 1996), Death Rally (DOS, 1996) and GeneRally (Windows, 2002), and by the wild Mini rally films of the Finnish rally legend Timo Mäkinen. If you grew up with top-down and early 3D rally games on DOS, this is for you.</p>
-      <p>The game runs on SisuEngine, its own engine written from scratch in plain JavaScript: a software 3D renderer, car physics and music and sound made in the browser, with no libraries.</p>
     </main>
 
     <footer>© 2026 JP Hakoluoto · Sisu Rally</footer>
