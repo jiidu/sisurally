@@ -24,3 +24,13 @@ function wrapText(s,w,cw){const max=Math.max(4,Math.floor(w/(cw||4.85))),out=[];
  for(const para of String(s).split('\n')){let line='';for(const word of para.split(' ')){if((line?line+' ':'').length+word.length>max){out.push(line);line=word}else line=(line?line+' ':'')+word}out.push(line)}return out}
 function para(s,x,y,w,col,lh,sz){const ls=wrapText(s,w,sz?sz*.6:4.85);ls.forEach((l,i)=>txt(l,x,y+i*(lh||9),col||PAL.txt,sz||8,'left',0));return ls.length*(lh||9)}
 function selRow(x,y,w,h,on){if(!on)return;g.fillStyle=PAL.sel;g.fillRect(x,y,w,h);g.lineWidth=.8;g.strokeStyle=pulseCol();g.strokeRect(x+.5,y+.5,w-1,h-1)}
+/* the player's own settings, kept in this browser: draw distance, detail, snow and rain, rear mirror, volumes (0-10), camera shake, speed units */
+const OPT_DEF={dist:1,det:0,wx:1,mir:1,vM:10,vMu:10,vFx:10,shake:1,mph:0};
+const OPT=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('sisurally_opt')||'{}')||{}}catch(e){}return Object.assign({},OPT_DEF,o)})();
+function optSave(){try{localStorage.setItem('sisurally_opt',JSON.stringify(OPT))}catch(e){}}
+/* draw distance: how far the ground reaches and how far the clear-weather fog starts */
+const DDM=()=>[.75,1,1.3,1.6][OPT.dist]||1;
+/* fixed detail levels; 0 is AUTO, where the game lowers the detail itself when the frame rate drops */
+const DETF=[0,.4,.7,1];
+/* speed in the player's units: metres per second to km/h or mph */
+const SPK=()=>OPT.mph?2.23694:3.6,SPL=()=>OPT.mph?'MPH':'KM/H';

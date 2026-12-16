@@ -1,8 +1,15 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.34';
+const VERSION='0.4.35';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.35',date:'2026-12-16',d:['SETTINGS on the bookshelf has three pages: GRAPHICS, SOUND and OTHER.',
+  'GRAPHICS: DRAW DISTANCE from SHORT to VERY FAR, DETAIL (AUTO, LOW, MEDIUM or HIGH), lighter SNOW AND RAIN for slow computers, and the REAR MIRROR on or off.',
+  'SOUND: separate volumes for everything, the music and the engine and effects.',
+  'OTHER: CAMERA SHAKE on or off, and SPEED in KM/H or MPH.',
+  'RESET TO DEFAULTS puts every setting back as it is in a new game.',
+  'The start screen of a stage has a BACK button next to START RACE and START SOLO: it takes you back to the stage list.',
+  'A car swung sideways with the handbrake no longer stops dead in its slide: it keeps sliding and slows down on the tyres.']},
  {v:'0.4.34',date:'2026-12-16',d:['Your name and ACCOUNT are on the WORLD LEADERBOARD only. The WORLD TOP 10 and the WORLD RANKING no longer have the button.',
   'In the WORLD TOP 10, WORLD RECORD no longer runs into a long car name.']},
  {v:'0.4.33',date:'2026-12-16',d:['A man in a grey coat may come to the garage and offer to see to your rivals\' cars. Pay him, and in your next race their engines start to smoke or catch fire, some right at the start, some out on the stage.',
