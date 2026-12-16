@@ -1,8 +1,11 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.35';
+const VERSION='0.4.36';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.36',date:'2026-12-16',d:['Power and weight count from the start line: a small engine can no longer spin its tyres, so it pulls by its power, and a light car pulls harder than a heavy one.',
+  'The air holds the cars back at speed, so a strong engine reaches a higher top speed than a weak one, not only a longer gearing.',
+  'SISUTRONIC is gone: the A class cars put all their power down in the corners too, and it is up to you to keep them on the road.']},
  {v:'0.4.35',date:'2026-12-16',d:['SETTINGS on the bookshelf has three pages: GRAPHICS, SOUND and OTHER.',
   'GRAPHICS: DRAW DISTANCE from SHORT to VERY FAR, DETAIL (AUTO, LOW, MEDIUM or HIGH), lighter SNOW AND RAIN for slow computers, and the REAR MIRROR on or off.',
   'SOUND: separate volumes for everything, the music and the engine and effects.',
