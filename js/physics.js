@@ -4,6 +4,10 @@ const S=2.3,GR=9.81,DT=1/60,SUB=4,ROADW=1.75;
 /* the engine's pull: the most force the wheels get is power x final drive / TQD, so a small engine cannot spin its tyres
    and accelerates by its power from the start. AERO is the air's drag, so the power, not only the gearing, sets the top speed */
 let TQD=64,AERO=2;
+/* the stock gearing goes longer with the engine parts (as the cube root of the power, like the air's drag), so more power gives a higher top speed */
+/* four-wheel drive loses part of the power in its extra shafts and diffs (AWDEFF); the driven wheels of a two-wheel-drive car
+   get TRAC2 times the pull before they spin, and use it without losing that much side grip, so two driven wheels are not half of four */
+let AWDEFF=.88,TRAC2=1.25;const driveEff=def=>def.drive=='AWD'?AWDEFF:1;
 /* no dice in the driving: everything that can change a run is seeded per stage.
    PRND is the player's own stream (the same driving always gives the same result), ARND drives the rivals. */
 let PRND=rng(1),ARND=rng(2);
@@ -18,13 +22,13 @@ function setupFactors(su,tr){const sf=SURF[tr.surf],tyreF=tyreBy(su.tyre).g[tr.s
 function effSetup(pr,setup){const su=Object.assign({},DEF_SETUP,setup||{});
  if(!pr.gear)su.fd=DEF_SETUP.fd;if(!pr.coil){su.spring=5;su.height=5}if(!pr.arb){su.arbF=5;su.arbR=5}if(!pr.lsd){su.diff=0;su.split=50}if(!pr.bias)su.bias=DEF_SETUP.bias;return su}
 function mkCar(def,pr,setup,tr,o){pr=pr||{};o=o||{};const su=effSetup(pr,setup);
- const P=def.kw*1000*powerMul(pr),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0));
+ const P=def.kw*1000*powerMul(pr)*driveEff(def),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0));
  const L=2.45,a=L*(1-def.wf),b=L*def.wf,F=setupFactors(su,tr),muB=SURF[tr.surf].mu*F.tyreF*F.mech*(def.grip||1)*tyreQ(pr),muOff=.7*tyreBy(su.tyre).g[tr.summer?'gravel':'snow']*F.pF*tyreQ(pr);
  return{def,pr,su,F,look:o.look||defLook(def),dmg:0,stuckT:0,parts:carParts(def,o.look||defLook(def),pr),P,m,L,a,b,I:m*a*b*1.15,
   muA:tr.asph?SURF.tarmac.mu*tyreBy(su.tyre).g.tarmac/(SURF[tr.surf].mu*tyreBy(su.tyre).g[tr.surf]):1,
   muF:muB*(1.06-.012*su.arbF)*(o.player?1.12:1),muR:muB*(1.06-.012*su.arbR)*(o.player?1.12:1),muOff:muOff*(o.player?1.15:1),betaT:o.player?.7:.3,cs:o.player?1:0,offK:1.4-.08*su.height,betaK:o.player?10:7,B:9+.2*(su.spring-5)+.15*(su.arbF+su.arbR-10),
-  vmax:def.K/su.fd,Fpeak:P*su.fd/TQD,rollRoad:.012+.006*Math.max(0,2-su.p),rollOff:.045*(1.4-.08*su.height),
-  diff:su.diff/100,split:def.drive=='AWD'?su.split/100:(def.drive=='RWD'?1:0),bias:su.bias/100,
+  vmax:def.K/su.fd*Math.cbrt(powerMul(pr)),Fpeak:P*su.fd/TQD,rollRoad:.012+.006*Math.max(0,2-su.p),rollOff:.045*(1.4-.08*su.height),
+  diff:su.diff/100,trF:def.drive=='FWD'?TRAC2:1,trR:def.drive=='RWD'?TRAC2:1,split:def.drive=='AWD'?su.split/100:(def.drive=='RWD'?1:0),bias:su.bias/100,
   bottomRisk:Math.max(0,(2+4*tr.bump)-(su.height*.6+su.spring*.3))*.004*tr.bump,
   x:0,z:0,y:0,h:0,vx:0,vz:0,r:0,delta:0,ax:0,u:0,vlat:0,spd:0,thrIn:0,stIn:0,spin:false,lim:false,aF:0,aR:0,bumpT:0,bounce:0,off:false,thrOn:false,
   idx:0,prog:0,lat:0,laps:0,lapT:[],lapStart:0,fin:null,wrong:0,tl:[null,null],ph:Math.random()*6,
@@ -50,7 +54,7 @@ function physStep(cr,inp,isPlayer){
   if(inp.brk>0&&u<1.5&&!inp.stop){rev=true;if(u>-6)Fd=-inp.brk*cr.Fpeak*.3}
   const lk=cr.launch>0?(cr.launchK>0?1.12:.6):1;if(cr.launch>0&&cr.launchK>0)Fd*=1.12;
   let FxR=Fd*cr.split,FxF=Fd*(1-cr.split);
-  const cf=Math.min(1,Math.abs(r)*1.5),capF=DF*(1-.3*(1-cr.diff)*cf)*lk,capR=DR*(1-.3*(1-cr.diff)*cf)*lk;
+  const cf=Math.min(1,Math.abs(r)*1.5),capF=DF*cr.trF*(1-.3*(1-cr.diff)*cf)*lk,capR=DR*cr.trR*(1-.3*(1-cr.diff)*cf)*lk;
   let spF=false,spR=false;
   const tk=.8;
   if(Math.abs(FxF)>capF*tk){FxF=Math.sign(FxF)*capF*tk;spF=true}if(Math.abs(FxR)>capR*tk){FxR=Math.sign(FxR)*capR*tk;spR=true}
@@ -61,7 +65,7 @@ function physStep(cr,inp,isPlayer){
   const uu=Math.max(au,2.5),aF=Math.atan2(v+a*r,uu)-dl*(u<-.5?-1:1),aR=Math.atan2(v-b*r,uu);
   let FyF=-DF*Math.sin(1.3*Math.atan(cr.B*aF)),FyR=-DR*Math.sin(1.3*Math.atan(cr.B*aR));
   const dri=cr.cs&&au>10&&!off?DRI*clamp((Math.abs(inp.steer)-.5)/.5,0,1)*clamp(inp.thr*1.5,0,1):0;
-  const latF=Math.sqrt(Math.max(0,DF*DF-FxF*FxF))*(spF?.85:1)*(lkF?(cr.cs?.85:.3):1),latR=Math.sqrt(Math.max(0,DR*DR-FxR*FxR))*(spR?.8:1)*(lkR?(cr.cs?.85:.3):1)*(inp.hb?.3:1)*(1-dri);
+  const latF=Math.sqrt(Math.max(0,DF*DF-(FxF/cr.trF)**2))*(spF?.85:1)*(lkF?(cr.cs?.85:.3):1),latR=Math.sqrt(Math.max(0,DR*DR-(FxR/cr.trR)**2))*(spR?.8:1)*(lkR?(cr.cs?.85:.3):1)*(inp.hb?.3:1)*(1-dri);
   FyF=clamp(FyF,-latF,latF);FyR=clamp(FyR,-latR,latR);
   const roll=(off?cr.rollOff:cr.rollRoad)*m*GR*clamp(u/.5,-1,1)+(OD?depth*(OD[0]+OD[1]*au/10)*m*GR*clamp(u/.5,-1,1)*am:0),drag=AERO*u*au,cd=Math.cos(dl),sd=Math.sin(dl);
   const Fx=FxF*cd-FyF*sd+FxR-drag-roll,Fy=FxF*sd+FyF*cd+FyR;

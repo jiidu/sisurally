@@ -668,14 +668,19 @@ function garageRev(t){const G=GREV,ok=scr=='garage'&&driveIn>=1&&!callOpen&&!vis
  G.thr0=thr;G.shake=G.on?.3+G.rpm:0;return G.on>0}
 /* washing the car: a slosh of water and the sponge squeaking */
 function sfxSplash(){if(!AC||muted)return;const t=AC.currentTime;nzb(t,.4,.1,'lowpass',1600,master,.7);nzb(t+.04,.28,.05,'bandpass',3000,master,1.4);for(let i=0;i<4;i++)setTimeout(()=>blip(450+Math.random()*700,.05,.018,'sine'),60+i*70);setTimeout(()=>blip(1900+Math.random()*300,.06,.012,'square'),300)}
-let turbo0=false,turboB=0;
+let turbo0=false,turboB=0,bigOn=false;
+/* one anti-lag bang: a thump and a crack from the exhaust */
+function sfxBang(v){if(!AC||muted||v<.05)return;const t=AC.currentTime;kick(t,.45*v,master);nzb(t,.08,.32*v,'lowpass',900,master);nzb(t,.025,.16*v,'highpass',2600,master)}
 let scrO=null,scrF=null,scrG=null;
 function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,hum=0,scrch=0;
  /* the replay plays the same sounds from the recording, quieter when the TV camera stands far away */
  const rpl=scr=='replay'&&REPLAY&&REPLAY.camP,RP=scr=='race'&&RS?RS.player:rpl?REPLAY.player:null,ph=scr=='race'&&RS?RS.phase:'go',vol=rpl?replayVol():1;
  if(RP){const p=RP,ratio=ph=='count'?(p.lrpm||0)*.85:clamp(Math.abs(p.u)/p.vmax,0,1),gear=Math.min(4,Math.floor(ratio*5)),w=ratio*5-gear;
   ef=27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.lim?((fr>>1)&1)*9:0)+(p.thrOn&&p.spd>6?clamp(Math.atan2(Math.abs(p.vlat),Math.abs(p.u)+1)*55,0,24):0);/* sliding on the throttle: the wheels spin up and the engine screams */eg=ph=='pause'?0:(p.thrOn?.11:.07);engF.frequency.setTargetAtTime(330+ratio*1100+(p.thrOn?380:0),t,.05);
-  if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}sk=ph=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22);
+  if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}
+  /* the A class: a deeper, louder and rawer engine, and anti-lag bangs when you change up and crackles when you lift off at high revs */
+  if(p.def.cls==3){eg*=1.6;ef*=.88;engF.frequency.setTargetAtTime(900+ratio*1300+(p.thrOn?600:0),t,.05);
+   if(ph=='go'&&!p.wreck){if(engCut==5)sfxBang(.9*vol);if(bigOn&&!p.thrOn&&ratio>.3)sfxBang(.8*vol);else if(!p.thrOn&&ratio>.35&&Math.random()<.06*ratio)sfxBang((.25+.45*Math.random())*vol)}bigOn=p.thrOn}sk=ph=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22);
   /* a turbo car hisses when you lift off after building boost */
   {const on=ph=='count'?p.thrOn:(ph=='go'&&p.thrOn&&!p.wreck),lv=ph=='count'?(p.lrpm||0):ratio;if(on)turboB=Math.min(1,turboB+.025);else{if(turbo0&&turboB>.3&&lv>.3&&hasTurbo(p.def,p.pr))sfxTurbo(turboB*(.4+.6*lv)*vol,!!(p.pr&&p.pr.tb2));turboB=Math.max(0,turboB-.1)}turbo0=on}
   /* on tarmac a slide is a tyre screech, not a gravel hiss */if(groundKind(p)=='tarmac'){scrch=ph=='pause'?0:clamp((Math.abs(p.vlat)-1.2)*.012,0,.05)+(p.spin&&p.spd>2?.02:0);sk*=.2}
