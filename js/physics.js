@@ -4,6 +4,7 @@ const S=2.3,GR=9.81,DT=1/60,SUB=4,ROADW=1.75;
 /* the engine's pull: the most force the wheels get is power x final drive / TQD, so a small engine cannot spin its tyres
    and accelerates by its power from the start. AERO is the air's drag, so the power, not only the gearing, sets the top speed */
 let TQD=64,AERO=2;
+/* the stock gearing goes longer with the engine parts (as the cube root of the power, like the air's drag), so more power gives a higher top speed */
 /* four-wheel drive loses part of the power in its extra shafts and diffs (AWDEFF); the driven wheels of a two-wheel-drive car
    get TRAC2 times the pull before they spin, and use it without losing that much side grip, so two driven wheels are not half of four */
 let AWDEFF=.88,TRAC2=1.25;const driveEff=def=>def.drive=='AWD'?AWDEFF:1;
@@ -26,7 +27,7 @@ function mkCar(def,pr,setup,tr,o){pr=pr||{};o=o||{};const su=effSetup(pr,setup);
  return{def,pr,su,F,look:o.look||defLook(def),dmg:0,stuckT:0,parts:carParts(def,o.look||defLook(def),pr),P,m,L,a,b,I:m*a*b*1.15,
   muA:tr.asph?SURF.tarmac.mu*tyreBy(su.tyre).g.tarmac/(SURF[tr.surf].mu*tyreBy(su.tyre).g[tr.surf]):1,
   muF:muB*(1.06-.012*su.arbF)*(o.player?1.12:1),muR:muB*(1.06-.012*su.arbR)*(o.player?1.12:1),muOff:muOff*(o.player?1.15:1),betaT:o.player?.7:.3,cs:o.player?1:0,offK:1.4-.08*su.height,betaK:o.player?10:7,B:9+.2*(su.spring-5)+.15*(su.arbF+su.arbR-10),
-  vmax:def.K/su.fd,Fpeak:P*su.fd/TQD,rollRoad:.012+.006*Math.max(0,2-su.p),rollOff:.045*(1.4-.08*su.height),
+  vmax:def.K/su.fd*Math.cbrt(powerMul(pr)),Fpeak:P*su.fd/TQD,rollRoad:.012+.006*Math.max(0,2-su.p),rollOff:.045*(1.4-.08*su.height),
   diff:su.diff/100,trF:def.drive=='FWD'?TRAC2:1,trR:def.drive=='RWD'?TRAC2:1,split:def.drive=='AWD'?su.split/100:(def.drive=='RWD'?1:0),bias:su.bias/100,
   bottomRisk:Math.max(0,(2+4*tr.bump)-(su.height*.6+su.spring*.3))*.004*tr.bump,
   x:0,z:0,y:0,h:0,vx:0,vz:0,r:0,delta:0,ax:0,u:0,vlat:0,spd:0,thrIn:0,stIn:0,spin:false,lim:false,aF:0,aR:0,bumpT:0,bounce:0,off:false,thrOn:false,
