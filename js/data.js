@@ -1,8 +1,10 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.36';
+const VERSION='0.4.37';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.37',date:'2026-12-16',d:['Four-wheel drive loses 12% of its power in the extra shafts and diffs.',
+  'The driven wheels of a front- or rear-wheel-drive car grip better under power and spin less, so a light car with all the parts now beats a four-wheel-drive car without them, also on snow.']},
  {v:'0.4.36',date:'2026-12-16',d:['Power and weight count from the start line: a small engine can no longer spin its tyres, so it pulls by its power, and a light car pulls harder than a heavy one.',
   'The air holds the cars back at speed, so a strong engine reaches a higher top speed than a weak one, not only a longer gearing.',
   'SISUTRONIC is gone: the A class cars put all their power down in the corners too, and it is up to you to keep them on the road.']},
@@ -288,7 +290,7 @@ const PARTS=[
 const clsN=i=>CLASSES[i].id+' CLASS',clsFull=i=>clsN(i)+' '+CLASSES[i].n;
 /* ---------- car stats on a 0-100 scale (shown in the dealer and the parts shop) ---------- */
 const STAT_N=['SPEED','ACCELERATION','HANDLING','GRIP','BRAKING'];
-function statRaw(def,pr){pr=pr||{};const P=def.kw*powerMul(pr),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
+function statRaw(def,pr){pr=pr||{};const P=def.kw*powerMul(pr)*driveEff(def),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
  return[def.K*(pr.gear?1.04:1)+Math.cbrt(P)*7,
   Math.sqrt(P/m*(aw?1.18:fw?.96:1)),
   def.grip*(1-Math.abs(def.wf-.52)*.6)*(aw?1.08:fw?1.02:1)*(1+(pr.coil?.06:0)+(pr.arb?.05:0)+(pr.lsd?.06:0))*(1+(1-m/def.kg)*.7),
