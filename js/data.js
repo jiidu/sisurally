@@ -1,18 +1,19 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.31';
+const VERSION='0.4.32';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.31',date:'2026-12-16',d:['The tax man now comes every five races and takes 30% of what you really earned: prizes, sponsors and class bonuses, less the repairs. Send him away and the bill grows by half.',
+ {v:'0.4.32',date:'2026-12-16',d:['The tax man now comes every five races and takes 30% of what you really earned: prizes, sponsors and class bonuses, less the repairs. Send him away and the bill grows by half.',
   'Leave the second bill unpaid and the TAX BEAR comes, with a briefcase, and drives off in the car worth closest to your debt. Your last car is safe, but then he takes cash and parts.',
   'A FINANCE BOOK on the bookshelf: what you have earned, what the repairs have cost, the tax you have paid and the tax that is coming.',
   'Sponsors want to be seen. Start a race in a dirty car and they pay 25% less and ring you about it, the second time 50% less, and the third time the sponsor leaves. The bucket in the garage fixes it.',
   'A car takes five sponsors at most. If you had more, the five that pay best stay.',
-  'The Group B cars have SISUTRONIC, a driving computer years ahead of its time: traction control, an active centre diff and torque vectoring keep all that power on the road in the corners.',
+  'The A class cars have SISUTRONIC, a driving computer years ahead of its time: traction control, an active centre diff and torque vectoring keep all that power on the road in the corners.',
   'Deep snow, mud and grass beside the road slow the car down a lot, so short cuts no longer pay. A wheel over the edge still costs very little.',
   'No more choosing tire types: the right tires go on for every stage. The parts shop still sells better brands.',
   'ADD TO ALL on the tuning screen copies the setup to every stage and the test area.',
-  'The credits thank Joona "Munankeitin" Hakoluoto.']},
+  'The classes are called D, C, B and A CLASS everywhere, each with its own series: RUST BUCKET CUP, CLUBMAN TROPHY, NATIONALS and LEGENDS. The car dealer shows the class and the series of every car.',
+  'The credits thank Joona "Munankeitin" Hakoluoto for testing and ideas.']},
  {v:'0.4.29',date:'2026-12-14',d:['The front page text is shorter and clearer: challenging, varied stages inspired by daring Finnish rally driving, no download, no sign-up, just fun.','The title shown in search results is now just Sisu Rally – Free Browser Rally Game.']},
  {v:'0.4.28',date:'2026-12-12',d:['sisurally.net opens on a new front page: photos from the stages, what the game is, the games that inspired it, and a big PLAY button that starts the game.','On a phone, PLAY goes full screen and turns the game sideways where the phone allows it. The turn your phone screen now has the colours and logo of Sisu Rally.','The touch buttons are smaller and carry icons instead of words: arrows for steering, two pedals, the (P) lamp for the handbrake, and reset, camera and a three-line menu button in the corner.']},
  {v:'0.4.24',date:'2026-12-09',d:['The game draws a little faster: on 120 and 144 Hz screens the same picture is no longer drawn two or three times over, and night stages and snowstorms take less work per frame.']},
@@ -146,8 +147,8 @@ const recTyre=tr=>tr.test?'spikes':({snow:'winter',packed:'winter',ice:'studded'
 const CLASSES=[
  {id:'D',n:'RUST BUCKET CUP',prize:[3000,1500,750,0],dnf:.07,bonus:6000,mult:1,skill:1,aiGrip:1.5,aiMu:1,liv:'rust',aiParts:{},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'winter',ice:'studded'}},
  {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.05,bonus:15000,mult:2.5,skill:1,aiGrip:1.45,aiMu:.95,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.03,bonus:40000,mult:6,skill:.96,aiGrip:1.35,aiMu:.88,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1,tq1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.02,bonus:0,mult:14,skill:.97,aiGrip:1.25,aiMu:.82,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1,tq1:1,tq2:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
+ {id:'B',n:'NATIONALS',prize:[16000,8000,4000,0],dnf:.03,bonus:40000,mult:6,skill:.96,aiGrip:1.35,aiMu:.88,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1,tq1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'A',n:'LEGENDS',prize:[40000,20000,10000,0],dnf:.02,bonus:0,mult:14,skill:.97,aiGrip:1.25,aiMu:.82,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1,tq1:1,tq2:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
 
 /* K = top speed (m/s) x final drive ratio. wf = share of weight on front axle. */
 const CARS=[
@@ -266,7 +267,9 @@ const PARTS=[
  {id:'eng2',n:'ENGINE STAGE 2',base:2800,req:'eng1',d:'Ported head and a sport camshaft. +25% power.'},
  {id:'eng3',n:'ENGINE STAGE 3',base:5500,req:'eng2',d:'Forged internals and a wild tune. +40% power.'},
  {id:'tb1',n:'HYBRID TURBO',base:2200,d:'A bigger turbo with a hungrier compressor. +10% power, and a whoosh every time you lift.'},
- {id:'tb2',n:'GROUP B TURBO',base:4800,req:'tb1',d:'A turbo the size of a bucket. +20% power, and the whoosh is heard in the next village.'}];
+ {id:'tb2',n:'COMPETITION TURBO',base:4800,req:'tb1',d:'A turbo the size of a bucket. +20% power, and the whoosh is heard in the next village.'}];
+/* a class is always called by its letter first, and its series after it: A CLASS, A CLASS LEGENDS */
+const clsN=i=>CLASSES[i].id+' CLASS',clsFull=i=>clsN(i)+' '+CLASSES[i].n;
 /* ---------- car stats on a 0-100 scale (shown in the dealer and the parts shop) ---------- */
 const STAT_N=['SPEED','ACCELERATION','HANDLING','GRIP','BRAKING'];
 function statRaw(def,pr){pr=pr||{};const P=def.kw*powerMul(pr),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
@@ -327,7 +330,7 @@ const SPONSORS=[
  {id:'kanava',cat:'media',s:'KANAVA5',logo:'star',col:[140,30,140],tc:[255,255,255],n:'KANAVA 5 TELEVISION',per:4000,win:8000,cls:2,text:'Kanava 5 television! We want rally on TV, and rally on TV wants you. 4000 per race. Please crash photogenically.'},
  {id:'tunturi',cat:'travel',s:'TUNTURI',logo:'tree',col:[255,255,255],tc:[20,90,50],n:'TUNTURI SKI RESORT',per:3000,win:5000,cls:2,text:'Tunturi ski resort. Our slopes are steep, our coffee is hot and our sauna is hotter. Wear our logo: 3000 a race.'},
  {id:'tauno',cat:'phone',s:'TAUNO',logo:'phone',col:[200,200,40],tc:[30,30,30],n:'TELE-TAUNO PAGERS',per:2500,win:6000,cls:2,text:'Tele-Tauno pagers! Beep beep! Mobile phones are a fad. Pagers are forever. 2500 per race, 6000 per win. Beep.'},
- {id:'salami',cat:'food',s:'SALAMI',logo:'sausage',col:[160,20,40],tc:[255,240,200],n:'SUOMI-SALAMI',per:7000,win:14000,cls:3,text:'Suomi-Salami, the national sausage of Group B. 7000 a race. You will smell slightly of salami. Everyone does.'},
+ {id:'salami',cat:'food',s:'SALAMI',logo:'sausage',col:[160,20,40],tc:[255,240,200],n:'SUOMI-SALAMI',per:7000,win:14000,cls:3,text:'Suomi-Salami, the national sausage of the A class. 7000 a race. You will smell slightly of salami. Everyone does.'},
  {id:'pankki',cat:'bank',s:'PANKKI',logo:'crown',col:[20,50,40],tc:[230,200,90],n:'PERÄMETSÄ SAVINGS BANK',per:9000,win:16000,cls:3,text:'Good morning, Perämetsä Savings Bank. We do not normally sponsor dangerous things, but our manager saw you drive and fainted with joy. 9000 per race.'},
  {id:'salama',cat:'drink',s:'SALAMA',logo:'bolt',col:[20,20,20],tc:[120,255,60],n:'SALAMA ENERGY DRINK',per:10000,win:12000,cls:3,text:'SALAMA ENERGY! Taurine! Sugar! More taurine! 10000 per race. Drink one before the start. Maybe half.'}];
 const LOGOS={sausage:'0000001111111111111000000',hammer:'1111011110001000010000100',flame:'0010001100011101111101110',icecream:'0111011111111110111000100',bun:'0000001110110111111100000',drop:'0010001110111111111101110',house:'0010001110111111101111011',radio:'1000001000111111010111111',deer:'1010111111001000111001110',phone:'1111010010111101111011110',cup:'0101000000111101110111110',fish:'0000001101111110110100000',bolt:'0011001100111100011001100',wheel:'0111010001101011000101110',star:'0010011111011100101010001',tree:'0010001110001000111011111',crown:'1010111111111110000000000'};

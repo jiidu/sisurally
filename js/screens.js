@@ -555,7 +555,7 @@ function drawFinance(){const F=fin(),t=F.tot,open=taxOpen(),due=taxDue(),neg=a=>
  y=116;txt('LATEST ENTRIES',166,y,PAL.warm,7);y+=10;const L=F.log.slice(-6).reverse();if(!L.length)para('Nothing yet. Drive a race and the numbers will follow.',166,y,134,PAL.dim,8,6);
  for(const q of L){txt('RACE '+q.r,166,y,PAL.lab,5);txt(FINN[q.k],194,y,PAL.dim,5.2);txt((q.a<0?'-':'+')+bigN(Math.abs(q.a)),300,y,q.a<0?PAL.red:PAL.grn,6,'right');y+=9}}
 function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls];let y=33;const kv=(k,v,x,col)=>{txt(k,x,y,PAL.lab,6);txt(v,x+138,y,col||PAL.txt,6.5,'right')};
- kv('CLASS',C.id+' - '+C.n,16,PAL.warm);kv('CASH',mk(save.money),164,PAL.warm);y+=10;
+ kv('CLASS',clsFull(save.cls),16,PAL.warm);kv('CASH',mk(save.money),164,PAL.warm);y+=10;
  kv('STAGES DRIVEN',''+(save.raceN||0),16);kv('CARS OWNED',''+Object.keys(save.owned).length,164);y+=10;
  kv('SPONSORS',''+(save.sponsors||[]).length,16);kv('WORLD LEADERBOARD',save.lbName||'NO NAME YET',164,PAL.grn);y+=15;
  txt('STAGE',16,y,PAL.lab,6);txt('WORLD #1',150,y,PAL.lab,6,'right');txt('YOUR BEST',204,y,PAL.lab,6,'right');txt('BEST FINISH',266,y-8,PAL.lab,5,'center');CLASSES.forEach((c,i)=>txt(c.id,227+i*26,y,PAL.lab,6,'center'));
@@ -717,7 +717,7 @@ function noteSign(R,p){const n=R.note;if(!n||R.phase!='go'||p.fin!=null||p.idx>n
  const nm=noteName(n).split(' ');txt(nm[0],x+4,y+37,'#fff0c8',6,'left');if(nm[1])txt(nm[1],x+4,y+44.5,'#fff0c8',6,'left');
  txt(dm<12?'NOW':Math.round(dm/10)*10+' M',x+w-3,y+44.5,dm<12?PAL.warm:PAL.dim,5.4,'right',0);
  if(R.noteT<50&&(R.noteT>>2)&1){g.fillStyle='#ff5030';g.beginPath();g.arc(x+w-5,y+5,1.6,0,TAU);g.fill()}}
-function topBar(){g.fillStyle='rgba(4,6,12,.9)';g.fillRect(0,0,LW,10);const d=curDef();txt(mk(save.money),4,7.5,PAL.warm,7);if(scr!='garage')txt('CLASS '+CLASSES[save.cls].id+'  ·  '+d.n,LW/2,7.5,PAL.txt,7,'center');else if(typeof lbStats=='function'){const st=lbStats();if(st){const on=Math.max(1,st.online);g.fillStyle=(fr>>5)&1?'#5ee08a':'#3aa860';g.beginPath();g.arc(LW/2-30,4.6,2,0,TAU);g.fill();txt(on+' ONLINE NOW',LW/2-25,7.5,PAL.grn,6.5)}}txt('SPONSORS: '+(save.sponsors||[]).length,LW-4,7.5,PAL.dim,7,'right')}
+function topBar(){g.fillStyle='rgba(4,6,12,.9)';g.fillRect(0,0,LW,10);const d=curDef();txt(mk(save.money),4,7.5,PAL.warm,7);if(scr!='garage')txt(clsN(save.cls)+'  ·  '+d.n,LW/2,7.5,PAL.txt,7,'center');else if(typeof lbStats=='function'){const st=lbStats();if(st){const on=Math.max(1,st.online);g.fillStyle=(fr>>5)&1?'#5ee08a':'#3aa860';g.beginPath();g.arc(LW/2-30,4.6,2,0,TAU);g.fill();txt(on+' ONLINE NOW',LW/2-25,7.5,PAL.grn,6.5)}}txt('SPONSORS: '+(save.sponsors||[]).length,LW-4,7.5,PAL.dim,7,'right')}
 function penaTip(){if(save.callQ&&save.callQ.length)return 'The phone is ringing. Better answer it.';if(!LAST&&save.raceN==0)return '';if(!save.coffee&&tipIdx%3==0)return 'No coffee yet. My eyes feel heavy.';
  return ''}
 function penaBox(s){g.fillStyle='rgba(6,8,14,.9)';g.fillRect(6,172,262,25);g.strokeStyle='#4a3c2a';g.lineWidth=.8;g.strokeRect(6.5,172.5,261,24);para(s,12,181,250,'#d6dde9',8,7)}
@@ -794,11 +794,11 @@ const SCREENS={
    if(visitOpen){const cv=curVisit();if(k=='enter')answerVisit(true);else if(k=='esc')answerVisit(!cv||cv.v.t=='pay'||!!cv.e.again);return}if(k=='left'||k=='up'||k=='right'||k=='down')gNav(k);
    else if(k=='enter'){const sp=GSPOTS.find(q=>q.id==GORDER[gsel]);sfxOk();if(sp.id!='coffee')msgBox=null;sp.act()}
    else if(k=='esc'){writeSave();go('title')}}},
- events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  CLASS '+C.id+': '+C.n);
+ events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  '+clsFull(save.cls));
   TRACKS.forEach((tr,i)=>{const y=37+i*11.6;selRow(12,y-8.3,152,11,sel==i);hot(12,y-8.3,152,11,{i,act:1});g.fillStyle=tr.surf=='tarmac'?'#70747e':tr.surf=='gravel'?'#b08a5a':tr.surf=='ice'?'#7a9ac8':tr.surf=='packed'?'#c8d0dc':'#ffffff';g.fillRect(16,y-6,4,4);
    txt(tr.n,24,y,sel==i?PAL.txt:PAL.dim,7);const res=save.results[i+'_'+save.cls];txt(res?['1ST','2ND','3RD','4TH'][res-1]:'',160,y,res==1?PAL.grn:PAL.dim,6,'right')});
-  {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=Math.max(114,37+TRACKS.length*11.6+4);txt('CLASS '+C.id+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO CLASS '+CLASSES[save.cls+1].id+' - '+CLASSES[save.cls+1].n+'.':'TOP CLASS. WIN EVERY STAGE TO BECOME THE FLYING FINN.',16,yy,148,PAL.dim,7.5,6)+4;
-   if(d.cls<save.cls)para('YOUR '+d.n+' IS ONLY A CLASS '+CLASSES[d.cls].id+' CAR. TOUGH FIGHT AHEAD.',16,yy,148,PAL.red,7.5,6)}
+  {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=Math.max(114,37+TRACKS.length*11.6+4);txt(clsN(save.cls)+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO THE '+clsFull(save.cls+1)+'.':'TOP CLASS. WIN EVERY STAGE TO BECOME THE FLYING FINN.',16,yy,148,PAL.dim,7.5,6)+4;
+   if(d.cls<save.cls)para('YOUR '+d.n+' IS ONLY A '+clsN(d.cls)+' CAR. TOUGH FIGHT AHEAD.',16,yy,148,PAL.red,7.5,6)}
   evSel=sel;const tr=TRACKS[sel];panel(168,30,140,150,null);stageMap(sel,173,35,130,56);let y=100;
   txt(tr.n,174,y,PAL.txt,8);y+=9;txt(surfName(tr)+' · '+tr.bumpTxt,174,y,PAL.warm,6);y+=8;txt(stageKm(sel)+' KM · '+(tr.open?'POINT TO POINT':'CIRCUIT'),174,y,PAL.dim,6);y+=8;y+=para(tr.ch,174,y,130,PAL.dim,7,6)+1;
   lbLoad(sel);{const tp=lbTop1(sel),me=lbMine(sel);txt('WORLD #1 '+(tp?fmt(tp.t)+'  '+tp.name:'-'),174,145,PAL.warm,6);txt('YOUR BEST '+(save.best[sel]?fmt(save.best[sel]):'-')+(me?'  WORLD #'+me.rank:''),174,152,me&&me.rank==1?PAL.grn:PAL.dim,6)}
@@ -890,13 +890,13 @@ const SCREENS={
    else if(k=='esc'){dropAsk=-1;go('garage',8)}}},
  dealer:{draw(){drawGarage();dim();panel(8,14,304,172,'AUTOJERMU - USED & NEW CARS');cashTag(312,1);
   CARS.forEach((d,i)=>{const y=32+i*7.9,lock=d.cls>save.cls&&!save.owned[d.id],own=!!save.owned[d.id];selRow(12,y-6.4,150,7.8,sel==i);hot(12,y-6.4,150,7.8,{i,noEnter:1,noHover:1,dbl:1});
-   txt(CLASSES[d.cls].id+' '+d.n,16,y,lock?'#4a5470':(sel==i?PAL.txt:PAL.dim),6);
+   txt(clsN(d.cls),16,y,lock?'#4a5470':PAL.lab,5);txt(d.n,42,y,lock?'#4a5470':(sel==i?PAL.txt:PAL.dim),6);
    txt(save.car==d.id?'DRIVING':own?'OWNED':lock?'LOCKED':mk(d.price),158,y,save.car==d.id?PAL.grn:own?PAL.txt:lock?'#4a5470':(save.money>=d.price?PAL.warm:PAL.red),6,'right')});
-  const d=CARS[sel];g.save();g.beginPath();g.rect(166,30,142,56);g.clip();g.fillStyle='#10182a';g.fillRect(166,30,142,56);drawShowCar(237,63,150,fr*.012,dealerParts(d),1);g.restore();if(hasSis(d)){txt('SISUTRONIC',170,38,'#80d0ff',6);txt('A COMPUTER THAT THINKS FASTER THAN YOU DO',170,84,'#80d0ff',4.4)}
-  txt(d.n,170,94,PAL.warm,6.5);txt(Math.round(d.kw*1.36)+' HP · '+d.kg+' KG · '+d.drive+' · CLASS '+CLASSES[d.cls].id,170,102,PAL.txt,5.4);
+  const d=CARS[sel];g.save();g.beginPath();g.rect(166,30,142,56);g.clip();g.fillStyle='#10182a';g.fillRect(166,30,142,56);drawShowCar(237,63,150,fr*.012,dealerParts(d),1);g.restore();txt(clsFull(d.cls),304,38,PAL.warm,5.4,'right');if(hasSis(d)){txt('SISUTRONIC',170,38,'#80d0ff',6);txt('A COMPUTER THAT THINKS FASTER THAN YOU DO',170,84,'#80d0ff',4.4)}
+  txt(d.n,170,94,PAL.warm,6.5);txt(Math.round(d.kw*1.36)+' HP · '+d.kg+' KG · '+d.drive+' · '+clsN(d.cls),170,102,PAL.txt,5.4);
   {const o=save.owned[d.id],mine=carStats(curDef(),curOwn().parts),it=carStats(d,o?o.parts:{});statBars(170,111,134,save.car==d.id?it:mine,save.car==d.id?null:it,7)}
   if(save.car!=d.id)txt('COMPARED WITH YOUR '+curDef().n,170,146,PAL.lab,4.4);para(d.desc,170,save.car!=d.id?154:150,136,PAL.dim,7,5.4);
-  {const d=CARS[sel];if(d.cls>save.cls&&!save.owned[d.id])txt('WIN CLASS '+CLASSES[d.cls-1].id+' TO UNLOCK',272,172,PAL.red,6,'center');else btn(save.owned[d.id]?(save.car==d.id?'DRIVING':'DRIVE THIS'):'BUY '+mk(d.price),226,164,78,()=>SCREENS.dealer.key('enter'),picked&&save.car!=d.id)}txt('CLICK A CAR, THEN BUY  -  OR DOUBLE-CLICK IT',LW/2-20,195,PAL.lab,6,'center');backBtn()},
+  {const d=CARS[sel];if(d.cls>save.cls&&!save.owned[d.id])txt('WIN '+clsN(d.cls-1)+' TO UNLOCK',272,172,PAL.red,6,'center');else btn(save.owned[d.id]?(save.car==d.id?'DRIVING':'DRIVE THIS'):'BUY '+mk(d.price),226,164,78,()=>SCREENS.dealer.key('enter'),picked&&save.car!=d.id)}txt('CLICK A CAR, THEN BUY  -  OR DOUBLE-CLICK IT',LW/2-20,195,PAL.lab,6,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+CARS.length-1)%CARS.length;picked=true;sfxSel()}else if(k=='down'){sel=(sel+1)%CARS.length;picked=true;sfxSel()}else if(k=='esc')back(1,2);
    else if(k=='enter'){const d=CARS[sel];if(save.owned[d.id]){save.car=d.id;writeSave();sfxOk();return}
     if(d.cls>save.cls||save.money<d.price){sfxNo();return}save.money-=d.price;save.owned[d.id]=newOwn();save.car=d.id;if(save.raceN)queueCall();autoSave();sfxCash()}}},
@@ -927,7 +927,7 @@ const SCREENS={
    /* the maker's name rides a wave: each letter rises and falls in turn, and the colour runs from gold to pale with it */
    {const s='JP HAKOLUOTO',sz=11;g.font='bold '+sz+'px monospace';const cw=g.measureText('M').width,x0=LW/2-cw*s.length/2;
     for(let i=0;i<s.length;i++){if(s[i]==' ')continue;const ph=fr*.07-i*.55,k=.5+.5*Math.sin(ph+1.2);txt(s[i],x0+cw*(i+.5),y+Math.sin(ph)*2.4,rgbs(240+15*k,190+60*k,70+130*k),sz,'center')}}
-   y+=13;txt('SPECIAL THANKS: JOONA "MUNANKEITIN" HAKOLUOTO',LW/2,y,PAL.txt,6.2,'center');y+=12;
+   y+=13;txt('TESTING & IDEAS: JOONA "MUNANKEITIN" HAKOLUOTO',LW/2,y,PAL.txt,6.2,'center');y+=12;
    /* the games and films that made this one */
    txt('INSPIRED BY',LW/2,y,PAL.lab,5.5,'center');y+=8;
    for(const n of['RALLYSPORT (DOS, 1996)','DEATH RALLY (DOS, 1996)','GENERALLY (WINDOWS, 2002)']){txt(n,LW/2,y,PAL.warm,6.2,'center');y+=7}
@@ -960,7 +960,7 @@ const SCREENS={
  trophies:{draw(){drawGarage();dim();panel(4,14,312,172,'TROPHY CABINET');const UL=unlockedStages(),cnt=[0,0,0],CX0=74,CW=(310-CX0)/TRACKS.length,cX=ti=>CX0+CW*(ti+.5);
   TRACKS.forEach((tr,ti)=>txt(tr.n,cX(ti),ti&1?36.5:31,UL.includes(ti)?PAL.lab:'#4a5470',4.4,'center'));
   CLASSES.forEach((c,ci)=>{const y=40+ci*30,lock=ci>save.cls;g.fillStyle='rgba(22,32,58,.6)';g.fillRect(8,y,304,27);
-   txt('CLASS '+c.id,16,y+11,lock?'#4a5470':PAL.warm,7);txt(lock?'LOCKED':c.n,16,y+20,lock?'#4a5470':PAL.dim,5.2);
+   txt(clsN(ci),16,y+11,lock?'#4a5470':PAL.warm,7);txt(lock?'LOCKED':c.n,16,y+20,lock?'#4a5470':PAL.dim,5.2);
    g.fillStyle=lock?'#2a2218':'#5a3a22';g.fillRect(CX0,y+22,310-CX0,2);
    TRACKS.forEach((tr,ti)=>{const r=save.results[ti+'_'+ci],x=cX(ti);if(r&&r<=3){cnt[r-1]++;const cs=Math.min(r==1?3.3:2.8,CW/(r==1?11:13));drawCup(x-CW*.14,y+22,cs,r);txt(['1ST','2ND','3RD'][r-1],x+CW*.1,y+21,r==1?PAL.warm:PAL.txt,4.6)}else if(!lock)txt(r?r+'TH':'-',x,y+16,'#4a5470',6,'center')})});
   const y=40+4*30+8;txt('GOLD '+cnt[0]+'    SILVER '+cnt[1]+'    BRONZE '+cnt[2],LW/2,y,PAL.warm,7,'center');txt('ONE TROPHY FOR YOUR BEST PODIUM ON EACH STAGE, IN EVERY CLASS',LW/2,y+10,PAL.lab,5.5,'center');backBtn()},
@@ -1275,7 +1275,7 @@ function ntxt(s,x,y,col,sz,al){txt(s,x,y,col||INK,sz||7,al,0)}
 function npara(s,x,y,w,col,sz){return para(s,x,y,w,col||INK,9,sz||6.5)}
 function drawNotebook(){paperBg();const pg=NOTEBOOK[nbPage],ok=save.cls>=pg.cls;
  ntxt('MY NOTEBOOK  -  PAGE '+(nbPage+1)+'/'+NOTEBOOK.length,40,24,INK2,6.5);ntxt(ok?pg.t:'???',290,24,RED,7,'right');
- if(!ok){npara('I have not figured this page out yet. I will write it down once I reach CLASS '+CLASSES[pg.cls].id+'.',44,70,240,INK,7);return endNb()}
+ if(!ok){npara('I have not figured this page out yet. I will write it down once I reach the '+clsN(pg.cls)+'.',44,70,240,INK,7);return endNb()}
  [nbTyres,nbPressure,nbBalance,nbCoffee,nbGearing,nbSprings,nbDiff,nbMakinen][nbPage]();endNb()}
 function endNb(){ntxt('LEFT/RIGHT: TURN PAGE   ESC: CLOSE',160,186,INK2,6,'center')}
 function axes(x0,y0,x1,y1){g.strokeStyle=INK;g.lineWidth=.8;g.beginPath();g.moveTo(x0,y1);g.lineTo(x0,y0);g.lineTo(x1,y0);g.stroke()}
@@ -1320,7 +1320,7 @@ function nbDiff(){ntxt('DIFFERENTIAL, TORQUE SPLIT AND BRAKES',44,38,INK,6.5);
  npara('4WD: more torque to the rear makes the car rotate on the throttle. More to the front pulls it straight but pushes wide.\nBRAKES: more front bias is stable. More rear bias rotates the car into corners, but lock the rears and you are a passenger.',44,132,250,INK,6)}
 function nbMakinen(){g.fillStyle='#e8dfc0';g.fillRect(46,36,110,74);g.fillStyle='#bdb293';for(let y=58;y<106;y+=4)g.fillRect(50,y,102,1);ntxt('TIMO MÄKINEN',101,46,INK,7,'center');ntxt('A VILLAGE LEGEND',101,54,INK,5,'center');
  npara('Everyone in the village tells it a bit differently. One winter in the sixties Timo Mäkinen drove these roads in a MINI faster than anyone before or since. Nobody wrote the times down. Grandpa swore he saw it.',166,40,130,INK,6);
- npara('My list for the fastest time in the world:\n- a Group B car with every part fitted\n- the best brand of tires\n- pressure right for every surface\n- gearing right for every track\n- springs and height to suit the bumps\n- and you need to be brave on the lake.',46,118,250,RED,6)}
+ npara('My list for the fastest time in the world:\n- an A class car with every part fitted\n- the best brand of tires\n- pressure right for every surface\n- gearing right for every track\n- springs and height to suit the bumps\n- and you need to be brave on the lake.',46,118,250,RED,6)}
 
 /* ---------- data / results ---------- */
 function analyse(L){const t=L.tele,n=Math.max(1,t.n),lim=t.lim/n,spin=t.spin/n,off=t.off/n,us=t.usN>40?t.us/t.usN:0,tr=TRACKS[L.ti],su=L.su,pr=L.pr,F=L.F,sf=SURF[tr.surf],out=[];
@@ -1358,7 +1358,7 @@ function drawResults(){const r=RES;if(!r){go('garage');return}
   const N=[[F.join('  '),PAL.lab,6.5],['TOTAL '+(tot<0?'-':tot?'+':'')+mk(Math.abs(tot)),tot>0?PAL.grn:tot<0?PAL.red:PAL.dim,7.5]];
   if(r.dirtCut)N.splice(1,0,['DIRTY CAR: THE SPONSORS PAID '+Math.round(r.dirtCut*100)+'% LESS',PAL.red,6.5]);
   if(r.pb&&!(r.judge&&r.judge.wr))N.push(['NEW PERSONAL BEST',PAL.warm,6.5]);
-  if(r.promo){N.push(['ALL STAGES WON! PROMOTED TO '+r.promo.to,PAL.grn,7]);N.push(['NEW CARS AND NOTEBOOK PAGES UNLOCKED',PAL.grn,6.5])}
+  if(r.promo){N.push(['ALL STAGES WON! PROMOTED TO THE '+r.promo.to,PAL.grn,7]);N.push(['NEW CARS AND NOTEBOOK PAGES UNLOCKED',PAL.grn,6.5])}
   if(r.legend)N.push(['EVERY GOLD TROPHY IS YOURS. THE WHOLE VILLAGE IS TALKING.',PAL.grn,6.5]);
   const gap=Math.min(10,(166-y)/N.length),k=Math.min(1,gap/9);y+=2;for(const[t,c,sz]of N){txt(t,LW/2,y+gap*.6,c,Math.max(5,sz*k),'center');y+=gap}}
  else{panel(24,20,272,150,null);goldBar(27,23,266,'TIME ATTACK - '+TRACKS[r.ti].n);

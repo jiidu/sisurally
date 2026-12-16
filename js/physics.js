@@ -8,7 +8,7 @@ let PRND=rng(1),ARND=rng(2);
 /* what ploughing through the ground beside the road costs, as a share of the car's weight: [always, per 10 m/s]. It grows from the verge
    to full depth, so a wheel over the edge is cheap and a short cut is not */
 const OFFDRAG={snow:[.1,.16],packed:[.1,.16],ice:[.09,.14],gravel:[.08,.13],mud:[.1,.16],tarmac:[.05,.08]};
-/* the Group B cars have SISUTRONIC: traction control, an active centre diff and torque vectoring, for the player's car */
+/* the A class cars have SISUTRONIC: traction control, an active centre diff and torque vectoring, for the player's car */
 const hasSis=def=>def.cls==3;
 function setupFactors(su,tr){const sf=SURF[tr.surf],tyreF=tyreBy(su.tyre).g[tr.surf],
  pF=Math.max(.7,1-.12*(su.p-sf.pOpt)**2),sOpt=9-7*tr.bump,hOpt=2+6*tr.bump,
@@ -355,7 +355,7 @@ function finishSession(retired){const R=RS,p=R.player,oldBest=save.best[R.ti];if
   else{if(Math.random()<(res.pos==1?.4:res.pos<=3?.2:.06))queueCall();
   if(Math.random()<.35)queueMisc();if(save.raceN>=2&&Math.random()<.3)queueVisit()}
   sponsorMood(res.pos);
-  {const cl=save.cls;if(R.cls==cl&&TRACKS.every((t,i)=>save.results[i+'_'+cl]==1)){if(cl<3){save.cls=cl+1;const b=CLASSES[cl].bonus;save.money+=b;finAdd('bonus',b);res.promo={bonus:b,to:'CLASS '+CLASSES[cl+1].id+' - '+CLASSES[cl+1].n};queueCall()}}
+  {const cl=save.cls;if(R.cls==cl&&TRACKS.every((t,i)=>save.results[i+'_'+cl]==1)){if(cl<3){save.cls=cl+1;const b=CLASSES[cl].bonus;save.money+=b;finAdd('bonus',b);res.promo={bonus:b,to:clsFull(cl+1)};queueCall()}}
    /* the Flying Finn: a gold trophy for every stage in every class */
    if(!save.legend&&CLASSES.every((c,ci)=>TRACKS.every((t,i)=>save.results[i+'_'+ci]==1))){save.legend=true;res.legend=true}}
   if(p.fin!=null){const tm=p.fin;res.best=tm;if(!save.best[R.ti]||tm<save.best[R.ti])save.best[R.ti]=tm}}
