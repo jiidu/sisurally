@@ -20,8 +20,8 @@ const SAY={
  declined:[' - said no. Brave... or stupid.',' - turned them down. There will be other offers. Probably.',' - not this time. Hope I do not regret it in the spring.']};
 /* every career starts in a rusty old BAAS 96 that has seen better winters */
 function newSave(){const st=Object.assign(newOwn(),{look:Object.assign(defLook(carBy('sappo')),{rust:1,stripes:0,txt:'',number:0,lights:0,rim:0,wheels:0,flaps:1,flapsV:1,seed:1+((Math.random()*999)|0)})}),s={money:2000,cls:0,car:'sappo',owned:{sappo:st},results:{},best:[],beat:[],raceN:0,legend:false,ended:false,sponsors:[],callQ:[],called:[],numV:1};return s}
-/* the car has room for ten stickers and the list on the sponsors screen for ten rows: with ten deals nobody new calls */
-const SPON_MAX=10;const sponFull=()=>(save.sponsors||[]).length>=SPON_MAX;
+/* five deals at most: with five nobody new calls */
+const SPON_MAX=5;const sponFull=()=>(save.sponsors||[]).length>=SPON_MAX;
 function queueFirstOffers(){if(sponFull())return;const early=SPONSORS.filter(q=>q.cls==0&&!save.sponsors.includes(q.id)&&!save.called.includes(q.id)&&!save.callQ.includes(q.id)).sort(()=>Math.random()-.5);if(early.length)save.callQ.push(early[0].id)}
 function queueCall(){save.callQ=save.callQ||[];save.called=save.called||[];save.sponsors=save.sponsors||[];if(sponFull())return;const cc=save.cls,c=SPONSORS.filter(q=>q.cls<=cc&&q.cls>=cc-1&&!save.sponsors.includes(q.id)&&!save.called.includes(q.id)&&!save.callQ.includes(q.id));if(c.length)save.callQ.push(c[(Math.random()*c.length)|0].id)}
 function callOf(e){return typeof e=='string'?{t:'offer',id:e}:e}
@@ -31,15 +31,50 @@ function answerCall(yes){const e=callOf(save.callQ.shift());callOpen=null;
  /* the new version call: restart now, or it waits for the next start */
  if(e.t=='update'){if(yes){sfxOk();writeSave();setTimeout(()=>location.reload(),150)}else{sfxSel();msgBox='The new version is waiting. It comes in the next time the game starts.'}return}
  if(e.t=='offer'){const sp=SPONSORS.find(q=>q.id==e.id);save.called.push(e.id);
-  /* an offer that was already waiting when the tenth deal was signed: there is no room left on the car */
-  if(yes&&sponFull()){msgBox='No room left on the car: ten sponsors is the most it takes. End a deal on the sponsors screen first.';save.called.pop();sfxNo();autoSave();return}
+  /* an offer that was already waiting when the last free place was taken: there is no room left on the car */
+  if(yes&&sponFull()){msgBox='No room left on the car: five sponsors is the most it takes. End a deal on the sponsors screen first.';save.called.pop();sfxNo();autoSave();return}
   if(yes){const rv=save.sponsors.filter(id=>{const q=SPONSORS.find(z=>z.id==id);return q&&q.cat==sp.cat});save.sponsors.push(e.id);msgBox=sp.n+' is now on your car. They pay '+mk(sp.per)+' every race.';
    for(const r of rv)if(Math.random()<.6){save.sponsors.splice(save.sponsors.indexOf(r),1);save.callQ.push({t:'quit',id:r,why:'rival',rival:e.id})}
    sfxCash()}else{msgBox=sp.n+sayOne('declined',SAY.declined);sfxSel()}}
  else if(e.t=='quit'){const sp=SPONSORS.find(q=>q.id==e.id);msgBox=(sp?sp.n:'They')+' pulled out. The sticker comes off with a hair dryer. Others will call.';sfxSel()}
- else{const m=MISC[e.i]||MISC[0];if(m.mk){save.money=Math.max(0,save.money+m.mk);m.mk>0?sfxCash():sfxSel()}else sfxSel();msgBox=null}
+ else if(e.t=='dirt'){msgBox='The bucket and the sponge are on the garage floor. Better wash the car before the next start.';sfxSel()}
+ else{const m=MISC[e.i]||MISC[0];if(m.mk){save.money=Math.max(0,save.money+m.mk);if(m.mk>0)finAdd('other',m.mk);m.mk>0?sfxCash():sfxSel()}else sfxSel();msgBox=null}
  autoSave()}
-function newOwn(){return{parts:{},tyres:TYRES.map(t=>t.id),setups:{}}}
+function newOwn(){return{parts:{},setups:{}}}
+/* ---------- the books: what was earned, what the repairs cost, and the tax on it ----------
+   inc and rep run from one tax visit to the next; the rest are totals for the career. Saves from before 0.4.30 start from zero here */
+const TAX_I=VISITORS.findIndex(v=>v.t=='tax'),BEAR_I=VISITORS.findIndex(v=>v.t=='bear');
+function fin(){return save.fin||(save.fin={from:save.raceN||0,next:(save.raceN||0)+TAX.every,inc:0,rep:0,debt:null,tot:{prize:0,spon:0,bonus:0,other:0,repair:0,tax:0,seized:0},log:[]})}
+function finLog(k,a){const L=fin().log,r=save.raceN||0,q=L[L.length-1];if(q&&q.k==k&&q.r==r)q.a+=a;else L.push({r,k,a});while(L.length>24)L.shift()}
+function finAdd(k,a){if(!a)return;const F=fin();F.tot[k]+=a;if(k=='prize'||k=='spon'||k=='bonus')F.inc+=a;if(k=='repair')F.rep+=a;finLog(k,k=='repair'||k=='tax'||k=='seized'?-a:a)}
+const taxDue=()=>{const F=fin();return Math.max(0,Math.round((F.inc-F.rep)*TAX.rate/50)*50)};
+/* a bill the tax man has already written: waiting at the door, or a refused one on its way back */
+function taxOpen(){const F=fin(),v=(save.visitQ||[]).find(e=>e.i==TAX_I||e.i==BEAR_I);return F.debt?F.debt.amt:v?v.amt:0}
+/* after every race: a refused bill comes back at once, a new one every few races */
+function taxTick(){const F=fin(),n=save.raceN;save.visitQ=save.visitQ||[];if(F.debt){if(n>=F.debt.at){save.visitQ.push({i:TAX_I,amt:F.debt.amt,again:1});F.debt=null}return}
+ if(n<F.next||taxOpen())return;const amt=taxDue();F.next=n+TAX.every;if(!amt)return;save.visitQ.push({i:TAX_I,amt,inc:F.inc,rep:F.rep});F.inc=F.rep=0}
+function taxAnswer(yes,e){const F=fin();
+ if(yes&&save.money>=e.amt){save.money-=e.amt;finAdd('tax',e.amt);msgBox='Paid '+mk(e.amt)+' in tax. He counted it twice and left a receipt.';sfxSel();return}
+ if(e.again){save.visitQ.unshift({i:BEAR_I,amt:e.amt,again:1});msgBox=null;sfxNo();return}
+ const paid=yes?save.money:0;if(paid){save.money-=paid;finAdd('tax',paid)}const amt=Math.ceil((e.amt-paid)*TAX.late/50)*50;F.debt={amt,at:(save.raceN||0)+1};
+ msgBox=(paid?'The tax man took the last '+mk(paid)+'. ':'The tax man left without his money. ')+'He is back after the next race, and the bill is '+mk(amt)+' then. Last chance.';sfxNo()}
+/* the tax bear takes the car worth closest to the debt, and gives no change. The last car is never taken: then cash and parts go */
+const carWorth=id=>carBy(id).price+PARTS.reduce((a,p)=>a+(save.owned[id].parts[p.id]?partCost(p,carBy(id)):0),0);
+function bearPick(amt){const L=Object.keys(save.owned).filter(id=>carBy(id));if(L.length<2)return null;const V=L.map(id=>({id,v:carWorth(id)})).filter(q=>q.v>0);return V.length?V.sort((a,b)=>Math.abs(a.v-amt)-Math.abs(b.v-amt))[0].id:null}
+let bearRide=null;
+function bearTake(e){const id=bearPick(e.amt);
+ if(id){const was=save.car,v=carWorth(id),nm=carBy(id).n;save.visitQ.unshift(e);save.car=id;bearRide=nm;
+  departThen(()=>{bearRide=null;save.visitQ.shift();delete save.owned[id];save.car=was!=id?was:Object.keys(save.owned).filter(q=>carBy(q)).sort((a,b)=>carWorth(b)-carWorth(a))[0];finAdd('seized',v);go('garage');msgBox='The tax bear drove off in your '+nm+'. The debt is settled. He gave no change.';autoSave()});return}
+ const own=curOwn(),cash=Math.min(save.money,e.amt),got=[];let left=e.amt-cash,v=0;save.money-=cash;if(cash)finAdd('tax',cash);
+ while(left>0){const P=PARTS.filter(p=>own.parts[p.id]&&!PARTS.some(q=>q.req==p.id&&own.parts[q.id])).sort((a,b)=>b.base-a.base);if(!P.length)break;const c=partCost(P[0],curDef());delete own.parts[P[0].id];got.push(P[0].n);left-=c;v+=c}
+ if(v)finAdd('seized',v);msgBox='The tax bear will not take your last car. '+(cash?'He took '+mk(cash)+(got.length?' and ':'.'):'He took ')+(got.length?(got.length>2?got.length+' parts off it.':got.join(' and ')+'.'):cash?'':'one look at the garage and left, shaking his head.');sfxNo()}
+/* ---------- a dirty car at the start of a race: the sponsors pay less, ring, ring again, and then one of them leaves ---------- */
+const DIRTY=.5,isDirty=()=>{const d=curOwn().dirt;return !!d&&d.v>=DIRTY};
+function dirtCheck(v){const S=save.sponsors||[];if(v<DIRTY){save.dirtN=0;save.dirtId=null;return 0}if(!S.length)return 0;
+ const same=S.includes(save.dirtId);let n=same?(save.dirtN||0)+1:Math.max(1,Math.min(2,(save.dirtN||0)+1));if(!same)save.dirtId=S[(Math.random()*S.length)|0];const id=save.dirtId,cut=n==1?.25:.5;save.callQ=save.callQ||[];
+ if(n>2){S.splice(S.indexOf(id),1);save.called.push(id);save.callQ.push({t:'quit',id,why:'dirt'});/* the next one starts from the last warning */n=1;save.dirtId=null}
+ else save.callQ.push({t:'dirt',id,n});
+ save.dirtN=n;return cut}
 function hasSave(n){try{return !!localStorage.getItem(slotKey(n==null?SLOT:n))}catch(e){return false}}
 function loadSave(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n==null?SLOT:n)));if(s&&s.owned){s.sponsors=s.sponsors||[];if(s.sponsors.length>SPON_MAX){const per=id=>{const q=SPONSORS.find(z=>z.id==id);return q?q.per:0};const keep=s.sponsors.slice().sort((a,b)=>per(b)-per(a)).slice(0,SPON_MAX);s.called=(s.called||[]).concat(s.sponsors.filter(id=>!keep.includes(id)));s.sponsors=s.sponsors.filter(id=>keep.includes(id))}s.callQ=(s.callQ||[]).filter(c=>!(c&&c.t=='update'));s.called=s.called||[];s.visitQ=s.visitQ||[];if(!s.raceN)s.callQ=[];
   /* 0.3.4 added rally numbers: old saves stored the place in the shorter list */if(!s.numV){const OLD=['','1','7','11','23','37','55','69','99'];for(const k in s.owned){const L=s.owned[k]&&s.owned[k].look;if(L&&L.number)L.number=Math.max(0,KIT.number.o.indexOf(OLD[L.number]||''))}s.numV=1}return s}}catch(e){}return null}
@@ -52,8 +87,8 @@ function drawSaveNote(){if(!saveMsg)return;const m=saveMsg;m.f++;if(m.f>150){sav
  g.globalAlpha=a;g.fillStyle='rgba(10,14,28,.92)';g.fillRect(x,y,w,11);g.fillStyle='#f0c840';g.fillRect(x,y,2,11);
  /* little spinning floppy */g.fillStyle='#5a7ab8';g.fillRect(x+5,y+2.5,6,6);g.fillStyle='#e8ecf4';g.fillRect(x+6.5,y+2.5,3,2.2);g.fillStyle='#1a2440';g.fillRect(x+6.5,y+6,3,2.5);
  txt(m.t,x+14,y+7.8,m.f<40&&(m.f>>2)&1?'#ffffff':'#f0c840',5.5);g.globalAlpha=1}
-const curDef=()=>carBy(save.car),curOwn=()=>{const o=save.owned[save.car];if(!o.look)o.look=defLook(curDef());fixLook(o.look);/* 0.3.9: every tire type comes with the car */for(const t of TYRES)if(!o.tyres.includes(t.id))o.tyres.push(t.id);o.tyres.sort((a,b)=>TYRES.findIndex(t=>t.id==a)-TYRES.findIndex(t=>t.id==b));return o};
-function getSetup(ti){const o=curOwn();if(!o.setups[ti]){const rt=recTyre(TRACKS[ti]);o.setups[ti]=Object.assign({},DEF_SETUP,{tyre:o.tyres.includes(rt)?rt:'winter'})}return o.setups[ti]}
+const curDef=()=>carBy(save.car),curOwn=()=>{const o=save.owned[save.car];if(!o.look)o.look=defLook(curDef());fixLook(o.look);return o};
+function getSetup(ti){const o=curOwn();if(!o.setups[ti])o.setups[ti]=Object.assign({},DEF_SETUP);return o.setups[ti]}
 
 /* ---------- backgrounds ---------- */
 const mStars=[],farT=[],nearT=[];(()=>{const r=rng(11);for(let i=0;i<80;i++)mStars.push({x:r()*LW|0,y:r()*100|0,p:r()*240|0,c:r()<.3?'#8f9cb8':'#4a5674'});
@@ -483,13 +518,14 @@ function drawTrophyCab(){/* stands on top of the bookshelf */const X=198,Y=46,Wd
 const SHELF=[{n:'KAAPPINEN\'S AUTOPARTS',d:'PARTS AND TIRES CATALOGUE',c:'#e8c040',ic:'parts',go:()=>go('parts')},
  {n:'AUTOJERMU',d:'BUY AND CHANGE CARS',c:'#a03028',ic:'car',go:()=>{go('dealer');sel=Math.max(0,CARS.findIndex(x=>x.id==save.car))}},
  {n:'CAREER STATS',d:'RESULTS, BEST TIMES AND RECORDS',c:'#2f5a8a',ic:'stats',go:()=>go('stats')},
+ {n:'FINANCE BOOK',d:'EARNINGS, REPAIRS AND TAXES',c:'#2a5a50',ic:'fin',go:()=>go('finance')},
  {n:'MY NOTEBOOK',d:'TIPS AND TRICKS',c:'#3a6a3a',ic:'note',go:()=>go('notebook')},
  {n:'THE STORY SO FAR',d:'HOW IT ALL STARTED',c:'#7a3a6a',ic:'story',go:()=>{storyT=0;go('story')}},
  {n:'SETTINGS',d:'SOUND, MUSIC, RADIO AND CAMERA',c:'#6a6e78',ic:'gear',go:()=>go('settings')},
  {n:'PATCH NOTES',d:'WHAT IS NEW IN EACH VERSION',c:'#3a5a7a',ic:'patch',go:()=>{save.seenV=VERSION;writeSave();patchY=0;go('patch')}},
  {n:'CREDITS & FEEDBACK',d:'WHO MADE IT, AND WHERE TO SEND FEEDBACK',c:'#b8862a',ic:'credits',go:()=>go('credits')}];
-/* the first five are the garage books; settings, patch notes and credits stand a little apart at the end of the shelf */
-const SHELF_SPLIT=5,shelfY=i=>45+i*14.5+(i>=SHELF_SPLIT?8:0),shelfIx=ic=>SHELF.findIndex(o=>o.ic==ic);
+/* the first six are the garage books; settings, patch notes and credits stand a little apart at the end of the shelf */
+const SHELF_SPLIT=6,shelfY=i=>44+i*13.2+(i>=SHELF_SPLIT?8:0),shelfIx=ic=>SHELF.findIndex(o=>o.ic==ic);
 const FEEDBACK_MAIL='info@sisurally.net';
 let patchY=0;
 /* little cover icons for the bookshelf, 12x12 at (x,y) */
@@ -501,14 +537,25 @@ function shelfIcon(o,x,y){const c=o.c;g.fillStyle='rgba(0,0,0,.4)';g.fillRect(x+
  else if(o.ic=='car'){/* glossy car magazine: red cover, white masthead, a car */g.fillStyle=c;g.fillRect(x,y,12,12);g.fillStyle='#f4f0e6';g.fillRect(x+.8,y+.8,10.4,2.6);g.fillStyle=c;g.fillRect(x+1.6,y+1.6,8.8,1);
   g.fillStyle='#f0c040';g.fillRect(x+1.5,y+7,9,2.2);g.fillRect(x+3.3,y+5.3,4.6,1.9);g.fillStyle='#3a3c66';g.fillRect(x+4,y+5.8,3.2,1.3);g.fillStyle='#141418';g.beginPath();g.arc(x+3.6,y+9.4,1.2,0,TAU);g.arc(x+8.4,y+9.4,1.2,0,TAU);g.fill()}
  else if(o.ic=='stats'){/* blue binder with a bar chart */g.fillStyle=c;g.fillRect(x,y,12,12);g.fillStyle='#e8ecf4';g.fillRect(x+1.5,y+1.5,9,9);g.fillStyle='#d8a030';for(const [i,h] of [[0,3],[1,5.5],[2,4],[3,7]])g.fillRect(x+2.5+i*2,y+9.5-h,1.4,h);g.fillStyle='#2a2a30';g.fillRect(x+2,y+9.5,8,.5)}
+ else if(o.ic=='fin'){/* dark green account book with a coin */g.fillStyle=c;g.fillRect(x,y,12,12);g.fillStyle='#c8a050';g.fillRect(x,y,1.4,12);g.fillStyle='#f4f0e6';g.fillRect(x+2.8,y+1.6,8,3);g.fillStyle='#e8b830';g.beginPath();g.arc(x+6.8,y+8.2,2.7,0,TAU);g.fill();txt('M',x+6.8,y+9.6,'#6a4a10',3.8,'center',0)}
  else if(o.ic=='note'){/* green spiral notebook */g.fillStyle=c;g.fillRect(x+1,y,11,12);g.fillStyle='#f4eed8';g.fillRect(x+3.5,y+2.5,6.5,4);g.fillStyle='#8a8a90';for(let i=0;i<5;i++)g.fillRect(x,y+1+i*2.4,2.4,1);g.fillStyle='#6a6a70';g.fillRect(x+4.5,y+3.8,4.5,.5);g.fillRect(x+4.5,y+5,3.5,.5)}
  else if(o.ic=='story'){/* old purple photo album with a snapshot */g.fillStyle=c;g.fillRect(x,y,12,12);g.fillStyle='#c8a050';g.fillRect(x,y,1.2,12);g.fillStyle='#f4f0e6';g.fillRect(x+2.6,y+2.4,7.4,7);g.fillStyle='#8ab0d8';g.fillRect(x+3.4,y+3.2,5.8,3.2);g.fillStyle='#e8eef6';g.fillRect(x+3.4,y+6.4,5.8,2.2);g.fillStyle='#a03028';g.fillRect(x+4.6,y+5.4,3,1.4)}
  else{/* settings: a cog */g.fillStyle='#3a3c44';g.fillRect(x,y,12,12);g.fillStyle='#c8ccd4';g.save();g.translate(x+6,y+6);for(let i=0;i<8;i++){g.rotate(TAU/8);g.fillRect(-.9,-5,1.8,2.2)}g.beginPath();g.arc(0,0,3.4,0,TAU);g.fill();g.fillStyle='#3a3c44';g.beginPath();g.arc(0,0,1.4,0,TAU);g.fill();g.restore()}}
 const CAMN=['HELICOPTER','CHASE','COCKPIT'];
 function setOpts(){return['SOUND: '+(muted?'OFF':'ON'),'MUSIC: '+(musicOn?'ON':'OFF'),'RACE MUSIC: '+(raceMusic?'ON':'OFF'),'GARAGE RADIO: '+(radioOn?'ON':'OFF'),'CAMERA: '+CAMN[camMode],'SHOW FPS: '+(showFps?'ON':'OFF'),'BACK']}
 function setAct(i){const o=setOpts()[i]||'';if(o.startsWith('SOUND')){muted=!muted;applyMute()}else if(o.startsWith('MUSIC')){musicOn=!musicOn;prefSet('sisurally_music',musicOn)}else if(o.startsWith('RACE MUSIC')){raceMusic=!raceMusic;prefSet('sisurally_racemusic2',raceMusic)}else if(o.startsWith('GARAGE RADIO')){radioOn=!radioOn;prefSet('sisurally_radio',radioOn)}else if(o.startsWith('CAMERA')){camMode=(camMode+1)%3;try{localStorage.setItem('sunrise_cam2',camMode)}catch(e){}}else if(o.startsWith('SHOW FPS')){showFps=!showFps;try{localStorage.setItem('sisurally_fps2',showFps?'1':'0')}catch(e){}}sfxSel()}
+/* the finance book: totals on the left, the tax on the right, the latest entries under it */
+const FINN={prize:'PRIZE MONEY',spon:'SPONSORS',bonus:'CLASS BONUS',other:'GIFTS AND ODD JOBS',repair:'CAR REPAIRS',tax:'TAX PAID',seized:'TAKEN BY THE BEAR'};
+function drawFinance(){const F=fin(),t=F.tot,open=taxOpen(),due=taxDue(),neg=a=>a?'-'+mk(a):mk(0);panel(8,14,304,172,'FINANCE BOOK');let y=40;const kv=(k,v,c,x,w,b)=>{txt(k,x,y,b?PAL.txt:PAL.lab,6);txt(v,x+w,y,c||PAL.txt,6.4,'right');y+=10},ln=(x,w)=>{g.fillStyle=PAL.bd;g.fillRect(x,y-6,w,.6);y+=3};
+ txt('EARNED',16,y,PAL.warm,7);y+=11;for(const k of['prize','spon','bonus','other'])kv(FINN[k],mk(t[k]),PAL.txt,16,134);ln(16,134);const all=t.prize+t.spon+t.bonus+t.other;kv('ALL EARNINGS',mk(all),PAL.grn,16,134,1);y+=6;
+ txt('SPENT',16,y,PAL.warm,7);y+=11;kv(FINN.repair,neg(t.repair),t.repair?PAL.red:PAL.txt,16,134);kv(FINN.tax,neg(t.tax),t.tax?PAL.red:PAL.txt,16,134);if(t.seized)kv(FINN.seized,neg(t.seized),PAL.red,16,134);ln(16,134);kv('LEFT AFTER THOSE',(all<t.repair+t.tax?'-':'')+mk(Math.abs(all-t.repair-t.tax)),PAL.grn,16,134,1);
+ if(F.from)txt('THE BOOK STARTS FROM RACE '+(F.from+1),16,180,PAL.lab,5);
+ panel(160,30,146,74,null);y=41;txt('THE NEXT TAX BILL',166,y,PAL.warm,7);y+=11;kv('INCOME SO FAR',mk(F.inc),PAL.txt,166,134);kv('REPAIRS OFF',neg(F.rep),PAL.txt,166,134);kv('TAX '+Math.round(TAX.rate*100)+'% SO FAR',mk(due),due?PAL.red:PAL.txt,166,134,1);const n=Math.max(1,F.next-(save.raceN||0));kv('TAX MAN COMES IN',n+(n>1?' RACES':' RACE'),PAL.txt,166,134);
+ if(open)kv('UNPAID BILL',mk(open),(fr>>4)&1?'#ff6040':PAL.red,166,134,1);
+ y=116;txt('LATEST ENTRIES',166,y,PAL.warm,7);y+=10;const L=F.log.slice(-6).reverse();if(!L.length)para('Nothing yet. Drive a race and the numbers will follow.',166,y,134,PAL.dim,8,6);
+ for(const q of L){txt('RACE '+q.r,166,y,PAL.lab,5);txt(FINN[q.k],194,y,PAL.dim,5.2);txt((q.a<0?'-':'+')+bigN(Math.abs(q.a)),300,y,q.a<0?PAL.red:PAL.grn,6,'right');y+=9}}
 function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls];let y=33;const kv=(k,v,x,col)=>{txt(k,x,y,PAL.lab,6);txt(v,x+138,y,col||PAL.txt,6.5,'right')};
- kv('CLASS',C.id+' - '+C.n,16,PAL.warm);kv('CASH',mk(save.money),164,PAL.warm);y+=10;
+ kv('CLASS',clsFull(save.cls),16,PAL.warm);kv('CASH',mk(save.money),164,PAL.warm);y+=10;
  kv('STAGES DRIVEN',''+(save.raceN||0),16);kv('CARS OWNED',''+Object.keys(save.owned).length,164);y+=10;
  kv('SPONSORS',''+(save.sponsors||[]).length,16);kv('WORLD LEADERBOARD',save.lbName||'NO NAME YET',164,PAL.grn);y+=15;
  txt('STAGE',16,y,PAL.lab,6);txt('WORLD #1',150,y,PAL.lab,6,'right');txt('YOUR BEST',204,y,PAL.lab,6,'right');txt('BEST FINISH',266,y-8,PAL.lab,5,'center');CLASSES.forEach((c,i)=>txt(c.id,227+i*26,y,PAL.lab,6,'center'));
@@ -566,20 +613,29 @@ function sponPlate(sp,cx,y){const s=sp.s,lg=LOGOS[sp.logo],cw=(lg?6:0)+s.length*
 /* ---------- visitors: someone knocks on the garage door ---------- */
 let visitOpen=false,visitT=0,dropAsk=-1;
 function visScale(a){return Math.max(50,Math.round(a*CLASSES[save.cls].mult/50)*50)}
-function queueVisit(){save.visitQ=save.visitQ||[];if(save.visitQ.length>1)return;let i;do{i=(Math.random()*VISITORS.length)|0}while(i==save.lastVisit&&VISITORS.length>1);save.lastVisit=i;const v=VISITORS[i],e={i};
- if(v.t=='gift'){const own=curOwn(),ok=PARTS.filter(p=>p.base<=2800&&(p.tyre?!own.tyres.includes(p.tyre):!own.parts[p.id])&&(!p.req||own.parts[p.req]));
+function queueVisit(){save.visitQ=save.visitQ||[];if(save.visitQ.length>1)return;let i;do{i=(Math.random()*VISITORS.length)|0}while(i==save.lastVisit||i==TAX_I||i==BEAR_I);save.lastVisit=i;const v=VISITORS[i],e={i};
+ if(v.t=='gift'){const own=curOwn(),ok=PARTS.filter(p=>p.base<=2800&&!own.parts[p.id]&&(!p.req||own.parts[p.req]));
   if(!ok.length){const pays=VISITORS.map((q,k)=>k).filter(k=>VISITORS[k].t=='pay');e.i=pays[(Math.random()*pays.length)|0]}else{e.part=ok[(Math.random()*ok.length)|0].id;e.car=save.car}}
  if(VISITORS[e.i].t!='gift')e.amt=visScale(VISITORS[e.i].amt);save.visitQ.push(e)}
 function curVisit(){const e=save&&save.visitQ&&save.visitQ[0];if(!e)return null;const v=VISITORS[e.i];if(!v){save.visitQ.shift();return null}return{e,v}}
 function answerVisit(yes){const cv=curVisit();visitOpen=false;visitT=0;if(!cv)return;const{e,v}=cv;save.visitQ.shift();
- if(v.t=='gift'){if(yes){const p=PARTS.find(q=>q.id==e.part),own=save.owned[e.car]||curOwn();if(p){if(p.tyre){if(!own.tyres.includes(p.tyre))own.tyres.push(p.tyre)}else own.parts[p.id]=1}
+ if(v.t=='tax'){taxAnswer(yes,e);autoSave();return}if(v.t=='bear'){bearTake(e);if(!bearRide)autoSave();return}
+ if(v.t=='gift'){if(yes){const p=PARTS.find(q=>q.id==e.part),own=save.owned[e.car]||curOwn();if(p)own.parts[p.id]=1;
    msgBox=v.who+' left '+(p?p.n:'a box of bolts')+' in the garage. Free! '+(e.car!=save.car?'It is on your '+carBy(e.car).n+'.':'');sfxCash()}
   else{msgBox='You sent '+v.who+' away with the gift. Polite, but a bit strange.';sfxSel()}}
- else if(v.t=='pay'){save.money+=e.amt;msgBox=v.who+' paid you '+mk(e.amt)+'. Nice.';sfxCash()}
+ else if(v.t=='pay'){save.money+=e.amt;finAdd('other',e.amt);msgBox=v.who+' paid you '+mk(e.amt)+'. Nice.';sfxCash()}
  else{if(yes||e.again){const paid=Math.min(save.money,e.amt);save.money-=paid;msgBox=paid<e.amt?v.who+' took the last '+mk(paid)+' you had. The rest is forgiven. For now.':'Paid '+mk(paid)+' to '+v.who+'. The garage is quiet again.';sfxSel()}
   else{save.visitQ.push({i:e.i,amt:Math.round(e.amt*1.5/50)*50,again:1});msgBox=v.who+' left, grumbling. They will be back - with interest.';sfxNo()}}
  autoSave()}
-function drawPerson(x,y,L,walk){const s=L.h||1,H=38*s,ph=walk?Math.sin(fr*.3):0,bob=walk?Math.abs(Math.sin(fr*.3))*1:0,sk=rgbs(...L.skin),co=rgbs(...L.coat),dk=rgbs(...L.coat.map(v=>v*.7)),tr='#2a2c34';y-=bob;
+/* the tax bear: big, brown, on two legs, with a tie and a briefcase */
+function drawBear(x,y,L,walk){const s=L.h||1,ph=walk?Math.sin(fr*.22):0,bob=walk?Math.abs(Math.sin(fr*.22))*1.2:0,F=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(x+a*s,y+b*s,w*s,h*s)},O=(c,a,b,rx,ry)=>{g.fillStyle=c;g.beginPath();g.ellipse(x+a*s,y+b*s,rx*s,ry*s,0,0,TAU);g.fill()},A='#68442a',B='#4c301c',C='#a87c50';
+ O('rgba(0,0,0,.28)',0,0,9,2.2);y-=bob;F(B,-5.4+ph,-9,4.6,9);F(B,.8-ph,-9,4.6,9);F('#2e1c10',-6+ph,-1.6,5.4,1.6);F('#2e1c10',.6-ph,-1.6,5.4,1.6);
+ O(B,-7.2,-19-ph*.6,2.5,7);O(A,0,-17,7.8,10.4);O(C,.4,-15.4,4.8,7);
+ /* white collar and a red tie */F('#f0ece0',-3,-26.4,6.4,1.8);F('#b02a24',-.5,-25.6,1.8,7);F('#8a1c18',-.9,-19,2.6,1.6);
+ O(A,-4.6,-36,2.1,2.1);O(A,4.6,-36,2.1,2.1);O(C,-4.6,-36,1,1);O(C,4.6,-36,1,1);O(A,0,-31.6,6.2,5.6);O(C,1.2,-29.4,3.3,2.5);O('#1a1210',1.6,-30.8,1.4,.9);F('#1a1210',-2.8,-33.2,1.3,1.3);F('#1a1210',2.6,-33.2,1.3,1.3);
+ /* a frown: he is here on business */g.strokeStyle='#2e1c10';g.lineWidth=.8*s;g.beginPath();g.moveTo(x-3.8*s,y-35*s);g.lineTo(x-1.2*s,y-34*s);g.moveTo(x+4.6*s,y-35*s);g.lineTo(x+2.2*s,y-34*s);g.stroke();
+ O(A,7.4,-18+ph*.6,2.5,7);F('#2e1c10',6.4,-12.4+ph*.6,4.4,1);F('#3a2618',4.2,-11+ph*.6,10,7);F('#54382a',4.2,-11+ph*.6,10,1.2);F('#d0a850',8.4,-9.6+ph*.6,1.8,1.4)}
+function drawPerson(x,y,L,walk){if(L.bear){drawBear(x,y,L,walk);return}const s=L.h||1,H=38*s,ph=walk?Math.sin(fr*.3):0,bob=walk?Math.abs(Math.sin(fr*.3))*1:0,sk=rgbs(...L.skin),co=rgbs(...L.coat),dk=rgbs(...L.coat.map(v=>v*.7)),tr='#2a2c34';y-=bob;
  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y+bob,7*s,2*s,0,0,TAU);g.fill();
  g.fillStyle=tr;g.fillRect(x-3.4*s+ph*1.5,y-H*.42,3*s,H*.42);g.fillRect(x+.4*s-ph*1.5,y-H*.42,3*s,H*.42);g.fillStyle='#16171b';g.fillRect(x-4*s+ph*1.5,y-1.6*s,4*s,1.6*s);g.fillRect(x+.2*s-ph*1.5,y-1.6*s,4*s,1.6*s);
  g.fillStyle=co;g.fillRect(x-5*s,y-H*.78,10*s,H*.42);g.fillStyle=dk;g.fillRect(x-.4*s,y-H*.78,.8*s,H*.42);
@@ -600,11 +656,15 @@ function visitorX(){return VIS_X0+(VIS_X1-VIS_X0)*Math.min(1,visitT/150)}
 function drawVisitor(){const cv=curVisit();if(!cv||driveIn<1)return;if(!visitOpen&&!callOpen)visitT++;const x=visitorX(),walk=visitT<150;drawPerson(x,VIS_Y,cv.v.look,walk);
  if(!walk&&!visitOpen&&!callOpen){if(visitT==150)sfxOk();if((fr>>4)&1){g.fillStyle='#fff0d0';g.fillRect(x-3,VIS_Y-58,6,8);txt('!',x,VIS_Y-51.5,'#c83030',8,'center',0)}if(visitT>190)visitOpen=true}}
 function drawVisit(){const cv=curVisit();if(!cv){visitOpen=false;return}const{e,v}=cv;g.fillStyle='rgba(2,4,8,.55)';g.fillRect(0,0,LW,LH);panel(40,30,240,140,'A VISITOR AT THE GARAGE');
- g.save();g.beginPath();g.rect(46,46,40,48);g.clip();g.fillStyle='#2a3048';g.fillRect(46,46,40,48);drawPerson(66,108,Object.assign({},v.look,{h:(v.look.h||1)*1.5}),false);g.restore();g.strokeStyle=PAL.bd;g.lineWidth=.8;g.strokeRect(46.5,46.5,39,47);
- txt(v.who,92,56,PAL.warm,8,'left');let y=68;const t=e.again?'Me again. You did not pay last time. Now it costs more, and I am not leaving without it.':v.text;y+=para('"'+t+'"',92,y,182,PAL.txt,8.4,6.4)+6;y=Math.max(y,102);
+ g.save();g.beginPath();g.rect(46,46,40,48);g.clip();g.fillStyle='#2a3048';g.fillRect(46,46,40,48);drawPerson(v.look.bear?64:66,v.look.bear?112:108,Object.assign({},v.look,{h:(v.look.h||1)*(v.t=='bear'?1.15:1.5)}),false);g.restore();g.strokeStyle=PAL.bd;g.lineWidth=.8;g.strokeRect(46.5,46.5,39,47);
+ txt(v.who,92,56,PAL.warm,8,'left');let y=68;const t=v.t=='bear'?v.text:v.t=='tax'&&e.again?'Good morning again. The bill has grown. If it is not paid today, I will not come back. My colleague will. He is a bear.':e.again?'Me again. You did not pay last time. Now it costs more, and I am not leaving without it.':v.text;y+=para('"'+t+'"',92,y,182,PAL.txt,8.4,6.4)+6;y=Math.max(y,102);
  if(v.t=='gift'){const p=PARTS.find(q=>q.id==e.part);txt('A GIFT: '+(p?p.n:'?'),LW/2,y,PAL.grn,7,'center');if(p)txt('WORTH '+mk(partCost(p,carBy(e.car)||curDef()))+(e.car!=save.car?' - FOR YOUR '+carBy(e.car).n:''),LW/2,y+9,PAL.dim,6,'center');
   btn('TAKE IT',84,152,70,()=>answerVisit(true));btn('NO THANKS',166,152,70,()=>answerVisit(false))}
  else if(v.t=='pay'){txt('THEY PAY YOU '+mk(e.amt),LW/2,y,PAL.grn,7.5,'center');btn('THANK YOU',125,152,70,()=>answerVisit(true))}
+ else if(v.t=='tax'){const can=save.money>=e.amt;txt('TAX TO PAY '+mk(e.amt),LW/2,y,PAL.red,7.5,'center');
+  if(e.inc!=null)txt(Math.round(TAX.rate*100)+'% OF INCOME '+bigN(e.inc)+' - REPAIRS '+bigN(e.rep),LW/2,y+9,PAL.dim,6,'center');if(!can)txt('YOU ONLY HAVE '+mk(save.money),LW/2,y+18,PAL.warm,6,'center');
+  if(e.again&&!can)btn('I CANNOT PAY',115,152,90,()=>answerVisit(false));else{btn(can?'PAY':'PAY WHAT I HAVE',84,152,70,()=>answerVisit(true));btn(e.again?'REFUSE':'NOT TODAY',166,152,70,()=>answerVisit(false))}}
+ else if(v.t=='bear'){const id=bearPick(e.amt);txt('TAX DEBT '+mk(e.amt),LW/2,y,PAL.red,7.5,'center');txt(id?'HE TAKES YOUR '+carBy(id).n:'ONE CAR LEFT: HE TAKES CASH AND PARTS INSTEAD',LW/2,y+10,PAL.warm,6.4,'center');if(id)txt('WORTH '+mk(carWorth(id))+' - NO CHANGE GIVEN',LW/2,y+19,PAL.dim,6,'center');btn(id?'HAND OVER THE KEYS':'LET HIM IN',110,152,100,()=>answerVisit(true))}
  else{txt('THEY WANT '+mk(e.amt),LW/2,y,PAL.red,7.5,'center');if(save.money<e.amt)txt('YOU ONLY HAVE '+mk(save.money),LW/2,y+9,PAL.dim,6,'center');
   if(e.again)btn('PAY UP',125,152,70,()=>answerVisit(true));else{btn('PAY',84,152,70,()=>answerVisit(true));btn('NOT TODAY',166,152,70,()=>answerVisit(false))}}}
 
@@ -631,8 +691,10 @@ function drawCall(){const e=callOf(save.callQ[0]||'');g.fillStyle='rgba(2,4,8,.5
   txt('ON YOUR CAR: '+(n?n+' SPONSOR'+(n>1?'S':''):'NOBODY YET'),LW/2,y,PAL.lab,5.8,'center');y+=8;
   if(rv.length)txt('RIVAL OF '+rv.map(q=>q.n).join(', ')+' - THEY MAY QUIT!',LW/2,y,PAL.red,5.6,'center');
   btn('ACCEPT',84,152,70,()=>answerCall(true));btn('DECLINE',166,152,70,()=>answerCall(false))}
+ else if(e.t=='dirt'){const sp=SPONSORS.find(q=>q.id==e.id)||SPONSORS[0];txt(sp.n,LW/2,52,PAL.warm,9,'center');sponPlate(sp,LW/2,56);y=78;y+=para('"'+DIRT_CALL[e.n-1].replace('{N}',sp.n)+'"',52,y,216,PAL.txt,9,6.8)+6;
+  txt(e.n>1?'LAST WARNING: WASH THE CAR':'DIRTY CAR: SPONSORS PAY LESS',LW/2,y,e.n>1?PAL.red:PAL.warm,7,'center');btn('HANG UP',125,152,70,()=>answerCall(true))}
  else if(e.t=='quit'){const sp=SPONSORS.find(q=>q.id==e.id)||SPONSORS[0],rv=e.rival?SPONSORS.find(q=>q.id==e.rival):null;txt(sp.n,LW/2,52,PAL.red,9,'center');sponPlate(sp,LW/2,56);y=78;
-  const t=(e.why=='rival'&&rv?QUIT_RIVAL:QUIT_LOSE[sp.id.length%QUIT_LOSE.length]).replace('{N}',sp.n).replace('{R}',rv?rv.n:'');y+=para('"'+t+'"',52,y,216,PAL.txt,9,6.8)+6;
+  const t=(e.why=='dirt'?QUIT_DIRT:e.why=='rival'&&rv?QUIT_RIVAL:QUIT_LOSE[sp.id.length%QUIT_LOSE.length]).replace('{N}',sp.n).replace('{R}',rv?rv.n:'');y+=para('"'+t+'"',52,y,216,PAL.txt,9,6.8)+6;
   txt('SPONSOR DEAL ENDED',LW/2,y,PAL.red,7,'center');btn('HANG UP',125,152,70,()=>answerCall(true))}
  else if(e.t=='update'){txt('THE SISU RALLY WORKSHOP',LW/2,54,PAL.warm,9,'center');y=70;
   y+=para('"Hello! A new version of Sisu Rally is ready. It comes in when the game starts again. Your garage, cars and times stay just as they are."',52,y,216,PAL.txt,9,6.8)+6;
@@ -655,7 +717,7 @@ function noteSign(R,p){const n=R.note;if(!n||R.phase!='go'||p.fin!=null||p.idx>n
  const nm=noteName(n).split(' ');txt(nm[0],x+4,y+37,'#fff0c8',6,'left');if(nm[1])txt(nm[1],x+4,y+44.5,'#fff0c8',6,'left');
  txt(dm<12?'NOW':Math.round(dm/10)*10+' M',x+w-3,y+44.5,dm<12?PAL.warm:PAL.dim,5.4,'right',0);
  if(R.noteT<50&&(R.noteT>>2)&1){g.fillStyle='#ff5030';g.beginPath();g.arc(x+w-5,y+5,1.6,0,TAU);g.fill()}}
-function topBar(){g.fillStyle='rgba(4,6,12,.9)';g.fillRect(0,0,LW,10);const d=curDef();txt(mk(save.money),4,7.5,PAL.warm,7);if(scr!='garage')txt('CLASS '+CLASSES[save.cls].id+'  ·  '+d.n,LW/2,7.5,PAL.txt,7,'center');else if(typeof lbStats=='function'){const st=lbStats();if(st){const on=Math.max(1,st.online);g.fillStyle=(fr>>5)&1?'#5ee08a':'#3aa860';g.beginPath();g.arc(LW/2-30,4.6,2,0,TAU);g.fill();txt(on+' ONLINE NOW',LW/2-25,7.5,PAL.grn,6.5)}}txt('SPONSORS: '+(save.sponsors||[]).length,LW-4,7.5,PAL.dim,7,'right')}
+function topBar(){g.fillStyle='rgba(4,6,12,.9)';g.fillRect(0,0,LW,10);const d=curDef();txt(mk(save.money),4,7.5,PAL.warm,7);if(scr!='garage')txt(clsN(save.cls)+'  ·  '+d.n,LW/2,7.5,PAL.txt,7,'center');else if(typeof lbStats=='function'){const st=lbStats();if(st){const on=Math.max(1,st.online);g.fillStyle=(fr>>5)&1?'#5ee08a':'#3aa860';g.beginPath();g.arc(LW/2-30,4.6,2,0,TAU);g.fill();txt(on+' ONLINE NOW',LW/2-25,7.5,PAL.grn,6.5)}}txt('SPONSORS: '+(save.sponsors||[]).length,LW-4,7.5,PAL.dim,7,'right')}
 function penaTip(){if(save.callQ&&save.callQ.length)return 'The phone is ringing. Better answer it.';if(!LAST&&save.raceN==0)return '';if(!save.coffee&&tipIdx%3==0)return 'No coffee yet. My eyes feel heavy.';
  return ''}
 function penaBox(s){g.fillStyle='rgba(6,8,14,.9)';g.fillRect(6,172,262,25);g.strokeStyle='#4a3c2a';g.lineWidth=.8;g.strokeRect(6.5,172.5,261,24);para(s,12,181,250,'#d6dde9',8,7)}
@@ -732,11 +794,11 @@ const SCREENS={
    if(visitOpen){const cv=curVisit();if(k=='enter')answerVisit(true);else if(k=='esc')answerVisit(!cv||cv.v.t=='pay'||!!cv.e.again);return}if(k=='left'||k=='up'||k=='right'||k=='down')gNav(k);
    else if(k=='enter'){const sp=GSPOTS.find(q=>q.id==GORDER[gsel]);sfxOk();if(sp.id!='coffee')msgBox=null;sp.act()}
    else if(k=='esc'){writeSave();go('title')}}},
- events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  CLASS '+C.id+': '+C.n);
+ events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  '+clsFull(save.cls));
   TRACKS.forEach((tr,i)=>{const y=37+i*11.6;selRow(12,y-8.3,152,11,sel==i);hot(12,y-8.3,152,11,{i,act:1});g.fillStyle=tr.surf=='tarmac'?'#70747e':tr.surf=='gravel'?'#b08a5a':tr.surf=='ice'?'#7a9ac8':tr.surf=='packed'?'#c8d0dc':'#ffffff';g.fillRect(16,y-6,4,4);
    txt(tr.n,24,y,sel==i?PAL.txt:PAL.dim,7);const res=save.results[i+'_'+save.cls];txt(res?['1ST','2ND','3RD','4TH'][res-1]:'',160,y,res==1?PAL.grn:PAL.dim,6,'right')});
-  {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=Math.max(114,37+TRACKS.length*11.6+4);txt('CLASS '+C.id+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO CLASS '+CLASSES[save.cls+1].id+' - '+CLASSES[save.cls+1].n+'.':'TOP CLASS. WIN EVERY STAGE TO BECOME THE FLYING FINN.',16,yy,148,PAL.dim,7.5,6)+4;
-   if(d.cls<save.cls)para('YOUR '+d.n+' IS ONLY A CLASS '+CLASSES[d.cls].id+' CAR. TOUGH FIGHT AHEAD.',16,yy,148,PAL.red,7.5,6)}
+  {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=Math.max(114,37+TRACKS.length*11.6+4);txt(clsN(save.cls)+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO THE '+clsFull(save.cls+1)+'.':'TOP CLASS. WIN EVERY STAGE TO BECOME THE FLYING FINN.',16,yy,148,PAL.dim,7.5,6)+4;
+   if(d.cls<save.cls)para('YOUR '+d.n+' IS ONLY A '+clsN(d.cls)+' CAR. TOUGH FIGHT AHEAD.',16,yy,148,PAL.red,7.5,6)}
   evSel=sel;const tr=TRACKS[sel];panel(168,30,140,150,null);stageMap(sel,173,35,130,56);let y=100;
   txt(tr.n,174,y,PAL.txt,8);y+=9;txt(surfName(tr)+' · '+tr.bumpTxt,174,y,PAL.warm,6);y+=8;txt(stageKm(sel)+' KM · '+(tr.open?'POINT TO POINT':'CIRCUIT'),174,y,PAL.dim,6);y+=8;y+=para(tr.ch,174,y,130,PAL.dim,7,6)+1;
   lbLoad(sel);{const tp=lbTop1(sel),me=lbMine(sel);txt('WORLD #1 '+(tp?fmt(tp.t)+'  '+tp.name:'-'),174,145,PAL.warm,6);txt('YOUR BEST '+(save.best[sel]?fmt(save.best[sel]):'-')+(me?'  WORLD #'+me.rank:''),174,152,me&&me.rank==1?PAL.grn:PAL.dim,6)}
@@ -745,11 +807,11 @@ const SCREENS={
   key(k){if(k=='up'){sel=(sel+TRACKS.length-1)%TRACKS.length;sfxSel()}else if(k=='down'){sel=(sel+1)%TRACKS.length;sfxSel()}
    else if(k=='esc'){go('garage',0)}
    else if(k=='enter'){sfxOk();evSel=sel;const cd=pickCond(TRACKS[sel]);pending={mode:'race',ti:sel,cls:save.cls,slot:0,wx:cd.wx,night:cd.night,sky:cd.sky};
-    /* the recommended tires go on when you have them */const su=getSetup(sel),rt=recTyre(TRACKS[sel]);if(curOwn().tyres.includes(rt))su.tyre=rt;loadT=0;loadPick=0;fadeTo(()=>go('loading'))}}},
+    loadT=0;loadPick=0;fadeTo(()=>go('loading'))}}},
  loading:{draw(){loadT++;const P=pending,tr=TRACKS[P.ti],wx=WXS[P.wx]||WXS.clear,ready=loadT>=110;drawNight();dim();panel(10,10,300,186,'NEXT STAGE  -  '+tr.n);
   stageMap(P.ti,160,24,144,76);let y=32;
   txt(surfName(tr)+' · '+tr.bumpTxt,16,y,PAL.txt,6.5);y+=9;txt(stageKm(P.ti)+' KM · '+tr.w,16,y,PAL.dim,6);y+=11;
-  {const su=getSetup(P.ti),rt=recTyre(tr);txt('TIRES',16,y,PAL.lab,6);txt(tyreBy(su.tyre).n,54,y,su.tyre==rt?PAL.grn:PAL.red,6.5);if(su.tyre!=rt)txt('BEST: '+tyreBy(rt).n,148,y,PAL.lab,5,'right');y+=10}
+  {const dt=isDirty(),sp=(save.sponsors||[]).length;txt('CAR',16,y,PAL.lab,6);txt(dt?(sp?'DIRTY: SPONSORS PAY LESS':'DIRTY'):'CLEAN ENOUGH',54,y,dt&&sp?PAL.red:dt?PAL.dim:PAL.grn,6);y+=10}
   txt('RACE',16,y,PAL.lab,6);txt(wx.n+(P.night?' · NIGHT':''),54,y,wx.k=='clear'&&!P.night?PAL.grn:PAL.warm,7);y+=8;txt('SOLO',16,y,PAL.lab,6);txt('CLEAR · DAY',54,y,PAL.grn,6.5);y+=9;y+=para(P.night?'Night stage. You see only as far as your headlights reach. Rally lights help.':WXTIP[wx.id||wx.k],16,y,132,PAL.dim,7,6)+5;
   /* records strip */
   {const by=106;g.fillStyle='rgba(22,32,58,.7)';g.fillRect(16,by,288,15);g.strokeStyle=PAL.bd;g.lineWidth=.6;g.strokeRect(16.5,by+.5,287,14);
@@ -771,33 +833,34 @@ const SCREENS={
    txt(locked?'LOCKED':r.f(su[r.k]),ar?162:168,y,locked?'#4a5470':PAL.txt,7,'right')});
   const r=rows[sel];panel(176,30,132,140,null);let y=42;
   if(r.k=='track'){txt('TRACK NOTES',182,y,PAL.warm,7);y+=10;txt(surfName(tr),182,y,PAL.txt,7);y+=9;txt(tr.bumpTxt,182,y,PAL.txt,7);y+=10;y+=para(tr.ch,182,y,120,PAL.dim,8,6.5)+6;
-   para('Each track keeps its own setup. Pick a track, then work down the list.',182,y,120,PAL.dim,8,6.5)}
+   y+=para('Each track keeps its own setup. Pick a track, then work down the list.',182,y,120,PAL.dim,7.4,6)+4;
+   if(hasSis(d))para('SISUTRONIC ON BOARD: traction control, active centre diff and torque vectoring, years before anyone else.',182,y,120,PAL.warm,6.6,5.4)}
   else{txt(r.n,182,y,PAL.warm,7);y+=11;y+=para(r.info,182,y,120,PAL.txt,8,6.5)+6;
-   if(r.req&&!own.parts[r.req]){y+=para('NEEDS: '+PARTS.find(p=>p.id==r.req).n+' (BUY PARTS)',182,y,120,PAL.red,8,6.5)+4}
-   if(r.k=='tyre')para('BRAND: '+TYRE_BRAND(own.parts)+(own.parts.tq1?'':' (STOCK)')+'. Every tire type comes with the car; better brands are in the parts shop.',182,y,120,PAL.dim,8,6.5)}
+   if(r.req&&!own.parts[r.req]){y+=para('NEEDS: '+PARTS.find(p=>p.id==r.req).n+' (BUY PARTS)',182,y,120,PAL.red,8,6.5)+4}}
   txt(d.drive+' · '+Math.round(d.wf*100)+'% WEIGHT ON FRONT',242,162,PAL.lab,6,'center');
-  txt('CLICK LEFT/RIGHT OF A VALUE TO CHANGE IT   R: RESET',LW/2-20,195,PAL.lab,6,'center');backBtn()},
+  btn(allT>fr?'ADDED TO EVERY TRACK':'ADD TO ALL',12,168,160,()=>SCREENS.tune.key('t'));
+  txt('CLICK LEFT/RIGHT OF A VALUE TO CHANGE IT   R: RESET   T: ADD TO ALL',LW/2-20,195,PAL.lab,6,'center');backBtn()},
   key(k){const rows=tuneRows(),r=rows[sel],own=curOwn(),su=getSetup(tuneTrack);
    if(k=='up'){sel=(sel+rows.length-1)%rows.length;sfxSel()}else if(k=='down'){sel=(sel+1)%rows.length;sfxSel()}
    else if(k=='esc'){autoSave();if(tuneRet){const r=tuneRet;tuneRet=null;go(r)}else go('garage',1)}
-   else if(k=='r'){curOwn().setups[tuneTrack]=Object.assign({},DEF_SETUP,{tyre:su.tyre});sfxOk()}
+   else if(k=='r'){own.setups[tuneTrack]=Object.assign({},DEF_SETUP);sfxOk()}
+   /* this track's setup goes to every stage and the test area, for this car */else if(k=='t'){for(const ti of [...unlockedStages(),-1])own.setups[ti]=Object.assign({},su);allT=fr+120;autoSave();sfxOk()}
    else if(k=='left'||k=='right'){const dir=k=='left'?-1:1;
     if(r.k=='track'){/* the open stages and the test area behind the garage */const UL=[...unlockedStages(),-1],i=Math.max(0,UL.indexOf(tuneTrack));tuneTrack=UL[(i+dir+UL.length)%UL.length];sfxSel();return}
     if(r.req&&!own.parts[r.req]){sfxNo();return}
-    if(r.k=='tyre'){const i=own.tyres.indexOf(su.tyre);su.tyre=own.tyres[(i+dir+own.tyres.length)%own.tyres.length];sfxSel();return}
     su[r.k]=Math.round(clamp(su[r.k]+dir*r.st,r.min,r.max)*100)/100;sfxSel()}}},
  parts:{draw(){drawGarage();dim();const d=curDef(),own=curOwn();panel(8,14,304,172,'KAAPPINEN\'S AUTOPARTS - PARTS, TIRES & TURBOS');cashTag(312,1);
   const RS_=PARTS.length>13?10:11;PARTS.forEach((p,i)=>{const y=37+i*RS_,st=partState(p);selRow(12,y-8,170,RS_-.5,sel==i);hot(12,y-8,170,RS_-.5,{i,noEnter:1,noHover:1,dbl:1});txt(p.n,16,y,st=='own'?PAL.lab:(sel==i?PAL.txt:PAL.dim),6.8);
    txt(st=='own'?'OWNED':st=='req'?'NEEDS '+PARTS.find(q=>q.id==p.req).n.replace('WEIGHT REDUCTION','WT').replace('ENGINE STAGE','STAGE').replace(' SPORT TIRES',''):mk(partCost(p,d)),178,y,st=='own'?PAL.grn:st=='req'?'#4a5470':(save.money>=partCost(p,d)?PAL.warm:PAL.red),6.5,'right')});
   const p=PARTS[sel],st=partState(p);panel(186,28,122,156,null);drawPartModel(p,190,31,114,43);
   txt(p.n,192,80,PAL.warm,6);para(p.d,192,89,112,PAL.txt,7,5.6);
-  {const pr2=Object.assign({},own.parts),ty2=own.tyres.slice();if(p.tyre)ty2.push(p.tyre);else pr2[p.id]=1;const cur=carStats(d,own.parts,own.tyres),nw=st=='own'?null:carStats(d,pr2,ty2);
+  {const pr2=Object.assign({},own.parts,{[p.id]:1}),cur=carStats(d,own.parts),nw=st=='own'?null:carStats(d,pr2);
    txt(st=='own'?'YOUR '+d.n:'YOUR '+d.n+' WITH IT',192,119,PAL.lab,4.8);statBars(192,128,110,cur,nw,7.2)}
   if(st=='buy')btn('BUY '+mk(partCost(p,d)),192,167,110,()=>SCREENS.parts.key('enter'),picked);else txt(st=='own'?'OWNED':'NEEDS ANOTHER PART FIRST',247,175,st=='own'?PAL.grn:PAL.red,6.5,'center')
   txt('CLICK A PART, THEN BUY  -  OR DOUBLE-CLICK IT',LW/2-20,195,PAL.lab,6,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+PARTS.length-1)%PARTS.length;picked=true;sfxSel()}else if(k=='down'){sel=(sel+1)%PARTS.length;picked=true;sfxSel()}else if(k=='esc')back(0,2);
    else if(k=='enter'){const p=PARTS[sel],d=curDef(),own=curOwn(),cost=partCost(p,d),st=partState(p);if(st!='buy'||save.money<cost){sfxNo();return}
-    save.money-=cost;if(p.tyre){own.tyres.push(p.tyre);for(const t in own.setups)own.setups[t].tyre=own.setups[t].tyre}else own.parts[p.id]=1;autoSave();sfxCash()}}},
+    save.money-=cost;own.parts[p.id]=1;autoSave();sfxCash()}}},
  paint:{draw(){hot(160,24,160,108,{drag:1,tip:'DRAG TO TURN THE CAR'});drawGarage(draft);drawPaintCar();const RH=10.2,Y0=52;panel(6,16,150,170,'PAINT & BODY');cashTag(312,1);const own=curOwn(),base=paintBase(),tab=BODYROWS[sel].tab;
   /* tabs: the selected row decides which one is open */
   BODYTABS.forEach((tn,ti)=>{const x=10+ti*28.4,w=27.6,on=ti==tab,ch=BODYROWS.some(r=>r.tab==ti&&(draft[r.k]||0)!=(base[r.k]||0));
@@ -827,13 +890,13 @@ const SCREENS={
    else if(k=='esc'){dropAsk=-1;go('garage',8)}}},
  dealer:{draw(){drawGarage();dim();panel(8,14,304,172,'AUTOJERMU - USED & NEW CARS');cashTag(312,1);
   CARS.forEach((d,i)=>{const y=32+i*7.9,lock=d.cls>save.cls&&!save.owned[d.id],own=!!save.owned[d.id];selRow(12,y-6.4,150,7.8,sel==i);hot(12,y-6.4,150,7.8,{i,noEnter:1,noHover:1,dbl:1});
-   txt(CLASSES[d.cls].id+' '+d.n,16,y,lock?'#4a5470':(sel==i?PAL.txt:PAL.dim),6);
+   txt(clsN(d.cls),16,y,lock?'#4a5470':PAL.lab,5);txt(d.n,42,y,lock?'#4a5470':(sel==i?PAL.txt:PAL.dim),6);
    txt(save.car==d.id?'DRIVING':own?'OWNED':lock?'LOCKED':mk(d.price),158,y,save.car==d.id?PAL.grn:own?PAL.txt:lock?'#4a5470':(save.money>=d.price?PAL.warm:PAL.red),6,'right')});
-  const d=CARS[sel];g.save();g.beginPath();g.rect(166,30,142,56);g.clip();g.fillStyle='#10182a';g.fillRect(166,30,142,56);drawShowCar(237,63,150,fr*.012,dealerParts(d),1);g.restore();
-  txt(d.n,170,94,PAL.warm,6.5);txt(Math.round(d.kw*1.36)+' HP · '+d.kg+' KG · '+d.drive+' · CLASS '+CLASSES[d.cls].id,170,102,PAL.txt,5.4);
-  {const o=save.owned[d.id],mine=carStats(curDef(),curOwn().parts,curOwn().tyres),it=o?carStats(d,o.parts,o.tyres):carStats(d,{},['gravel','winter']);statBars(170,111,134,save.car==d.id?it:mine,save.car==d.id?null:it,7)}
+  const d=CARS[sel];g.save();g.beginPath();g.rect(166,30,142,56);g.clip();g.fillStyle='#10182a';g.fillRect(166,30,142,56);drawShowCar(237,63,150,fr*.012,dealerParts(d),1);g.restore();txt(clsFull(d.cls),304,38,PAL.warm,5.4,'right');if(hasSis(d)){txt('SISUTRONIC',170,38,'#80d0ff',6);txt('A COMPUTER THAT THINKS FASTER THAN YOU DO',170,84,'#80d0ff',4.4)}
+  txt(d.n,170,94,PAL.warm,6.5);txt(Math.round(d.kw*1.36)+' HP · '+d.kg+' KG · '+d.drive+' · '+clsN(d.cls),170,102,PAL.txt,5.4);
+  {const o=save.owned[d.id],mine=carStats(curDef(),curOwn().parts),it=carStats(d,o?o.parts:{});statBars(170,111,134,save.car==d.id?it:mine,save.car==d.id?null:it,7)}
   if(save.car!=d.id)txt('COMPARED WITH YOUR '+curDef().n,170,146,PAL.lab,4.4);para(d.desc,170,save.car!=d.id?154:150,136,PAL.dim,7,5.4);
-  {const d=CARS[sel];if(d.cls>save.cls&&!save.owned[d.id])txt('WIN CLASS '+CLASSES[d.cls-1].id+' TO UNLOCK',272,172,PAL.red,6,'center');else btn(save.owned[d.id]?(save.car==d.id?'DRIVING':'DRIVE THIS'):'BUY '+mk(d.price),226,164,78,()=>SCREENS.dealer.key('enter'),picked&&save.car!=d.id)}txt('CLICK A CAR, THEN BUY  -  OR DOUBLE-CLICK IT',LW/2-20,195,PAL.lab,6,'center');backBtn()},
+  {const d=CARS[sel];if(d.cls>save.cls&&!save.owned[d.id])txt('WIN '+clsN(d.cls-1)+' TO UNLOCK',272,172,PAL.red,6,'center');else btn(save.owned[d.id]?(save.car==d.id?'DRIVING':'DRIVE THIS'):'BUY '+mk(d.price),226,164,78,()=>SCREENS.dealer.key('enter'),picked&&save.car!=d.id)}txt('CLICK A CAR, THEN BUY  -  OR DOUBLE-CLICK IT',LW/2-20,195,PAL.lab,6,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+CARS.length-1)%CARS.length;picked=true;sfxSel()}else if(k=='down'){sel=(sel+1)%CARS.length;picked=true;sfxSel()}else if(k=='esc')back(1,2);
    else if(k=='enter'){const d=CARS[sel];if(save.owned[d.id]){save.car=d.id;writeSave();sfxOk();return}
     if(d.cls>save.cls||save.money<d.price){sfxNo();return}save.money-=d.price;save.owned[d.id]=newOwn();save.car=d.id;if(save.raceN)queueCall();autoSave();sfxCash()}}},
@@ -841,12 +904,13 @@ const SCREENS={
   key(k){if(k=='left')magTurn(-1);else if(k=='right')magTurn(1);else if(k=='esc'||k=='enter')go('garage',2)}},
  notebook:{draw(){drawGarage();dim();drawNotebook();hot(14,12,146,170,{click:()=>SCREENS.notebook.key('left')});hot(160,12,146,170,{click:()=>SCREENS.notebook.key('right')});backBtn()},
   key(k){if(k=='left'){nbPage=(nbPage+NOTEBOOK.length-1)%NOTEBOOK.length;sfxPage()}else if(k=='right'){nbPage=(nbPage+1)%NOTEBOOK.length;sfxPage()}else if(k=='esc'||k=='enter')back(4,2)}},
- depart:{draw(){drawGarage();hot(0,0,LW,LH,{click:()=>SCREENS.depart.key('enter')});txt('CLICK OR ENTER: SKIP',LW-4,LH-4,PAL.lab,5,'right')},key(k){if((k=='enter'||k=='esc')&&leaveFn){driveIn=.03}}},
+ depart:{draw(){drawGarage();if(bearRide){panel(60,14,200,26,null);txt('THE TAX BEAR TAKES YOUR CAR',LW/2,25,PAL.red,7.5,'center');txt(bearRide,LW/2,34,PAL.txt,6.5,'center')}hot(0,0,LW,LH,{click:()=>SCREENS.depart.key('enter')});txt('CLICK OR ENTER: SKIP',LW-4,LH-4,PAL.lab,5,'right')},key(k){if((k=='enter'||k=='esc')&&leaveFn){driveIn=.03}}},
  data:{draw(){drawGarage();dim();drawData();backBtn()},key(k){if(k=='esc'||k=='enter')back(3,4)}},
+ finance:{draw(){drawGarage();dim();drawFinance();backBtn()},key(k){if(k=='esc'||k=='enter')back(shelfIx('fin'),2)}},
  stats:{draw(){drawGarage();dim();drawStats();backBtn()},key(k){if(k=='esc'||k=='enter')back(2,2)}},
  settings:{draw(){drawGarage();dim();panel(80,36,160,142,'SETTINGS');setOpts().forEach((s,i)=>{const y=64+i*15;selRow(88,y-10,144,13,sel==i);hot(88,y-10,144,13,{i,act:1});txt(s,LW/2,y,sel==i?PAL.txt:PAL.dim,7,'center')});txt('M = SOUND  ·  C = CAMERA WHILE DRIVING',LW/2,172,PAL.lab,5,'center')},
   key(k){const n=setOpts().length;if(k=='up'){sel=(sel+n-1)%n;sfxSel()}else if(k=='down'){sel=(sel+1)%n;sfxSel()}else if(k=='esc'||(k=='enter'&&sel==n-1))back(shelfIx('gear'),2);else if(k=='enter')setAct(sel)}},
- shelf:{draw(){drawGarage();dim();panel(70,18,180,162,'THE BOOKSHELF');cashTag(312,1);{const yd=shelfY(SHELF_SPLIT)-14.5;g.fillStyle='#3a4a6a';g.fillRect(84,yd,152,.6)}SHELF.forEach((o,i)=>{const y=shelfY(i);selRow(78,y-10.5,164,15.5,sel==i);hot(78,y-10.5,164,14.5,{i,act:1});shelfIcon(o,81,y-8.5);txt(o.n,98,y-2.6,sel==i?PAL.txt:PAL.dim,7);txt(o.d,98,y+3.2,PAL.lab,5);if(o.ic=='patch'&&save.seenV!=VERSION)txt('NEW',238,y-1.5,(fr>>4)&1?'#ff6040':'#ffb040',6,'right')});
+ shelf:{draw(){drawGarage();dim();panel(70,18,180,162,'THE BOOKSHELF');cashTag(312,1);{const yd=shelfY(SHELF_SPLIT)-13;g.fillStyle='#3a4a6a';g.fillRect(84,yd,152,.6)}SHELF.forEach((o,i)=>{const y=shelfY(i);selRow(78,y-9.2,164,13.4,sel==i);hot(78,y-9.2,164,13.2,{i,act:1});shelfIcon(o,81,y-8.5);txt(o.n,98,y-2.6,sel==i?PAL.txt:PAL.dim,7);txt(o.d,98,y+3.2,PAL.lab,5);if(o.ic=='patch'&&save.seenV!=VERSION)txt('NEW',238,y-1.5,(fr>>4)&1?'#ff6040':'#ffb040',6,'right')});
   txt('PICK SOMETHING TO READ',LW/2,172,PAL.lab,6,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+SHELF.length-1)%SHELF.length;sfxSel()}else if(k=='down'){sel=(sel+1)%SHELF.length;sfxSel()}else if(k=='esc'){shelfRet=false;go('garage',2)}else if(k=='enter'){sfxOk();shelfRet=true;SHELF[sel].go()}}},
  patch:{draw(){drawGarage();dim();panel(14,12,292,176,'PATCH NOTES');g.save();g.beginPath();g.rect(16,29,288,143);g.clip();let y=38-patchY;
@@ -863,11 +927,11 @@ const SCREENS={
    /* the maker's name rides a wave: each letter rises and falls in turn, and the colour runs from gold to pale with it */
    {const s='JP HAKOLUOTO',sz=11;g.font='bold '+sz+'px monospace';const cw=g.measureText('M').width,x0=LW/2-cw*s.length/2;
     for(let i=0;i<s.length;i++){if(s[i]==' ')continue;const ph=fr*.07-i*.55,k=.5+.5*Math.sin(ph+1.2);txt(s[i],x0+cw*(i+.5),y+Math.sin(ph)*2.4,rgbs(240+15*k,190+60*k,70+130*k),sz,'center')}}
-   y+=15;
+   y+=13;txt('TESTING & IDEAS: JOONA "MUNANKEITIN" HAKOLUOTO',LW/2,y,PAL.txt,6.2,'center');y+=12;
    /* the games and films that made this one */
    txt('INSPIRED BY',LW/2,y,PAL.lab,5.5,'center');y+=8;
    for(const n of['RALLYSPORT (DOS, 1996)','DEATH RALLY (DOS, 1996)','GENERALLY (WINDOWS, 2002)']){txt(n,LW/2,y,PAL.warm,6.2,'center');y+=7}
-   txt("AND TIMO MÄKINEN'S WILD MINI RALLY FILMS",LW/2,y,PAL.warm,6.2,'center');y+=16;
+   txt("AND TIMO MÄKINEN'S WILD MINI RALLY FILMS",LW/2,y,PAL.warm,6.2,'center');y+=13;
    txt('FOUND A BUG OR HAVE AN IDEA? EVERY MESSAGE IS READ.',LW/2,y,PAL.txt,5.4,'center');y+=14;
    {const w=120,x=LW/2-w/2,on=hot(x,y-8,w,12,{act:1,i:0,click:()=>SCREENS.credits.key('enter')})||lastInput=='key';g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y-8,w,12);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.6;g.strokeRect(x+.3,y-7.7,w-.6,11.4);txt(FEEDBACK_MAIL.toUpperCase(),LW/2,y,on?PAL.txt:PAL.warm,7,'center',0)}
    y+=11;txt('CLICK THE ADDRESS TO WRITE AN EMAIL',LW/2,y,PAL.lab,4.8,'center');
@@ -896,7 +960,7 @@ const SCREENS={
  trophies:{draw(){drawGarage();dim();panel(4,14,312,172,'TROPHY CABINET');const UL=unlockedStages(),cnt=[0,0,0],CX0=74,CW=(310-CX0)/TRACKS.length,cX=ti=>CX0+CW*(ti+.5);
   TRACKS.forEach((tr,ti)=>txt(tr.n,cX(ti),ti&1?36.5:31,UL.includes(ti)?PAL.lab:'#4a5470',4.4,'center'));
   CLASSES.forEach((c,ci)=>{const y=40+ci*30,lock=ci>save.cls;g.fillStyle='rgba(22,32,58,.6)';g.fillRect(8,y,304,27);
-   txt('CLASS '+c.id,16,y+11,lock?'#4a5470':PAL.warm,7);txt(lock?'LOCKED':c.n,16,y+20,lock?'#4a5470':PAL.dim,5.2);
+   txt(clsN(ci),16,y+11,lock?'#4a5470':PAL.warm,7);txt(lock?'LOCKED':c.n,16,y+20,lock?'#4a5470':PAL.dim,5.2);
    g.fillStyle=lock?'#2a2218':'#5a3a22';g.fillRect(CX0,y+22,310-CX0,2);
    TRACKS.forEach((tr,ti)=>{const r=save.results[ti+'_'+ci],x=cX(ti);if(r&&r<=3){cnt[r-1]++;const cs=Math.min(r==1?3.3:2.8,CW/(r==1?11:13));drawCup(x-CW*.14,y+22,cs,r);txt(['1ST','2ND','3RD'][r-1],x+CW*.1,y+21,r==1?PAL.warm:PAL.txt,4.6)}else if(!lock)txt(r?r+'TH':'-',x,y+16,'#4a5470',6,'center')})});
   const y=40+4*30+8;txt('GOLD '+cnt[0]+'    SILVER '+cnt[1]+'    BRONZE '+cnt[2],LW/2,y,PAL.warm,7,'center');txt('ONE TROPHY FOR YOUR BEST PODIUM ON EACH STAGE, IN EVERY CLASS',LW/2,y+10,PAL.lab,5.5,'center');backBtn()},
@@ -924,8 +988,8 @@ function evRows(){const d=curDef(),C=CLASSES[d.cls],rows=[],UL=unlockedStages();
  C.stages.forEach((st,t)=>{const res=save.results[d.cls*3+t];rows.push({type:'race',ti:st,slot:t,label:'RACE '+(t+1)+'  '+TRACKS[st].n,right:res?['1ST','2ND','3RD','4TH'][res-1]:'-',rc:res==1?PAL.grn:PAL.dim})});
  rows.push({type:'prac',ti:evTrack,label:'PRACTICE  < '+TRACKS[evTrack].n+' >'});
  rows.push({type:'rec',ti:evTrack,label:'RECORD  < '+TRACKS[evTrack].n+' >'});return rows}
+let allT=0;
 const TUNE=[
- {k:'tyre',n:'TIRES',f:v=>tyreBy(v).n,info:'The tires fitted for this track. Different compounds suit different surfaces. Buy more sets in BUY PARTS.'},
  {k:'p',n:'TIRE PRESSURE',min:1,max:2.8,st:.1,f:v=>v.toFixed(1)+' BAR',info:'Lower pressure gives a bigger, softer footprint. Higher pressure gives a narrow, sharp one. Every surface has its own sweet spot.'},
  {k:'fd',n:'FINAL DRIVE',min:3,max:6,st:.1,f:v=>v.toFixed(1),req:'gear',info:'Higher number = shorter gearing: harder acceleration, lower top speed. Lower number = longer gearing.'},
  {k:'spring',n:'SPRINGS',min:1,max:10,st:1,f:v=>v+'/10',req:'coil',info:'1 is soft, 10 is stiff. Soft springs keep the wheels on bumpy ground. Stiff springs react faster on smooth surfaces.'},
@@ -944,7 +1008,7 @@ function statBars(x,y,w,cur,nw,rowH){rowH=rowH||7.4;const bx=x+46,bw=w-46-16;STA
   txt(String(b),x+w-1,yy,b>a?PAL.grn:b<a?PAL.red:PAL.txt,5.2,'right');if(b!=a)txt((b>a?'+':'')+(b-a),bx+bw*Math.max(a,b)/100+2,yy-.2,b>a?PAL.grn:PAL.red,4.2)})}
 /* ---------- little 3D models of the shop parts, built from the same boxes as the cars ---------- */
 const PMODEL={};
-function partModel(p){const k=p.tyre||p.id;if(PMODEL[k])return PMODEL[k];const P=[],B=(a0,a1,b0,b1,h0,h1,c,fin)=>P.push([a0,a1,b0,b1,h0,h1,c,0,0,null,0,0,null,fin||0]);
+function partModel(p){const k=p.id;if(PMODEL[k])return PMODEL[k];const P=[],B=(a0,a1,b0,b1,h0,h1,c,fin)=>P.push([a0,a1,b0,b1,h0,h1,c,0,0,null,0,0,null,fin||0]);
  /* ring of boxes standing in the a-h plane, centred on (ca,ch) */
  const ring=(ca,ch,r,t,b0,b1,c,n)=>{for(let i=0;i<n;i++){const an=i/n*TAU,s=TAU*r/n*.62;B(ca+Math.cos(an)*r-s,ca+Math.cos(an)*r+s,b0,b1,ch+Math.sin(an)*r-s,ch+Math.sin(an)*r+s,c)}};
  const ST=[200,202,210],RUB=[34,34,38],RIM=[170,172,180],RED=[200,40,32],GOLD=[200,160,60],DK=[60,62,70],AL=[180,184,192];
@@ -972,7 +1036,7 @@ function drawPartModel(p,x,y,w,h){g.save();g.beginPath();g.rect(x,y,w,h);g.clip(
 let leaveFn=null;
 function departThen(fn){fadeTo(()=>{msgBox=null;driveIn=1;garageTrav=0;leaveFn=()=>fadeTo(fn);scr='depart';sel=0})}
 function goTestArea(){if(typeof lbLoad=='function')lbLoad(LB_TEST,true);departThen(()=>{const d=dayWx();WX=WXS[d.wx]||WXS.clear;NIGHT=false;DAWN=d.wx=='clear'?(d.sky||'sunrise'):false;startSession('test',-1,save.cls)})}
-function partState(p){const own=curOwn();if(p.tyre)return own.tyres.includes(p.tyre)?'own':'buy';if(own.parts[p.id])return 'own';if(p.req&&!own.parts[p.req])return 'req';return 'buy'}
+function partState(p){const own=curOwn();if(own.parts[p.id])return 'own';if(p.req&&!own.parts[p.req])return 'req';return 'buy'}
 const dealerCache={};function dealerParts(d){if(!dealerCache[d.id])dealerCache[d.id]=carParts(d,defLook(d),{});return dealerCache[d.id]}
 let draft=null;
 const PAINTKEYS=['pi','pi2','pi3','pt'];let textEdit=false;
@@ -1211,7 +1275,7 @@ function ntxt(s,x,y,col,sz,al){txt(s,x,y,col||INK,sz||7,al,0)}
 function npara(s,x,y,w,col,sz){return para(s,x,y,w,col||INK,9,sz||6.5)}
 function drawNotebook(){paperBg();const pg=NOTEBOOK[nbPage],ok=save.cls>=pg.cls;
  ntxt('MY NOTEBOOK  -  PAGE '+(nbPage+1)+'/'+NOTEBOOK.length,40,24,INK2,6.5);ntxt(ok?pg.t:'???',290,24,RED,7,'right');
- if(!ok){npara('I have not figured this page out yet. I will write it down once I reach CLASS '+CLASSES[pg.cls].id+'.',44,70,240,INK,7);return endNb()}
+ if(!ok){npara('I have not figured this page out yet. I will write it down once I reach the '+clsN(pg.cls)+'.',44,70,240,INK,7);return endNb()}
  [nbTyres,nbPressure,nbBalance,nbCoffee,nbGearing,nbSprings,nbDiff,nbMakinen][nbPage]();endNb()}
 function endNb(){ntxt('LEFT/RIGHT: TURN PAGE   ESC: CLOSE',160,186,INK2,6,'center')}
 function axes(x0,y0,x1,y1){g.strokeStyle=INK;g.lineWidth=.8;g.beginPath();g.moveTo(x0,y1);g.lineTo(x0,y0);g.lineTo(x1,y0);g.stroke()}
@@ -1223,10 +1287,9 @@ function nbCoffee(){const ring=(x,y,r,a)=>{g.strokeStyle='rgba(120,70,30,'+a+')'
  npara('Strange thing though: every time I have a cup of coffee in the garage before a race, the car seems to hold the road a little better. Just a touch. Maybe it is the car, maybe it is my hands.',178,80,112,INK,6);
  npara('Only one cup! The second one does nothing but shake.',178,150,112,RED,6);
  ntxt('(KEEP THIS TO YOURSELF)',104,176,INK2,5.5,'center')}
-function nbTyres(){ntxt('HOW MUCH EACH TIRE GRIPS ON EACH SURFACE',44,38,INK,6.5);const sfs=['snow','packed','ice','gravel'],cols=['#7a7060','#3a4a6a','#a04030','#2a2a30'];axes(46,150,296,50);
- sfs.forEach((s,i)=>{const x0=52+i*62;TYRES.forEach((t,j)=>{const h=t.g[s]*86;g.fillStyle=cols[j];g.fillRect(x0+j*14,150-h,11,h);g.fillStyle='rgba(255,255,255,.15)';for(let y=150-h;y<150;y+=3)g.fillRect(x0+j*14,y,11,.6)});ntxt(SURF[s].n,x0+27,159,INK,6,'center')});
- TYRES.forEach((t,j)=>{g.fillStyle=cols[j];g.fillRect(48+j*64,166,6,6);ntxt(t.n,57+j*64,171.5,INK,5.5)});
- ntxt('Note to self: gravel tires on ice? Might as well wear socks.',44,180,RED,5.8)}
+function nbTyres(){ntxt('GRIP OF EACH BRAND, STOCK = 100',44,38,INK,6.5);[['DING DONG','STOCK',100,'#7a7060'],['KUMI-KUSTI','SPORT',105,'#3a4a6a'],['NICE YEAR','RALLY',110,'#a04030']].forEach(([n,d,v,c],i)=>{const y=52+i*20;ntxt(n,44,y+5,INK,6.5);ntxt(d,44,y+11.5,INK2,5);g.fillStyle=c;g.fillRect(104,y-1,(v-90)*7.5,10);ntxt(''+v,110+(v-90)*7.5,y+7,INK,7)});
+ npara('I fit the right tires for every stage myself: studs for the ice, friction tires for the snow, gravel tires for the summer. What you can do is buy a better brand. It grips more everywhere.',44,122,250,INK,6.2);
+ ntxt('Note to self: beside the road the snow is deep. No tire helps there.',44,172,RED,5.8)}
 function nbPressure(){ntxt('GRIP AGAINST TIRE PRESSURE',44,38,INK,6.5);axes(56,150,290,52);const X=p=>56+(p-1)/1.8*230,Y=v=>150-(v-.7)/.32*92;
  for(let p=1;p<=2.81;p+=.3){ntxt(p.toFixed(1),X(p),158,INK2,5.5,'center');g.fillStyle=INK;g.fillRect(X(p),150,.8,2)}ntxt('BAR',292,158,INK2,5.5);ntxt('GRIP',40,56,INK2,5.5);
  const cols={snow:'#3a4a6a',packed:INK,ice:RED,gravel:'#7a5a30'};for(const s in SURF){g.strokeStyle=cols[s];g.lineWidth=1.1;g.beginPath();for(let p=1;p<=2.8;p+=.05){const v=Math.max(.7,1-.12*(p-SURF[s].pOpt)**2);p<1.02?g.moveTo(X(p),Y(v)):g.lineTo(X(p),Y(v))}g.stroke();ntxt(SURF[s].n,X(SURF[s].pOpt),Y(1)-4,cols[s],5.5,'center')}
@@ -1257,13 +1320,12 @@ function nbDiff(){ntxt('DIFFERENTIAL, TORQUE SPLIT AND BRAKES',44,38,INK,6.5);
  npara('4WD: more torque to the rear makes the car rotate on the throttle. More to the front pulls it straight but pushes wide.\nBRAKES: more front bias is stable. More rear bias rotates the car into corners, but lock the rears and you are a passenger.',44,132,250,INK,6)}
 function nbMakinen(){g.fillStyle='#e8dfc0';g.fillRect(46,36,110,74);g.fillStyle='#bdb293';for(let y=58;y<106;y+=4)g.fillRect(50,y,102,1);ntxt('TIMO MÄKINEN',101,46,INK,7,'center');ntxt('A VILLAGE LEGEND',101,54,INK,5,'center');
  npara('Everyone in the village tells it a bit differently. One winter in the sixties Timo Mäkinen drove these roads in a MINI faster than anyone before or since. Nobody wrote the times down. Grandpa swore he saw it.',166,40,130,INK,6);
- npara('My list for the fastest time in the world:\n- a Group B car with every part fitted\n- the right tires for every surface\n- pressure right for every surface\n- gearing right for every track\n- springs and height to suit the bumps\n- and you need to be brave on the lake.',46,118,250,RED,6)}
+ npara('My list for the fastest time in the world:\n- an A class car with every part fitted\n- the best brand of tires\n- pressure right for every surface\n- gearing right for every track\n- springs and height to suit the bumps\n- and you need to be brave on the lake.',46,118,250,RED,6)}
 
 /* ---------- data / results ---------- */
 function analyse(L){const t=L.tele,n=Math.max(1,t.n),lim=t.lim/n,spin=t.spin/n,off=t.off/n,us=t.usN>40?t.us/t.usN:0,tr=TRACKS[L.ti],su=L.su,pr=L.pr,F=L.F,sf=SURF[tr.surf],out=[];
- const best=TYRES.reduce((b,x)=>x.g[tr.surf]>b.g[tr.surf]?x:b),pct=v=>Math.round(v*100);
+ const pct=v=>Math.round(v*100);
  /* each note: what happened (with the proper term), then the fix and where to make it */
- if(F.tyreF<best.g[tr.surf]-.1&&su.tyre!=best.id)out.push('WRONG TIRES: '+tyreBy(su.tyre).n+' tires have little grip on '+sf.n.toLowerCase()+'. Fit '+best.n+' tires in the TIRES menu.');
  if(Math.abs(su.p-sf.pOpt)>.25)out.push(su.p>sf.pOpt?'TIRE PRESSURE TOO HIGH: '+su.p.toFixed(1)+' bar makes a small, hard contact patch. Lower it to about '+sf.pOpt.toFixed(1)+' bar.':'TIRE PRESSURE TOO LOW: '+su.p.toFixed(1)+' bar lets the sidewalls flex. Raise it to about '+sf.pOpt.toFixed(1)+' bar.');
  if(lim>.05)out.push('REV LIMITER '+pct(lim)+'% of the run: the gearing is too short. '+(pr.gear?'Lower the FINAL DRIVE for longer gears.':'Buy the adjustable final drive to lengthen the gears.'));
  else if(lim<.004&&t.vtop<L.vmax*.8&&pr.gear)out.push('GEARING TOO LONG: you never reached the top of the rev range. Raise the FINAL DRIVE for more pull out of corners.');
@@ -1273,10 +1335,10 @@ function analyse(L){const t=L.tele,n=Math.max(1,t.n),lim=t.lim/n,spin=t.spin/n,o
  if(t.bottom>=3)out.push('BOTTOMING OUT '+t.bottom+' times: the underbody hit the ground. '+(pr.coil?'Raise the RIDE HEIGHT or use stiffer SPRINGS.':'Coilovers let you raise the car.'));
  if(pr.coil&&F.sF<.96)out.push(su.spring>F.sOpt?'SPRINGS TOO STIFF: the wheels skip over bumps and lose contact. Soften the SPRINGS.':'SPRINGS TOO SOFT: the body rolls and wallows. Stiffen the SPRINGS.');
  if(pr.coil&&F.hF<.96)out.push(su.height>F.hOpt?'RIDE HEIGHT TOO HIGH: the centre of gravity is high and the car leans. Lower it a little.':'RIDE HEIGHT TOO LOW for this road: raise it a little.');
- if(off>.12)out.push('OFF ROAD '+pct(off)+'% of the run in deep snow. A higher RIDE HEIGHT ploughs through better, but braking earlier keeps you on the road.');
+ if(off>.12)out.push('OFF ROAD '+pct(off)+'% of the run. Deep snow, mud and grass slow the car a lot, so a short cut costs time. A higher RIDE HEIGHT ploughs through a little better.');
  if(!out.length)out.push('SETUP LOOKS GOOD. The time is in the driving now: brake earlier, get on the throttle sooner.');return out.slice(0,4)}
 function bar(x,y,w,v,col){g.fillStyle='#1c2640';g.fillRect(x,y,w,4);g.fillStyle=col;g.fillRect(x,y,w*clamp(v,0,1),4)}
-function carStatBox(x,y,w){const d=curDef(),o=curOwn();txt('YOUR CAR',x,y,PAL.warm,6.2);txt(d.n,x+w,y,PAL.lab,4.8,'right');statBars(x,y+10,w,carStats(d,o.parts,o.tyres),null,7)}
+function carStatBox(x,y,w){const d=curDef(),o=curOwn();txt('YOUR CAR',x,y,PAL.warm,6.2);txt(d.n,x+w,y,PAL.lab,4.8,'right');statBars(x,y+10,w,carStats(d,o.parts),null,7)}
 function drawData(){panel(8,14,304,172,'LAST RUN DATA');if(!LAST){para('No data yet. Do a PRACTICE run from RACE EVENTS or drive in the TEST AREA behind the garage door, then come back here.',20,40,130,PAL.txt);panel(156,30,150,56,null);carStatBox(162,42,138);txt('ESC: BACK',LW/2,195,PAL.lab,6,'center');return}
  const L=LAST,t=L.tele,n=Math.max(1,t.n),tr=TRACKS[L.ti];let y=37;txt(tr.n+' · '+carBy(L.car).n,16,y,PAL.warm,7);y+=11;
  txt('LAPS',16,y,PAL.lab,6.5);y+=8;const laps=L.laps.slice(-5);if(!laps.length){txt('NO COMPLETE LAPS',16,y,PAL.dim,6.5);y+=8}laps.forEach((l,i)=>{txt(fmt(l),16,y,l==Math.min(...L.laps)?PAL.grn:PAL.txt,6.5);y+=8});
@@ -1285,7 +1347,7 @@ function drawData(){panel(8,14,304,172,'LAST RUN DATA');if(!LAST){para('No data 
  rows.forEach(([s,v,c2])=>{txt(s,16,y,PAL.lab,6);txt(Math.round(v*100)+'%',146,y,PAL.txt,6,'right');bar(80,y-4,40,v*2,c2);y+=9});
  txt('BOTTOM-OUTS',16,y,PAL.lab,6);txt(String(t.bottom),146,y,PAL.txt,6,'right');y+=11;
  const us=t.usN>40?t.us/t.usN:0;txt('UNDER',16,y,PAL.lab,5.5);txt('OVER',146,y,PAL.lab,5.5,'right');g.fillStyle='#1c2640';g.fillRect(44,y-4,74,4);g.fillStyle=PAL.dim;g.fillRect(80.5,y-6,1,8);g.fillStyle=PAL.warm;g.fillRect(80+clamp(-us*500,-36,36)-1.5,y-6,3,8);y+=12;
- txt('MECHANICAL GRIP',16,y,PAL.lab,6);txt(Math.round(L.F.mech*100)+'%',146,y,PAL.txt,6,'right');y+=9;txt('TIRE MATCH',16,y,PAL.lab,6);txt(Math.round(L.F.tyreF/1.1*100)+'%',146,y,PAL.txt,6,'right');
+ txt('MECHANICAL GRIP',16,y,PAL.lab,6);txt(Math.round(L.F.mech*100)+'%',146,y,PAL.txt,6,'right');y+=9;txt('TIRES',16,y,PAL.lab,6);txt(TYRE_BRAND(L.pr),146,y,PAL.txt,6,'right');
  panel(156,30,150,148,null);txt('MY NOTES',162,41,PAL.warm,6.5);let yy=50;for(const s of analyse(L)){if(yy>168)break;yy+=para('- '+s,162,yy,140,'#d6dde9',7,5.6)+4}
  txt('ESC: BACK',LW/2,195,PAL.lab,6,'center')}
 function drawResults(){const r=RES;if(!r){go('garage');return}
@@ -1294,8 +1356,9 @@ function drawResults(){const r=RES;if(!r){go('garage');return}
   let y=88;if(r.time!=null)y=drawWorldCmp(r,y,1);else y+=10;
   /* the money as one sum: prize + sponsors - repairs, then the total */const sp=(r.spon||[]).reduce((a,q)=>a+q[1],0),bo=r.promo?r.promo.bonus:0,tot=(r.prize||0)+sp+bo-(r.repair||0),F=[(r.prize?'PRIZE '+bigN(r.prize):'NO PRIZE')];if(sp)F.push('+ SPONSORS '+bigN(sp));if(bo)F.push('+ CLASS BONUS '+bigN(bo));if(r.repair)F.push('- REPAIRS '+bigN(r.repair));
   const N=[[F.join('  '),PAL.lab,6.5],['TOTAL '+(tot<0?'-':tot?'+':'')+mk(Math.abs(tot)),tot>0?PAL.grn:tot<0?PAL.red:PAL.dim,7.5]];
+  if(r.dirtCut)N.splice(1,0,['DIRTY CAR: THE SPONSORS PAID '+Math.round(r.dirtCut*100)+'% LESS',PAL.red,6.5]);
   if(r.pb&&!(r.judge&&r.judge.wr))N.push(['NEW PERSONAL BEST',PAL.warm,6.5]);
-  if(r.promo){N.push(['ALL STAGES WON! PROMOTED TO '+r.promo.to,PAL.grn,7]);N.push(['NEW CARS AND NOTEBOOK PAGES UNLOCKED',PAL.grn,6.5])}
+  if(r.promo){N.push(['ALL STAGES WON! PROMOTED TO THE '+r.promo.to,PAL.grn,7]);N.push(['NEW CARS AND NOTEBOOK PAGES UNLOCKED',PAL.grn,6.5])}
   if(r.legend)N.push(['EVERY GOLD TROPHY IS YOURS. THE WHOLE VILLAGE IS TALKING.',PAL.grn,6.5]);
   const gap=Math.min(10,(166-y)/N.length),k=Math.min(1,gap/9);y+=2;for(const[t,c,sz]of N){txt(t,LW/2,y+gap*.6,c,Math.max(5,sz*k),'center');y+=gap}}
  else{panel(24,20,272,150,null);goldBar(27,23,266,'TIME ATTACK - '+TRACKS[r.ti].n);

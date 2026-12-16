@@ -1,8 +1,19 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.29';
+const VERSION='0.4.32';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.32',date:'2026-12-16',d:['The tax man now comes every five races and takes 30% of what you really earned: prizes, sponsors and class bonuses, less the repairs. Send him away and the bill grows by half.',
+  'Leave the second bill unpaid and the TAX BEAR comes, with a briefcase, and drives off in the car worth closest to your debt. Your last car is safe, but then he takes cash and parts.',
+  'A FINANCE BOOK on the bookshelf: what you have earned, what the repairs have cost, the tax you have paid and the tax that is coming.',
+  'Sponsors want to be seen. Start a race in a dirty car and they pay 25% less and ring you about it, the second time 50% less, and the third time the sponsor leaves. The bucket in the garage fixes it.',
+  'A car takes five sponsors at most. If you had more, the five that pay best stay.',
+  'The A class cars have SISUTRONIC, a driving computer years ahead of its time: traction control, an active centre diff and torque vectoring keep all that power on the road in the corners.',
+  'Deep snow, mud and grass beside the road slow the car down a lot, so short cuts no longer pay. A wheel over the edge still costs very little.',
+  'No more choosing tire types: the right tires go on for every stage. The parts shop still sells better brands.',
+  'ADD TO ALL on the tuning screen copies the setup to every stage and the test area.',
+  'The classes are called D, C, B and A CLASS everywhere, each with its own series: RUST BUCKET CUP, CLUBMAN TROPHY, NATIONALS and LEGENDS. The car dealer shows the class and the series of every car.',
+  'The credits thank Joona "Munankeitin" Hakoluoto for testing and ideas.']},
  {v:'0.4.29',date:'2026-12-14',d:['The front page text is shorter and clearer: challenging, varied stages inspired by daring Finnish rally driving, no download, no sign-up, just fun.','The title shown in search results is now just Sisu Rally – Free Browser Rally Game.']},
  {v:'0.4.28',date:'2026-12-12',d:['sisurally.net opens on a new front page: photos from the stages, what the game is, the games that inspired it, and a big PLAY button that starts the game.','On a phone, PLAY goes full screen and turns the game sideways where the phone allows it. The turn your phone screen now has the colours and logo of Sisu Rally.','The touch buttons are smaller and carry icons instead of words: arrows for steering, two pedals, the (P) lamp for the handbrake, and reset, camera and a three-line menu button in the corner.']},
  {v:'0.4.24',date:'2026-12-09',d:['The game draws a little faster: on 120 and 144 Hz screens the same picture is no longer drawn two or three times over, and night stages and snowstorms take less work per frame.']},
@@ -129,13 +140,15 @@ for(const tr of TRACKS){const f=tr.path;tr.path=t=>f(t*.8)}
 TRACKS[-1]=stage({n:'TEST AREA',test:1,open:0,wx:'clear',surf:'packed',bump:.25,ch:'A FIGURE OF EIGHT ON THE FIELD BEHIND THE GARAGE.',w:'WINTER AFTERNOON, -12°C',seed:7,light:L_SUNRISE,rec:40.1,trees:.12,garageAt:1,
  path:a=>{const b=a+Math.PI/2;return[C0+84*Math.sin(b)+2*Math.sin(3*b+.6),C0+50*Math.sin(2*b)+8*Math.sin(b+.9)+3*Math.cos(b)]},h:(x,z)=>.9*Math.sin(x*.05)+.7*Math.cos(z*.06)});
 const surfName=tr=>SURF[tr.surf].n+(tr.asph?' + TARMAC':'');
-const recTyre=tr=>({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel',tarmac:'gravel'})[tr.surf];
+/* the team fits the right tires for every stage; the player only buys better brands. The stages keep the tires the records were
+   driven on, the test area takes the spikes that could be chosen there */
+const recTyre=tr=>tr.test?'spikes':({snow:'winter',packed:'winter',ice:'studded',gravel:'gravel',tarmac:'gravel'})[tr.surf];
 
 const CLASSES=[
  {id:'D',n:'RUST BUCKET CUP',prize:[3000,1500,750,0],dnf:.07,bonus:6000,mult:1,skill:1,aiGrip:1.5,aiMu:1,liv:'rust',aiParts:{},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'winter',ice:'studded'}},
  {id:'C',n:'CLUBMAN TROPHY',prize:[7000,3500,1750,0],dnf:.05,bonus:15000,mult:2.5,skill:1,aiGrip:1.45,aiMu:.95,liv:'club',aiParts:{eng1:1,coil:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'B',n:'GROUP N NATIONALS',prize:[16000,8000,4000,0],dnf:.03,bonus:40000,mult:6,skill:.96,aiGrip:1.35,aiMu:.88,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1,tq1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
- {id:'A',n:'GROUP B LEGENDS',prize:[40000,20000,10000,0],dnf:.02,bonus:0,mult:14,skill:.97,aiGrip:1.25,aiMu:.82,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1,tq1:1,tq2:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
+ {id:'B',n:'NATIONALS',prize:[16000,8000,4000,0],dnf:.03,bonus:40000,mult:6,skill:.96,aiGrip:1.35,aiMu:.88,liv:'works',aiParts:{eng1:1,eng2:1,coil:1,gear:1,tq1:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'winter',packed:'studded',ice:'studded'}},
+ {id:'A',n:'LEGENDS',prize:[40000,20000,10000,0],dnf:.02,bonus:0,mult:14,skill:.97,aiGrip:1.25,aiMu:.82,liv:'groupb',aiParts:{eng1:1,eng2:1,coil:1,gear:1,wt1:1,tq1:1,tq2:1},aiTyre:{tarmac:'gravel',gravel:'gravel',snow:'spikes',packed:'spikes',ice:'spikes'}}];
 
 /* K = top speed (m/s) x final drive ratio. wf = share of weight on front axle. */
 const CARS=[
@@ -241,8 +254,8 @@ const tyreQ=pr=>pr&&pr.tq2?1.1:pr&&pr.tq1?1.05:1;
 const powerMul=pr=>(1+(pr.eng3?.4:pr.eng2?.25:pr.eng1?.12:0))*(1+(pr.tb2?.2:pr.tb1?.1:0));
 const hasTurbo=(def,pr)=>!!(def&&def.turbo)||!!(pr&&(pr.tb1||pr.tb2));
 const PARTS=[
- {id:'tq1',n:'KUMI-KUSTI SPORT TIRES',base:900,tq:1,d:'Kusti\'s own sport compound, a step up from the stock DING DONGs. +5% grip on every surface, with every tire type.'},
- {id:'tq2',n:'NICE YEAR RALLY TIRES',base:2400,tq:2,req:'tq1',d:'Real competition rubber from NICE YEAR. +10% grip on every surface, with every tire type.'},
+ {id:'tq1',n:'KUMI-KUSTI SPORT TIRES',base:900,tq:1,d:'Kusti\'s own sport compound, a step up from the stock DING DONGs. +5% grip on every surface.'},
+ {id:'tq2',n:'NICE YEAR RALLY TIRES',base:2400,tq:2,req:'tq1',d:'Real competition rubber from NICE YEAR. +10% grip on every surface.'},
  {id:'bias',n:'BRAKE BIAS VALVE',base:400,d:'Unlocks BRAKE BIAS tuning.'},
  {id:'gear',n:'ADJUSTABLE FINAL DRIVE',base:1000,d:'Unlocks FINAL DRIVE tuning.'},
  {id:'coil',n:'ADJUSTABLE COILOVERS',base:1500,d:'Unlocks SPRINGS and RIDE HEIGHT.'},
@@ -254,20 +267,21 @@ const PARTS=[
  {id:'eng2',n:'ENGINE STAGE 2',base:2800,req:'eng1',d:'Ported head and a sport camshaft. +25% power.'},
  {id:'eng3',n:'ENGINE STAGE 3',base:5500,req:'eng2',d:'Forged internals and a wild tune. +40% power.'},
  {id:'tb1',n:'HYBRID TURBO',base:2200,d:'A bigger turbo with a hungrier compressor. +10% power, and a whoosh every time you lift.'},
- {id:'tb2',n:'GROUP B TURBO',base:4800,req:'tb1',d:'A turbo the size of a bucket. +20% power, and the whoosh is heard in the next village.'}];
+ {id:'tb2',n:'COMPETITION TURBO',base:4800,req:'tb1',d:'A turbo the size of a bucket. +20% power, and the whoosh is heard in the next village.'}];
+/* a class is always called by its letter first, and its series after it: A CLASS, A CLASS LEGENDS */
+const clsN=i=>CLASSES[i].id+' CLASS',clsFull=i=>clsN(i)+' '+CLASSES[i].n;
 /* ---------- car stats on a 0-100 scale (shown in the dealer and the parts shop) ---------- */
 const STAT_N=['SPEED','ACCELERATION','HANDLING','GRIP','BRAKING'];
-function statRaw(def,pr,tyres){pr=pr||{};const P=def.kw*powerMul(pr),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
- const tg=Math.max(...(tyres&&tyres.length?tyres:['winter']).map(t=>{const g_=tyreBy(t).g;return g_.snow*.4+g_.packed*.3+g_.ice*.3}));
+function statRaw(def,pr){pr=pr||{};const P=def.kw*powerMul(pr),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0)),aw=def.drive=='AWD',fw=def.drive=='FWD';
  return[def.K*(pr.gear?1.04:1)+Math.cbrt(P)*7,
   Math.sqrt(P/m*(aw?1.18:fw?.96:1)),
   def.grip*(1-Math.abs(def.wf-.52)*.6)*(aw?1.08:fw?1.02:1)*(1+(pr.coil?.06:0)+(pr.arb?.05:0)+(pr.lsd?.06:0))*(1+(1-m/def.kg)*.7),
-  def.grip*tg*tyreQ(pr)*(aw?1.05:1),
+  def.grip*tyreQ(pr)*(aw?1.05:1),
   def.grip*Math.pow(1100/m,.35)*(pr.bias?1.07:1)*(aw?1.03:1)]}
 let STAT_LO=null,STAT_HI=null;
-function statRange(){if(STAT_LO)return;const all={};PARTS.forEach(p=>{if(!p.tyre)all[p.id]=1});STAT_LO=[1e9,1e9,1e9,1e9,1e9];STAT_HI=[0,0,0,0,0];
- for(const d of CARS){const lo=statRaw(d,{},['gravel']),hi=statRaw(d,all,['winter','studded','spikes']);for(let i=0;i<5;i++){STAT_LO[i]=Math.min(STAT_LO[i],lo[i]);STAT_HI[i]=Math.max(STAT_HI[i],hi[i])}}}
-function carStats(def,pr,tyres){statRange();return statRaw(def,pr,tyres).map((v,i)=>Math.round(clamp(10+88*(v-STAT_LO[i])/(STAT_HI[i]-STAT_LO[i]),1,100)))}
+function statRange(){if(STAT_LO)return;const all={};PARTS.forEach(p=>{all[p.id]=1});STAT_LO=[1e9,1e9,1e9,1e9,1e9];STAT_HI=[0,0,0,0,0];
+ for(const d of CARS){const lo=statRaw(d,{}),hi=statRaw(d,all);for(let i=0;i<5;i++){STAT_LO[i]=Math.min(STAT_LO[i],lo[i]);STAT_HI[i]=Math.max(STAT_HI[i],hi[i])}}}
+function carStats(def,pr){statRange();return statRaw(def,pr).map((v,i)=>Math.round(clamp(10+88*(v-STAT_LO[i])/(STAT_HI[i]-STAT_LO[i]),1,100)))}
 const partCost=(p,car)=>Math.round(p.base*CLASSES[car.cls].mult/50)*50;
 
 const DEF_SETUP={tyre:'winter',p:2.2,fd:4.0,spring:5,height:5,arbF:5,arbR:5,diff:0,split:50,bias:62};
@@ -316,13 +330,15 @@ const SPONSORS=[
  {id:'kanava',cat:'media',s:'KANAVA5',logo:'star',col:[140,30,140],tc:[255,255,255],n:'KANAVA 5 TELEVISION',per:4000,win:8000,cls:2,text:'Kanava 5 television! We want rally on TV, and rally on TV wants you. 4000 per race. Please crash photogenically.'},
  {id:'tunturi',cat:'travel',s:'TUNTURI',logo:'tree',col:[255,255,255],tc:[20,90,50],n:'TUNTURI SKI RESORT',per:3000,win:5000,cls:2,text:'Tunturi ski resort. Our slopes are steep, our coffee is hot and our sauna is hotter. Wear our logo: 3000 a race.'},
  {id:'tauno',cat:'phone',s:'TAUNO',logo:'phone',col:[200,200,40],tc:[30,30,30],n:'TELE-TAUNO PAGERS',per:2500,win:6000,cls:2,text:'Tele-Tauno pagers! Beep beep! Mobile phones are a fad. Pagers are forever. 2500 per race, 6000 per win. Beep.'},
- {id:'salami',cat:'food',s:'SALAMI',logo:'sausage',col:[160,20,40],tc:[255,240,200],n:'SUOMI-SALAMI',per:7000,win:14000,cls:3,text:'Suomi-Salami, the national sausage of Group B. 7000 a race. You will smell slightly of salami. Everyone does.'},
+ {id:'salami',cat:'food',s:'SALAMI',logo:'sausage',col:[160,20,40],tc:[255,240,200],n:'SUOMI-SALAMI',per:7000,win:14000,cls:3,text:'Suomi-Salami, the national sausage of the A class. 7000 a race. You will smell slightly of salami. Everyone does.'},
  {id:'pankki',cat:'bank',s:'PANKKI',logo:'crown',col:[20,50,40],tc:[230,200,90],n:'PERÄMETSÄ SAVINGS BANK',per:9000,win:16000,cls:3,text:'Good morning, Perämetsä Savings Bank. We do not normally sponsor dangerous things, but our manager saw you drive and fainted with joy. 9000 per race.'},
  {id:'salama',cat:'drink',s:'SALAMA',logo:'bolt',col:[20,20,20],tc:[120,255,60],n:'SALAMA ENERGY DRINK',per:10000,win:12000,cls:3,text:'SALAMA ENERGY! Taurine! Sugar! More taurine! 10000 per race. Drink one before the start. Maybe half.'}];
 const LOGOS={sausage:'0000001111111111111000000',hammer:'1111011110001000010000100',flame:'0010001100011101111101110',icecream:'0111011111111110111000100',bun:'0000001110110111111100000',drop:'0010001110111111111101110',house:'0010001110111111101111011',radio:'1000001000111111010111111',deer:'1010111111001000111001110',phone:'1111010010111101111011110',cup:'0101000000111101110111110',fish:'0000001101111110110100000',bolt:'0011001100111100011001100',wheel:'0111010001101011000101110',star:'0010011111011100101010001',tree:'0010001110001000111011111',crown:'1010111111111110000000000'};
 const QUIT_LOSE=['{N} here. We saw the results. Our customers do not buy from people who finish behind other people. The deal is off.','{N} calling. The board had a meeting. The board says: no more money for slow cars. Sorry. Not really sorry.','It is {N}. My wife watched the race. She is very disappointed. Our sponsorship ends today.'];
 /* ---- visitors: people who drop by the garage after a race ---- */
-/* t: gift (brings a free part), collect (comes to collect a debt), pay (pays back a debt). amt is in class-1 markka, scaled by class. */
+/* t: gift (brings a free part), collect (comes to collect a debt), pay (pays back a debt). amt is in class-1 markka, scaled by class.
+   tax and bear never come at random: the tax man comes every few races for a share of the real income, the tax bear when he was not paid.
+   Saves point into this list by place, so new visitors go to the end. */
 const VISITORS=[
  {t:'gift',who:'UNCLE PERTTI',look:{coat:[96,70,50],hat:1,hatC:[60,60,66],beard:1,hair:[200,200,200],skin:[236,196,168],h:1},text:'Found this in the barn behind the old tractor. It was your grandfather\'s. He would want it on a rally car, not under a pile of hay.'},
  {t:'gift',who:'SCRAPYARD SIRKKA',look:{coat:[60,90,140],hat:2,hatC:[220,70,50],hair:[150,80,40],skin:[240,204,176],h:.95,item:1},text:'This came off a wreck that came off a cliff. The part is fine. The driver is also fine. The cliff is not fine. Take it, I have three.'},
@@ -330,13 +346,18 @@ const VISITORS=[
  {t:'gift',who:'THE FAN CLUB KID',look:{coat:[220,180,40],hat:2,hatC:[40,90,180],hair:[120,80,40],skin:[246,210,184],h:.72,item:1},text:'We collected bottles all autumn and bought you this! Well, my dad bought it. But I carried it. It was very heavy. Please win.'},
  {t:'gift',who:'TOIVOLA\'S DELIVERY BOY',look:{coat:[30,60,140],hat:1,hatC:[30,60,140],hair:[230,200,120],skin:[244,206,180],h:.9,item:1},text:'Delivery from the hardware store. The boss says it fell off a shelf and nobody can sell it now. Sign here. Actually do not sign, just take it.'},
  {t:'collect',who:'TOW TRUCK TAPIO',amt:900,look:{coat:[230,120,30],hat:3,hatC:[90,70,50],beard:1,hair:[90,60,40],skin:[220,170,140],h:1.08},text:'Remember the ditch at Himos? I pulled you out of it. At two in the morning. In a blizzard. That costs money, friend.'},
- {t:'collect',who:'THE TAX MAN',amt:1200,look:{coat:[44,44,52],hat:4,hatC:[30,30,34],hair:[60,50,40],skin:[230,200,180],h:1.02,item:2},text:'Good morning. Prize money is income. Income is taxed. I have a form. I have a pen. I have all day.'},
+ {t:'tax',who:'THE TAX MAN',look:{coat:[44,44,52],hat:4,hatC:[30,30,34],hair:[60,50,40],skin:[230,200,180],h:1.02,item:2},text:'Good morning. Prize money is income. Income is taxed. I have a form. I have a pen. I have all day.'},
  {t:'collect',who:'COUSIN REIJO',amt:600,look:{coat:[120,40,40],hat:0,hair:[200,150,60],beard:1,skin:[240,196,170],h:.98},text:'Hey cousin! Remember the money I lent you for tyres? I need it back. I bought a goat. It is a long story.'},
  {t:'collect',who:'PIRKKO FROM THE BAKERY',amt:300,look:{coat:[200,120,140],hat:2,hatC:[240,240,240],hair:[230,230,230],skin:[240,206,184],h:.86,item:1},text:'Forty-one cinnamon buns. On credit. Since October. I am not angry. I am disappointed. And I want my money.'},
  {t:'pay',who:'NEIGHBOUR ARVO',amt:500,look:{coat:[70,100,60],hat:3,hatC:[60,50,40],beard:2,hair:[150,150,150],skin:[226,180,150],h:1},text:'The cows are calm again, so here. I owe you for the tractor tow in the summer. And that car of yours, what a machine! I heard it from three villages away. Beautiful.'},
  {t:'pay',who:'KALLE THE RIVAL',amt:800,look:{coat:[20,20,24],hat:0,hair:[30,30,30],skin:[236,200,176],h:1.04},text:'I bet you would never finish a stage. You finished a stage. Here is your money. This changes nothing between us.'},
  {t:'pay',who:'THE VILLAGE SHOP',amt:350,look:{coat:[240,240,236],hat:1,hatC:[200,40,40],hair:[100,70,50],skin:[242,208,184],h:.94},text:'We charged you twice for the windscreen fluid. My mistake, the till is from 1962. Here is your refund, with an apology biscuit.'},
- {t:'pay',who:'LOCAL RADIO REPORTER',amt:700,look:{coat:[150,60,160],hat:2,hatC:[30,30,30],hair:[20,20,20],skin:[214,170,140],h:.97,item:2},text:'Radio Kaamos owes you for using your engine noise in our jingle. Very popular with the listeners. Here is the fee.'}];
+ {t:'pay',who:'LOCAL RADIO REPORTER',amt:700,look:{coat:[150,60,160],hat:2,hatC:[30,30,30],hair:[20,20,20],skin:[214,170,140],h:.97,item:2},text:'Radio Kaamos owes you for using your engine noise in our jingle. Very popular with the listeners. Here is the fee.'},
+ {t:'bear',who:'THE TAX BEAR',look:{bear:1,coat:[104,68,40],skin:[104,68,40],hair:[104,68,40],h:1.3},text:'Grrr. The tax office sent two letters. Then they sent me. I do not write letters. I have a briefcase, and I will take the car keys now.'}];
+const TAX={rate:.3,every:5,late:1.5};
+/* a dirty car hides the stickers: the sponsor rings twice before leaving */
+const DIRT_CALL=['{N} here. Was that our sticker under all that mud? Nobody could read it. We pay less for a dirty car. Wash it before the next start.','{N} again. Still dirty! My mother asked why we sponsor a potato field. This is the last warning: wash the car or we are out.'];
+const QUIT_DIRT='{N}. We called. We called again. The car is still filthy, and nobody has seen our name in weeks. Take the sticker off, if you can find it.';
 const QUIT_RIVAL='{N} here. You put {R} on the car? Our biggest rival? We are done. Peel our sticker off. Today.';
 const MISC=[
  {who:'MOM',text:'Are you eating properly? Your father says rally is just driving fast in the woods. Wear a hat. And call your grandmother.'},

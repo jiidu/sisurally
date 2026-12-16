@@ -424,7 +424,7 @@ let wasInG=false;
 /* every visit to the garage starts with the radio on, on a random music station: never on the talk station and never
    switched off - those happen only when the player tunes there by hand during the visit */
 function garageRadioIn(){radioOn=true;rCh=0;if(mGenre=='radio')rReset=true}
-function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','shelf','stats','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','credits','loading'].includes(scr),genre=!musicOn||scr=='lbname'?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='results'?'win':scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
+function musicTick(){const t=AC.currentTime,inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','shelf','stats','finance','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','credits','loading'].includes(scr),genre=!musicOn||scr=='lbname'?'none':(scr=='race'||scr=='replay')?(raceMusic?'ps1':'none'):scr=='results'?'win':scr=='title'?'theme':inG?(radioOn?'radio':'none'):'calm';
  if(inG&&!wasInG&&musicOn){wasInG=true;garageRadioIn();return}wasInG=inG;
  if(genre=='radio'&&mGenre=='radio'&&rReset){mNext=t+.15;mStep=0;radioTune();if(rTalk)djStart(t+.25)}rReset=false;rTalk=0;
  if(genre!=mGenre){adStop();if(genre=='radio')radioTune();mGenre=genre;mNext=t+.15;mStep=0;if(genre=='ps1')raceNext();if(genre=='theme'){if(!acG)initAcid();acDly.delayTime.setValueAtTime(60/TH_BPM*.75,t);psNow={n:'SISU RALLY THEME',f:fr}}
@@ -595,7 +595,7 @@ function voxCall(nSyl,urgent){if(!AC||muted)return;if(!voxBus)initVox();const no
    The radio is quiet while the call is on (musicTick), and hanging up cuts the voice off. ---- */
 let callVoxFor=null,callVoxG=null;
 function callVoxStop(){if(callVoxG){const g0=callVoxG;callVoxG=null;try{g0.gain.setTargetAtTime(0,AC.currentTime,.03);setTimeout(()=>{try{g0.disconnect()}catch(e){}},300)}catch(e){}}}
-function callVoxText(e){if(e.t=='offer'){const sp=SPONSORS.find(q=>q.id==e.id);return[e.id,sp?sp.text:'']}if(e.t=='quit'){const sp=SPONSORS.find(q=>q.id==e.id);return[e.id,e.why=='rival'?QUIT_RIVAL:QUIT_LOSE[(sp?sp.id.length:0)%QUIT_LOSE.length]]}
+function callVoxText(e){if(e.t=='dirt')return[e.id,DIRT_CALL[e.n-1]];if(e.t=='offer'){const sp=SPONSORS.find(q=>q.id==e.id);return[e.id,sp?sp.text:'']}if(e.t=='quit'){const sp=SPONSORS.find(q=>q.id==e.id);return[e.id,e.why=='dirt'?QUIT_DIRT:e.why=='rival'?QUIT_RIVAL:QUIT_LOSE[(sp?sp.id.length:0)%QUIT_LOSE.length]]}
  if(e.t=='update')return['workshop','hello a new version of the game is ready it comes in when the game starts again'];const m=MISC[e.i]||MISC[0];return[m.who||'misc',m.text||'']}
 function callVoxStart(c){if(!AC||muted)return;const e=callOf(c),[who,text]=callVoxText(e);let h=0;for(const ch of String(who))h=(h*31+ch.charCodeAt(0))>>>0;
  /* a low or a high voice, the same one every time this caller rings */const base=h%2?82+h%30:165+h%45;
@@ -678,7 +678,7 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
   {const on=ph=='count'?p.thrOn:(ph=='go'&&p.thrOn&&!p.wreck),lv=ph=='count'?(p.lrpm||0):ratio;if(on)turboB=Math.min(1,turboB+.025);else{if(turbo0&&turboB>.3&&lv>.3&&hasTurbo(p.def,p.pr))sfxTurbo(turboB*(.4+.6*lv)*vol,!!(p.pr&&p.pr.tb2));turboB=Math.max(0,turboB-.1)}turbo0=on}
   /* on tarmac a slide is a tyre screech, not a gravel hiss */if(groundKind(p)=='tarmac'){scrch=ph=='pause'?0:clamp((Math.abs(p.vlat)-1.2)*.012,0,.05)+(p.spin&&p.spd>2?.02:0);sk*=.2}
   eg*=vol;sk*=vol;scrch*=vol}
- const inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','results','shelf','stats','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','credits','loading'].includes(scr);if(inG)hum=.004;
+ const inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','results','shelf','stats','finance','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','credits','loading'].includes(scr);if(inG)hum=.004;
  if(inG&&driveIn<1&&driveIn>.15&&driveIn<.85){const q=clamp((driveIn-.2)/.58,0,1);eg=.12*(1-q*.6);ef=52-q*26;engF.frequency.setTargetAtTime(760-q*400,t,.05)}
  if(garageRev(t)){const r=GREV.rpm;eg=.04+r*.08;ef=23+r*64+(Math.random()-.5)*1.2;engF.frequency.setTargetAtTime(300+r*1250,t,.04)}
  {let tg=0,tf=60;if(scr=='title'&&!fade){const x=titleCarX();if(x!=null){const d=(x-LW/2)/(LW/2+40);tg=.035*Math.max(0,1-Math.abs(d))**1.5;const ph=((x+40)/70)%1;tf=(70+ph*55)*(d<0?1.08:.92)}}
