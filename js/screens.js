@@ -867,8 +867,7 @@ const SCREENS={
    txt(locked?'LOCKED':r.f(su[r.k]),ar?162:168,y,locked?'#4a5470':PAL.txt,7,'right')});
   const r=rows[sel];panel(176,30,132,140,null);let y=42;
   if(r.k=='track'){txt('TRACK NOTES',182,y,PAL.warm,7);y+=10;txt(surfName(tr),182,y,PAL.txt,7);y+=9;txt(tr.bumpTxt,182,y,PAL.txt,7);y+=10;y+=para(tr.ch,182,y,120,PAL.dim,8,6.5)+6;
-   y+=para('Each track keeps its own setup. Pick a track, then work down the list.',182,y,120,PAL.dim,7.4,6)+4;
-   if(hasSis(d))para('SISUTRONIC ON BOARD: traction control, active centre diff and torque vectoring, years before anyone else.',182,y,120,PAL.warm,6.6,5.4)}
+   y+=para('Each track keeps its own setup. Pick a track, then work down the list.',182,y,120,PAL.dim,7.4,6)+4}
   else{txt(r.n,182,y,PAL.warm,7);y+=11;y+=para(r.info,182,y,120,PAL.txt,8,6.5)+6;
    if(r.req&&!own.parts[r.req]){y+=para('NEEDS: '+PARTS.find(p=>p.id==r.req).n+' (BUY PARTS)',182,y,120,PAL.red,8,6.5)+4}}
   txt(d.drive+' · '+Math.round(d.wf*100)+'% WEIGHT ON FRONT',242,162,PAL.lab,6,'center');
@@ -926,7 +925,7 @@ const SCREENS={
   CARS.forEach((d,i)=>{const y=32+i*7.9,lock=d.cls>save.cls&&!save.owned[d.id],own=!!save.owned[d.id];selRow(12,y-6.4,150,7.8,sel==i);hot(12,y-6.4,150,7.8,{i,noEnter:1,noHover:1,dbl:1});
    txt(clsN(d.cls),16,y,lock?'#4a5470':PAL.lab,5);txt(d.n,42,y,lock?'#4a5470':(sel==i?PAL.txt:PAL.dim),6);
    txt(save.car==d.id?'DRIVING':own?'OWNED':lock?'LOCKED':mk(d.price),158,y,save.car==d.id?PAL.grn:own?PAL.txt:lock?'#4a5470':(save.money>=d.price?PAL.warm:PAL.red),6,'right')});
-  const d=CARS[sel];g.save();g.beginPath();g.rect(166,30,142,56);g.clip();g.fillStyle='#10182a';g.fillRect(166,30,142,56);drawShowCar(237,63,150,fr*.012,dealerParts(d),1);g.restore();txt(clsFull(d.cls),304,38,PAL.warm,5.4,'right');if(hasSis(d)){txt('SISUTRONIC',170,38,'#80d0ff',6);txt('A COMPUTER THAT THINKS FASTER THAN YOU DO',170,84,'#80d0ff',4.4)}
+  const d=CARS[sel];g.save();g.beginPath();g.rect(166,30,142,56);g.clip();g.fillStyle='#10182a';g.fillRect(166,30,142,56);drawShowCar(237,63,150,fr*.012,dealerParts(d),1);g.restore();txt(clsFull(d.cls),304,38,PAL.warm,5.4,'right');
   txt(d.n,170,94,PAL.warm,6.5);txt(Math.round(d.kw*1.36)+' HP · '+d.kg+' KG · '+d.drive+' · '+clsN(d.cls),170,102,PAL.txt,5.4);
   {const o=save.owned[d.id],mine=carStats(curDef(),curOwn().parts),it=carStats(d,o?o.parts:{});statBars(170,111,134,save.car==d.id?it:mine,save.car==d.id?null:it,7)}
   if(save.car!=d.id)txt('COMPARED WITH YOUR '+curDef().n,170,146,PAL.lab,4.4);para(d.desc,170,save.car!=d.id?154:150,136,PAL.dim,7,5.4);
