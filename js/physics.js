@@ -77,7 +77,9 @@ function physStep(cr,inp,isPlayer){
   cr.vx+=(cs*ax-sn*ay-GR*gx)*dt;cr.vz+=(sn*ax+cs*ay-GR*gz)*dt;
   if(cr.cs&&ARC&&u>4&&!cr.air){const vv=Math.hypot(cr.vx,cr.vz),be=Math.atan2(v,au);if(Math.abs(be)>.01){const w=Math.min(Math.abs(be),AVA*(off?.8:1)*GR/vv*dt*(.5+.5*inp.thr))*Math.sign(be),c2=Math.cos(w),s2=Math.sin(w),x2=cr.vx*c2+cr.vz*s2,z2=-cr.vx*s2+cr.vz*c2;cr.vx=x2;cr.vz=z2}}
   let nr=r+Mz/cr.I*dt;
-  if(au<3&&!cr.air){const k=au/3,kin=u*Math.tan(dl)/L;nr=nr*k+kin*(1-k);const u2=cr.vx*cs+cr.vz*sn,v2=(-cr.vx*sn+cr.vz*cs)*(.9+.1*k);cr.vx=cs*u2-sn*v2;cr.vz=sn*u2+cs*v2}
+  /* nearly stopped: the yaw follows the wheels and a slow sideways creep dies away. Counted from the whole speed, not the forward part,
+     so a car swung sideways by the handbrake keeps its slide instead of stopping dead */
+  const spd3=Math.hypot(u,v);if(spd3<3&&!cr.air){const k=spd3/3,kin=u*Math.tan(dl)/L;nr=nr*k+kin*(1-k);const u2=cr.vx*cs+cr.vz*sn,v2=(-cr.vx*sn+cr.vz*cs)*(.9+.1*k);cr.vx=cs*u2-sn*v2;cr.vz=sn*u2+cs*v2}
   cr.r=nr;cr.h+=nr*dt;cr.x+=cr.vx*dt/S;cr.z+=cr.vz*dt/S;cr.aF=aF;cr.aR=aR}
  const cs=Math.cos(cr.h),sn=Math.sin(cr.h);cr.u=cr.vx*cs+cr.vz*sn;cr.vlat=-cr.vx*sn+cr.vz*cs;
  cr.spd=Math.hypot(cr.vx,cr.vz);cr.slipAmt=Math.abs(cr.vlat);cr.spin=spinAny&&inp.thr>0;cr.lim=limAny;cr.thrOn=inp.thr>.1;
