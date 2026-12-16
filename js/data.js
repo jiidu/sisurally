@@ -1,8 +1,10 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.33';
+const VERSION='0.4.34';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.34',date:'2026-12-16',d:['Your name and ACCOUNT are on the WORLD LEADERBOARD only. The WORLD TOP 10 and the WORLD RANKING no longer have the button.',
+  'In the WORLD TOP 10, WORLD RECORD no longer runs into a long car name.']},
  {v:'0.4.33',date:'2026-12-16',d:['A man in a grey coat may come to the garage and offer to see to your rivals\' cars. Pay him, and in your next race their engines start to smoke or catch fire, some right at the start, some out on the stage.',
   'The leaderboard button says ACCOUNT, with a gear: your name, your recovery code and I HAVE A CODE are all there.',
   'A recovery code brings your own best times back too: the YOU column and YOUR BEST show the times on the world leaderboard.',

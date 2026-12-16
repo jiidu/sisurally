@@ -113,17 +113,18 @@ Object.assign(SCREENS,{
  world:{draw(){drawGarage();dim();const c=LB.cache[LBW]||{};panel(8,14,304,172,null);goldBar(11,17,298,'WORLD TOP 10');
   const l=hot(14,29,16,14,{click:()=>lbStage(-1)}),r=hot(290,29,16,14,{click:()=>lbStage(1)});
   txt('<',22,40,l?PAL.warm:PAL.txt,9,'center');txt('>',298,40,r?PAL.warm:PAL.txt,9,'center');txt(lbName(LBW)+(LBW==LB_TEST?' - BEST LAP':''),LW/2,40,PAL.warm,9,'center');
-  let y=53;txt('NAME',36,y,PAL.lab,5.5);txt('CAR',190,y,PAL.lab,5.5,'center');txt('TIME',300,y,PAL.lab,5.5,'right');y+=4;g.fillStyle=PAL.bd;g.fillRect(14,y,292,.6);y+=10;
+  let y=53;txt('NAME',36,y,PAL.lab,5.5);txt('CAR',148,y,PAL.lab,5.5,'center');txt('TIME',300,y,PAL.lab,5.5,'right');y+=4;g.fillStyle=PAL.bd;g.fillRect(14,y,292,.6);y+=10;
   if(c.err)para(c.err,40,y+20,240,PAL.dim,8,7);
   else if(!c.d)txt('LOADING...',LW/2,y+24,PAL.dim,7,'center');
   else{const d=c.d;if(!d.rows.length)para('NO TIMES YET. SET THE FIRST ONE.',40,y+20,240,PAL.dim,8,7);
    d.rows.forEach((q,i)=>{const col=q.me?PAL.grn:i==0?'#f6d050':PAL.txt,md=medal(i);if(md){g.fillStyle=medalTint[i];g.fillRect(14,y-7.5,292,9.4)}if(q.me){g.fillStyle='rgba(60,140,80,.2)';g.fillRect(14,y-7.5,292,9.4)}
-    if(md)drawCup(26,y+1.5,1.6,md);else txt((i+1)+'.',30,y,PAL.dim,6.5,'right');if(i==0)txt('WORLD RECORD',250,y,'#c8a040',4.6,'right');txt(q.name,36,y,col,6.5);txt((carBy(q.car)||{n:''}).n,190,y,PAL.dim,5.2,'center');txt(fmt(q.t),300,y,col,6.5,'right');y+=9.4});
+    if(md)drawCup(26,y+1.5,1.6,md);else txt((i+1)+'.',30,y,PAL.dim,6.5,'right');if(i==0)txt('WORLD RECORD',258,y,'#c8a040',4.6,'right');txt(q.name,36,y,col,6.5);txt((carBy(q.car)||{n:''}).n,148,y,PAL.dim,5.2,'center');txt(fmt(q.t),300,y,col,6.5,'right');y+=9.4});
    if(d.me&&!d.rows.some(q=>q.me)){g.fillStyle=PAL.bd;g.fillRect(14,y-6,292,.6);y+=4;txt(d.me.rank+'.',30,y,PAL.dim,6.5,'right');txt(save.lbName||'YOU',36,y,PAL.grn,6.5);txt(fmt(d.me.t),300,y,PAL.grn,6.5,'right')}
    txt(d.total+(d.total==1?' DRIVER':' DRIVERS'),18,181,PAL.lab,5.5)}
   const q=save.lbQ&&save.lbQ[LBW];if(q&&!save.lbName)txt('YOUR '+fmt(q.t)+' IS WAITING FOR A NAME',LW/2,161,PAL.warm,6,'center');
-  acctBtn(34,166,122);btn(LBW==LB_TEST?'DRIVE THE TEST AREA':'DRIVE THIS STAGE',164,166,122,()=>lbDrive(),!!save.lbName);backBtn()},
-  key(k){if(k=='left'||k=='up')lbStage(-1);else if(k=='right'||k=='down')lbStage(1);else if(k=='enter')lbNameOpen();else if(k=='d')lbDrive();else if(k=='esc')go('records',LBW)}},
+  /* the name and the account are set on the world leaderboard only */
+  btn(LBW==LB_TEST?'DRIVE THE TEST AREA':'DRIVE THIS STAGE',96,166,128,()=>lbDrive(),!!save.lbName);backBtn()},
+  key(k){if(k=='left'||k=='up')lbStage(-1);else if(k=='right'||k=='down')lbStage(1);else if(k=='enter'||k=='d')lbDrive();else if(k=='esc')go('records',LBW)}},
  wrank:{draw(){drawGarage();dim();panel(8,14,304,172,null);goldBar(11,17,298,'WORLD RANKING');lbRankLoad();const c=LB.rank||{};
   txt('EVERY STAGE AND THE TEST AREA: 1000 POINTS X WORLD RECORD / YOUR TIME',LW/2,40,PAL.lab,5.2,'center');
   let y=53;txt('NAME',36,y,PAL.lab,5.5);txt('BOARDS',196,y,PAL.lab,5.5,'center');txt('RECORDS',240,y,PAL.lab,5.5,'center');txt('POINTS',300,y,PAL.lab,5.5,'right');y+=4;g.fillStyle=PAL.bd;g.fillRect(14,y,292,.6);y+=10;
@@ -133,8 +134,8 @@ Object.assign(SCREENS,{
     if(md)drawCup(26,y+1.5,1.6,md);else txt((i+1)+'.',30,y,PAL.dim,6.5,'right');txt(q.name,36,y,col,6.5);txt(''+q.n,196,y,PAL.dim,6,'center');txt(q.wrs?''+q.wrs:'-',240,y,q.wrs?'#f6d050':PAL.dim,6,'center');txt(''+q.pts,300,y,col,6.5,'right');y+=9.4});
    if(d.me&&!d.rows.some(q=>q.me)){g.fillStyle=PAL.bd;g.fillRect(14,y-6,292,.6);y+=4;txt(d.me.rank+'.',30,y,PAL.dim,6.5,'right');txt(save.lbName||'YOU',36,y,PAL.grn,6.5);txt(''+d.me.n,196,y,PAL.dim,6,'center');txt(''+d.me.pts,300,y,PAL.grn,6.5,'right')}
    txt(d.total+(d.total==1?' DRIVER':' DRIVERS'),18,181,PAL.lab,5.5)}
-  acctBtn(96,166,128);backBtn()},
-  key(k){if(k=='enter')lbNameOpen();else if(k=='esc')go('records',LBW)}},
+  backBtn()},
+  key(k){if(k=='esc')go('records',LBW)}},
  lbname:{draw(){drawGarage();dim();const CM=LBN.mode=='code';panel(40,24,240,164,CM?'ENTER YOUR RECOVERY CODE':LBN.first?'WHAT IS YOUR NAME, DRIVER?':save.lbName?'YOUR ACCOUNT':'YOUR NAME ON THE WORLD LEADERBOARD');
   g.fillStyle='rgba(6,10,20,.9)';g.fillRect(90,39,140,16);g.strokeStyle=PAL.bd;g.lineWidth=.8;g.strokeRect(90.5,39.5,139,15);
   /* a code being typed is hidden but for its last character, in case someone is watching */const shown=CM?fmtCode(LBN.txt.slice(0,-1).replace(/./g,'*')+LBN.txt.slice(-1)):LBN.txt;
