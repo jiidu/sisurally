@@ -100,7 +100,7 @@ const bigN=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 
 /* straight from the top 10 to the start of that stage: the start screen comes up with START SOLO, the run at the world record, already chosen */
 function lbDrive(){if(fade||!save)return;sfxOk();if(LBW==LB_TEST){goTestArea();return}const ti=LBW,cd=pickCond(TRACKS[ti]);evSel=ti;pending={mode:'race',ti,cls:save.cls,slot:0,wx:cd.wx,night:cd.night,sky:cd.sky};
- const su=getSetup(ti),rt=recTyre(TRACKS[ti]);if(curOwn().tyres.includes(rt))su.tyre=rt;loadT=0;loadPick=1;fadeTo(()=>go('loading'))}
+ loadT=0;loadPick=1;fadeTo(()=>go('loading'))}
 Object.assign(SCREENS,{
  world:{draw(){drawGarage();dim();const c=LB.cache[LBW]||{};panel(8,14,304,172,null);goldBar(11,17,298,'WORLD TOP 10');
   const l=hot(14,29,16,14,{click:()=>lbStage(-1)}),r=hot(290,29,16,14,{click:()=>lbStage(1)});
