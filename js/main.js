@@ -5,8 +5,8 @@ const prefGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v=='1
 let MX=-1,MY=-1,HOT=[],mDrag=false,mLastX=0,lastInput='key',radioOn=prefGet('sisurally_radio',true),musicOn=prefGet('sisurally_music',true),raceMusic=prefGet('sisurally_racemusic2',false);
 function hot(x,y,w,h,o){o=o||{};o.x=x;o.y=y;o.w=w;o.h=h;HOT.push(o);return MX>=x&&MX<=x+w&&MY>=y&&MY<=y+h}
 function hotAt(x,y){for(let i=HOT.length-1;i>=0;i--){const h=HOT[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)return h}return null}
-let echoIn=null,tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
-function initAudio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});return}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.7;master.connect(AC.destination);
+let outG=null,musBus=null,echoIn=null,tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
+function initAudio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});return}try{AC=new(window.AudioContext||window.webkitAudioContext)();/* outG: the master volume; master: engine and effects; musBus: music and the garage radio */outG=AC.createGain();outG.connect(AC.destination);master=AC.createGain();master.connect(outG);musBus=AC.createGain();musBus.connect(outG);applyVol();
  engF=AC.createBiquadFilter();engF.type='lowpass';engF.frequency.value=560;engF.Q.value=2.5;engG=AC.createGain();engG.gain.value=0;engF.connect(engG);engG.connect(master);
  /* tunnel echo: a short slap-back with feedback, fed by the engine and the tyres */
  echoIn=AC.createGain();echoIn.gain.value=0;{const ed=AC.createDelay(1),fb=AC.createGain(),lp=AC.createBiquadFilter();ed.delayTime.value=.12;fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=1600;echoIn.connect(ed);ed.connect(lp);lp.connect(fb);fb.connect(ed);lp.connect(master);engG.connect(echoIn)}
@@ -19,9 +19,9 @@ function initAudio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});r
  const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=.6;skG=AC.createGain();skG.gain.value=0;nz.connect(bp);bp.connect(skG);skG.connect(master);skG.connect(echoIn);
  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=360;windG=AC.createGain();windG.gain.value=.04;nz.connect(lp);lp.connect(windG);windG.connect(master);nz.start();
  const hum=AC.createOscillator();hum.type='sine';hum.frequency.value=100;humG=AC.createGain();humG.gain.value=0;hum.connect(humG);humG.connect(master);hum.start();
- musG=AC.createGain();musG.gain.value=0;const mf=AC.createBiquadFilter();mf.type='lowpass';mf.frequency.value=1500;musG.connect(mf);mf.connect(master);noiseBuf=buf;
- radG=AC.createGain();radG.gain.value=0;const rh=AC.createBiquadFilter();rh.type='highpass';rh.frequency.value=320;const rl=AC.createBiquadFilter();rl.type='lowpass';rl.frequency.value=2700;radG.connect(rh);rh.connect(rl);rl.connect(master);radIn=rh;
- const hs=AC.createBufferSource();hs.buffer=buf;hs.loop=true;const hb=AC.createBiquadFilter();hb.type='highpass';hb.frequency.value=3200;radHiss=AC.createGain();radHiss.gain.value=0;hs.connect(hb);hb.connect(radHiss);radHiss.connect(master);hs.start();
+ musG=AC.createGain();musG.gain.value=0;const mf=AC.createBiquadFilter();mf.type='lowpass';mf.frequency.value=1500;musG.connect(mf);mf.connect(musBus);noiseBuf=buf;
+ radG=AC.createGain();radG.gain.value=0;const rh=AC.createBiquadFilter();rh.type='highpass';rh.frequency.value=320;const rl=AC.createBiquadFilter();rl.type='lowpass';rl.frequency.value=2700;radG.connect(rh);rh.connect(rl);rl.connect(musBus);radIn=rh;
+ const hs=AC.createBufferSource();hs.buffer=buf;hs.loop=true;const hb=AC.createBiquadFilter();hb.type='highpass';hb.frequency.value=3200;radHiss=AC.createGain();radHiss.gain.value=0;hs.connect(hb);hb.connect(radHiss);radHiss.connect(musBus);hs.start();
  }catch(e){AC=null}}
 /* calm generative music: slow Am7 - Fmaj7 - Cmaj7 - G pads with a sparse pentatonic melody */
 const CHORDS=[[220,261.6,329.6,392],[174.6,220,261.6,329.6],[130.8,196,261.6,329.6],[196,246.9,293.7,392]],PENT=[440,523.3,587.3,659.3,784,880];
@@ -75,7 +75,7 @@ function rapStep(st,t0,sd){const bar=(st>>4)%32,e=st&15,sec=bar<4?'in':bar<16?'v
 /* ---- music buses: everything plays through acG, straight to the speakers or through the garage radio band ---- */
 let acG=null,acBass=null,acDly=null,acLast=null,psNow=null;
 function initAcid(){acG=AC.createGain();acG.gain.value=0;/* split: straight to the speakers (race, title) or through the garage radio band */
- acMain=AC.createGain();acRad=AC.createGain();acRad.gain.value=0;acG.connect(acMain);acMain.connect(master);acG.connect(acRad);acRad.connect(radIn);
+ acMain=AC.createGain();acRad=AC.createGain();acRad.gain.value=0;acG.connect(acMain);acMain.connect(musBus);acG.connect(acRad);acRad.connect(radIn);
  const ws=AC.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*2.6)}ws.curve=cv;const bg=AC.createGain();bg.gain.value=.55;ws.connect(bg);bg.connect(acG);acBass=ws;
  acDly=AC.createDelay(1);acDly.delayTime.value=60/136*.75;const fb=AC.createGain();fb.gain.value=.38;const dl=AC.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2400;const wet=AC.createGain();wet.gain.value=.45;
  acDly.connect(dl);dl.connect(fb);fb.connect(acDly);dl.connect(wet);wet.connect(acG)}
@@ -490,7 +490,9 @@ function sfxCrash(f,mat){recSnd(1,f,mat);if(!AC)return;const t=AC.currentTime,v=
 function speak(t){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.3;u.pitch=.85;u.volume=.95;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 function buzz(){const t=AC.currentTime,o=AC.createOscillator(),gg=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain(),d=.8+Math.random()*1.4;o.type='sawtooth';o.frequency.value=200+Math.random()*60;l.frequency.value=9+Math.random()*6;lg.gain.value=25;l.connect(lg);lg.connect(o.frequency);
  gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.006,t+.2);gg.gain.setValueAtTime(.006,t+d-.2);gg.gain.linearRampToValueAtTime(0,t+d);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+d+.05);l.start(t);l.stop(t+d+.05)}
-function applyMute(){if(master)master.gain.value=muted?0:.7;try{localStorage.setItem('sunrise_mute',muted?'1':'0')}catch(e){}}
+/* volumes 0-10, squared so the low steps are quiet enough; SOUND OFF silences everything */
+function applyVol(){if(!outG)return;const v=x=>(x/10)*(x/10);outG.gain.value=muted?0:.7*v(OPT.vM);master.gain.value=v(OPT.vFx);musBus.gain.value=v(OPT.vMu)}
+function applyMute(){applyVol();try{localStorage.setItem('sunrise_mute',muted?'1':'0')}catch(e){}}
 function blip(f,d,v,type){if(!AC)return;const o=AC.createOscillator(),gg=AC.createGain(),t=AC.currentTime;o.type=type||'triangle';o.frequency.value=f;gg.gain.setValueAtTime(v||.06,t);gg.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gg);gg.connect(master);o.start();o.stop(t+d+.02)}
 /* the engine catching and revving once: the sound of the START button */
 function sfxRev(){if(!AC)return;const t=AC.currentTime,f=AC.createBiquadFilter(),gg=AC.createGain();f.type='lowpass';f.Q.value=3;f.frequency.setValueAtTime(420,t);f.frequency.linearRampToValueAtTime(1700,t+.4);f.frequency.linearRampToValueAtTime(520,t+1.2);
@@ -707,7 +709,7 @@ function draw(){HOT=[];rawT();g.fillStyle='#000';g.fillRect(0,0,W,H);uiT();SCREE
 let last=performance.now(),acc=0,FPS=60,fpsN=0,fpsT=performance.now(),fpsGood=0,DET=1,showFps=(()=>{try{return localStorage.getItem('sisurally_fps2')=='1'}catch(e){return false}})();
 function fpsTick(now){fpsN++;if(now-fpsT<500)return;FPS=fpsN*1000/(now-fpsT);fpsN=0;fpsT=now;
  if(PERF.on){PERF.sw=PERF.dr?PERF.w/PERF.dr:0;PERF.sd=PERF.dr?PERF.d/PERF.dr:0;PERF.w=PERF.d=PERF.dr=0}
- if(scr!='race')return;if(FPS<34){DET=Math.max(.35,DET-(FPS<25?.15:.08));fpsGood=0}else if(FPS>52){if(++fpsGood>=4&&DET<1){DET=Math.min(1,DET+.05);fpsGood=2}}else fpsGood=0}
+ if(OPT.det){DET=DETF[OPT.det];return}if(scr!='race')return;if(FPS<34){DET=Math.max(.35,DET-(FPS<25?.15:.08));fpsGood=0}else if(FPS>52){if(++fpsGood>=4&&DET<1){DET=Math.min(1,DET+.05);fpsGood=2}}else fpsGood=0}
 function loop(now){acc+=Math.min(100,now-last);last=now;fpsTick(now);let n=0;const SD=1000/60/(scr=='race'?1.15:1);while(acc>=SD&&n<5){step();acc-=SD;n++}if(n==5)acc=0;
  /* draw only when the game moved on: on a 120 or 144 Hz screen the same picture is not drawn two or three times over
     (the canvas keeps the last one); the very first frame always draws */

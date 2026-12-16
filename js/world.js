@@ -520,7 +520,9 @@ const PERF={on:/[?&]perf\b/.test(location.search),w:0,d:0,dr:0,q:0,n:0,sw:0,sd:0
 const LITE=[];let LHX0=0,LHX1=-1,LHZ0=0,LHZ1=-1;
 function lightPrep(){LITE.length=0;LHX0=LHZ0=1e9;LHX1=LHZ1=-1e9;for(const cr of LIGHTCARS){LITE.push(cr.x,cr.z,Math.cos(cr.h),Math.sin(cr.h));if(cr.x<LHX0)LHX0=cr.x;if(cr.x>LHX1)LHX1=cr.x;if(cr.z<LHZ0)LHZ0=cr.z;if(cr.z>LHZ1)LHZ1=cr.z}LHX0-=16;LHX1+=16;LHZ0-=16;LHZ1+=16}
 function headB(x,z){if(x<LHX0||x>LHX1||z<LHZ0||z>LHZ1)return 0;let b=0;for(let i=0;i<LITE.length;i+=4){const dx=x-LITE[i],dz=z-LITE[i+1];if(dx*dx+dz*dz>256)continue;const ch=LITE[i+2],sh=LITE[i+3],al=dx*ch+dz*sh;if(al<.4||al>15)continue;const lat=Math.abs(-dx*sh+dz*ch),w=al*.42+.6;if(lat>w*1.2)continue;b=Math.max(b,(1-al/15)*clamp(1.2-lat/w,0,1))}return b}
-function fogF(d){const fd=FOGOV||T.fogD;return clamp((d-fd[0])/(fd[1]-fd[0]),0,1)}
+/* the fog for this view, with the player's draw distance: FAR lifts the fog only in clear weather, so snowstorms, fog and night stay as thick as they are */
+const FDS=[0,0];function fogDD(){const fd=FOGOV||T.fogD,m=DDM();if(VIEW||m==1||(m>1&&T.fogD[1]<40))return fd;FDS[0]=fd[0]*m;FDS[1]=fd[1]*m;return FDS}
+function fogF(d){const fd=fogDD();return clamp((d-fd[0])/(fd[1]-fd[0]),0,1)}
 function shadeCol(col,d,x,z,lit){let r=col[0]*T.amb*T.tint[0],gg=col[1]*T.amb*T.tint[1],b=col[2]*T.amb*T.tint[2];
  let hb=0;if(T.head&&lit){hb=headB(x,z)*T.head*.9;if(hb>0){r+=(col[0]-r)*hb;gg+=(col[1]-gg)*hb;b+=(col[2]-b)*hb}}
  const f=fogF(d)*(1-hb*.8);return rgbs(r+(T.fog[0]-r)*f,gg+(T.fog[1]-gg)*f,b+(T.fog[2]-b)*f)}
@@ -698,13 +700,13 @@ function flat2(bi,bj){if(FLAT2K!==qs){FLAT2K=qs;FLAT2=new Uint8Array(N*N);for(le
   if(ok)for(let t=0;t<3&&ok;t++){let lo=1e9,hi=-1e9;for(const k of c){const v=qDay[k*3+t];if(v<lo)lo=v;if(v>hi)hi=v}if(hi-lo>14)ok=false}FLAT2[i*N+j]=ok?1:0}}return FLAT2[bi*N+bj]==1}
 function renderWorld(camP,camT,cars,focus,shake,flakes){
  const pt0=PERF.on?performance.now():0;rawT();LIGHTCARS=cars;lightPrep();const CU=VIEW&&VIEW.cull||[0,0,W,H],CX0=CU[0],CY0=CU[1],CX1=CU[2],CY1=CU[3];
- const sx=shake*.03*(Math.random()-.5),sy=shake*.03*(Math.random()-.5);setCam([camP[0]+sx,camP[1]+sy,camP[2]],camT);
+ if(!OPT.shake)shake=0;const sx=shake*.03*(Math.random()-.5),sy=shake*.03*(Math.random()-.5);setCam([camP[0]+sx,camP[1]+sy,camP[2]],camT);
  drawSky();
- let nq=0;const items=ITEMS;items.length=0;const RAD=VIEW&&VIEW.rad||Math.round((HIDECAR?36:30)*(.55+.45*DET)),ci=clamp(camT[0]|0,0,N),cj=clamp(camT[2]|0,0,N),i0=Math.max(0,ci-RAD),i1=Math.min(N,ci+RAD),j0=Math.max(0,cj-RAD),j1=Math.min(N,cj+RAD);
+ let nq=0;const items=ITEMS;items.length=0;const RAD=VIEW&&VIEW.rad||Math.round((HIDECAR?36:30)*(.55+.45*DET)*DDM()),ci=clamp(camT[0]|0,0,N),cj=clamp(camT[2]|0,0,N),i0=Math.max(0,ci-RAD),i1=Math.min(N,ci+RAD),j0=Math.max(0,cj-RAD),j1=Math.min(N,cj+RAD);
  /* the same sums as pr3, written straight into VX/VY/VZ: no new array for each of the thousands of vertices */
  {const c0=cam[0],c1=cam[1],c2=cam[2],f0=cF[0],f1_=cF[1],f2=cF[2],r0=cR[0],r1=cR[1],r2=cR[2],u0=cU[0],u1=cU[1],u2=cU[2];
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const a=i*M+j,vx=i-c0,vy=hm[a]-c1,vz=j-c2,zz=vx*f0+vy*f1_+vz*f2;if(zz<.3){VZ[a]=-1;continue}VX[a]=W/2+(vx*r0+vy*r1+vz*r2)/zz*FOC;VY[a]=H/2-(vx*u0+vy*u1+vz*u2)/zz*FOC;VZ[a]=zz}}
- const f1=(FOGOV||T.fogD)[1]+3,fg=T.fog;
+ const f1=fogDD()[1]+3,fg=T.fog;
  /* level of detail: past LODD the ground is drawn in 2x2 blocks, a quarter of the quads where they are small on screen */
  const LODD=Math.max(9,f1*(.3+.15*DET)),far2=(bi,bj)=>{if(bi<i0||bj<j0||bi+2>i1||bj+2>j1||!flat2(bi,bj))return false;const a=bi*M+bj;return VZ[a]>LODD&&VZ[a+2*M]>LODD&&VZ[a+2]>LODD&&VZ[a+2*M+2]>LODD};
  for(let i=i0;i<i1;i++)for(let j=j0;j<j1;j++){let s=1;
@@ -771,7 +773,7 @@ case 17:g.globalAlpha=it.al;drawPine(it);g.globalAlpha=1;break;case 18:drawFlora
   case 6:{const mx=it.q[0]+(it.p[0]-it.q[0])*.2,my=it.q[1]+(it.p[1]-it.q[1])*.2;g.lineWidth=it.w;g.strokeStyle=it.c1;g.beginPath();g.moveTo(it.p[0],it.p[1]);g.lineTo(mx,my);g.stroke();g.strokeStyle=it.c2;g.beginPath();g.moveTo(mx,my);g.lineTo(it.q[0],it.q[1]);g.stroke();g.lineWidth=.6;break}
   case 9:g.fillStyle=it.c;g.beginPath();g.moveTo(it.p[0][0],it.p[0][1]);for(let k=1;k<it.p.length;k++)g.lineTo(it.p[k][0],it.p[k][1]);g.closePath();g.fill();break;
   case 7:g.globalAlpha=it.al;g.fillStyle=it.c;g.beginPath();g.moveTo(it.p[0][0],it.p[0][1]);for(let k=1;k<4;k++)g.lineTo(it.p[k][0],it.p[k][1]);g.closePath();g.fill();g.globalAlpha=1;break}}
- const sc=T.snowCol,nSnow=T.snow*(.4+.6*DET);let lf=null;for(let i=0;i<nSnow&&i<flakes.length;i++){const f=flakes[i];if(f._s!==sc){f._s=sc;f._c='rgba('+sc[0]+','+sc[1]+','+sc[2]+','+(.35+f.z*.55).toFixed(2)+')'}if(f._c!==lf){g.fillStyle=f._c;lf=f._c}const s=f.z>.75?2:1;if(WX.hv){const x=((f.x*1.5-fr*(2+f.z*4))%W+W)%W,y=(f.y*1.5+fr*(1.5+f.z*2.5))%H;g.fillRect(x|0,y|0,f.z>.8?4:f.z>.45?3:2,f.z>.8?3:2)}else g.fillRect(f.x*1.5|0,f.y*1.5|0,s,s)}
- if(WX.k=='rain'){g.strokeStyle=WX.hv?'rgba(200,210,226,.5)':'rgba(196,206,222,.42)';g.lineWidth=1;g.beginPath();for(let i=0;i<(WX.hv?480:170)*(.4+.6*DET)&&i<flakes.length;i++){const f=flakes[i],l=(7+f.z*10)*(WX.hv?1.5:1),x=(f.x*1.5+fr*1.1*(1+f.z))%W,y=(f.y*1.5+fr*(9+f.z*9))%(H+l)-l;g.moveTo(x,y);g.lineTo(x-l*.2,y+l)}g.stroke()}
+ const sc=T.snowCol,nSnow=T.snow*(.4+.6*DET)*(OPT.wx?1:.35);let lf=null;for(let i=0;i<nSnow&&i<flakes.length;i++){const f=flakes[i];if(f._s!==sc){f._s=sc;f._c='rgba('+sc[0]+','+sc[1]+','+sc[2]+','+(.35+f.z*.55).toFixed(2)+')'}if(f._c!==lf){g.fillStyle=f._c;lf=f._c}const s=f.z>.75?2:1;if(WX.hv){const x=((f.x*1.5-fr*(2+f.z*4))%W+W)%W,y=(f.y*1.5+fr*(1.5+f.z*2.5))%H;g.fillRect(x|0,y|0,f.z>.8?4:f.z>.45?3:2,f.z>.8?3:2)}else g.fillRect(f.x*1.5|0,f.y*1.5|0,s,s)}
+ if(WX.k=='rain'){g.strokeStyle=WX.hv?'rgba(200,210,226,.5)':'rgba(196,206,222,.42)';g.lineWidth=1;g.beginPath();for(let i=0;i<(WX.hv?480:170)*(.4+.6*DET)*(OPT.wx?1:.35)&&i<flakes.length;i++){const f=flakes[i],l=(7+f.z*10)*(WX.hv?1.5:1),x=(f.x*1.5+fr*1.1*(1+f.z))%W,y=(f.y*1.5+fr*(9+f.z*9))%(H+l)-l;g.moveTo(x,y);g.lineTo(x-l*.2,y+l)}g.stroke()}
  if(PERF.on){PERF.w+=performance.now()-pt0;PERF.q=nq;PERF.n=items.length}
 }
