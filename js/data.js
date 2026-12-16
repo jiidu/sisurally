@@ -1,9 +1,9 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.30';
+const VERSION='0.4.31';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.30',date:'2026-12-16',d:['The tax man now comes every five races and takes 30% of what you really earned: prizes, sponsors and class bonuses, less the repairs. Send him away and the bill grows by half.',
+ {v:'0.4.31',date:'2026-12-16',d:['The tax man now comes every five races and takes 30% of what you really earned: prizes, sponsors and class bonuses, less the repairs. Send him away and the bill grows by half.',
   'Leave the second bill unpaid and the TAX BEAR comes, with a briefcase, and drives off in the car worth closest to your debt. Your last car is safe, but then he takes cash and parts.',
   'A FINANCE BOOK on the bookshelf: what you have earned, what the repairs have cost, the tax you have paid and the tax that is coming.',
   'Sponsors want to be seen. Start a race in a dirty car and they pay 25% less and ring you about it, the second time 50% less, and the third time the sponsor leaves. The bucket in the garage fixes it.',
@@ -11,7 +11,8 @@ const PATCH=[
   'The Group B cars have SISUTRONIC, a driving computer years ahead of its time: traction control, an active centre diff and torque vectoring keep all that power on the road in the corners.',
   'Deep snow, mud and grass beside the road slow the car down a lot, so short cuts no longer pay. A wheel over the edge still costs very little.',
   'No more choosing tire types: the right tires go on for every stage. The parts shop still sells better brands.',
-  'ADD TO ALL on the tuning screen copies the setup to every stage and the test area.']},
+  'ADD TO ALL on the tuning screen copies the setup to every stage and the test area.',
+  'The credits thank Joona "Munankeitin" Hakoluoto.']},
  {v:'0.4.29',date:'2026-12-14',d:['The front page text is shorter and clearer: challenging, varied stages inspired by daring Finnish rally driving, no download, no sign-up, just fun.','The title shown in search results is now just Sisu Rally – Free Browser Rally Game.']},
  {v:'0.4.28',date:'2026-12-12',d:['sisurally.net opens on a new front page: photos from the stages, what the game is, the games that inspired it, and a big PLAY button that starts the game.','On a phone, PLAY goes full screen and turns the game sideways where the phone allows it. The turn your phone screen now has the colours and logo of Sisu Rally.','The touch buttons are smaller and carry icons instead of words: arrows for steering, two pedals, the (P) lamp for the handbrake, and reset, camera and a three-line menu button in the corner.']},
  {v:'0.4.24',date:'2026-12-09',d:['The game draws a little faster: on 120 and 144 Hz screens the same picture is no longer drawn two or three times over, and night stages and snowstorms take less work per frame.']},
