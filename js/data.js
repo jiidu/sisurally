@@ -1,8 +1,12 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.32';
+const VERSION='0.4.33';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.33',date:'2026-12-16',d:['A man in a grey coat may come to the garage and offer to see to your rivals\' cars. Pay him, and in your next race their engines start to smoke or catch fire, some right at the start, some out on the stage.',
+  'The leaderboard button says ACCOUNT, with a gear: your name, your recovery code and I HAVE A CODE are all there.',
+  'A recovery code brings your own best times back too: the YOU column and YOUR BEST show the times on the world leaderboard.',
+  'On a phone, tapping a stage only picks it, so you can read about it and see the map first. DRIVE under the prizes goes to the start.']},
  {v:'0.4.32',date:'2026-12-16',d:['The tax man now comes every five races and takes 30% of what you really earned: prizes, sponsors and class bonuses, less the repairs. Send him away and the bill grows by half.',
   'Leave the second bill unpaid and the TAX BEAR comes, with a briefcase, and drives off in the car worth closest to your debt. Your last car is safe, but then he takes cash and parts.',
   'A FINANCE BOOK on the bookshelf: what you have earned, what the repairs have cost, the tax you have paid and the tax that is coming.',
@@ -336,7 +340,7 @@ const SPONSORS=[
 const LOGOS={sausage:'0000001111111111111000000',hammer:'1111011110001000010000100',flame:'0010001100011101111101110',icecream:'0111011111111110111000100',bun:'0000001110110111111100000',drop:'0010001110111111111101110',house:'0010001110111111101111011',radio:'1000001000111111010111111',deer:'1010111111001000111001110',phone:'1111010010111101111011110',cup:'0101000000111101110111110',fish:'0000001101111110110100000',bolt:'0011001100111100011001100',wheel:'0111010001101011000101110',star:'0010011111011100101010001',tree:'0010001110001000111011111',crown:'1010111111111110000000000'};
 const QUIT_LOSE=['{N} here. We saw the results. Our customers do not buy from people who finish behind other people. The deal is off.','{N} calling. The board had a meeting. The board says: no more money for slow cars. Sorry. Not really sorry.','It is {N}. My wife watched the race. She is very disappointed. Our sponsorship ends today.'];
 /* ---- visitors: people who drop by the garage after a race ---- */
-/* t: gift (brings a free part), collect (comes to collect a debt), pay (pays back a debt). amt is in class-1 markka, scaled by class.
+/* t: gift (brings a free part), collect (comes to collect a debt), pay (pays back a debt), sabo (sells sabotage: the rivals' cars smoke or burn in the next race). amt is in class-1 markka, scaled by class.
    tax and bear never come at random: the tax man comes every few races for a share of the real income, the tax bear when he was not paid.
    Saves point into this list by place, so new visitors go to the end. */
 const VISITORS=[
@@ -353,7 +357,8 @@ const VISITORS=[
  {t:'pay',who:'KALLE THE RIVAL',amt:800,look:{coat:[20,20,24],hat:0,hair:[30,30,30],skin:[236,200,176],h:1.04},text:'I bet you would never finish a stage. You finished a stage. Here is your money. This changes nothing between us.'},
  {t:'pay',who:'THE VILLAGE SHOP',amt:350,look:{coat:[240,240,236],hat:1,hatC:[200,40,40],hair:[100,70,50],skin:[242,208,184],h:.94},text:'We charged you twice for the windscreen fluid. My mistake, the till is from 1962. Here is your refund, with an apology biscuit.'},
  {t:'pay',who:'LOCAL RADIO REPORTER',amt:700,look:{coat:[150,60,160],hat:2,hatC:[30,30,30],hair:[20,20,20],skin:[214,170,140],h:.97,item:2},text:'Radio Kaamos owes you for using your engine noise in our jingle. Very popular with the listeners. Here is the fee.'},
- {t:'bear',who:'THE TAX BEAR',look:{bear:1,coat:[104,68,40],skin:[104,68,40],hair:[104,68,40],h:1.3},text:'Grrr. The tax office sent two letters. Then they sent me. I do not write letters. I have a briefcase, and I will take the car keys now.'}];
+ {t:'bear',who:'THE TAX BEAR',look:{bear:1,coat:[104,68,40],skin:[104,68,40],hair:[104,68,40],h:1.3},text:'Grrr. The tax office sent two letters. Then they sent me. I do not write letters. I have a briefcase, and I will take the car keys now.'},
+ {t:'sabo',who:'A MAN IN A GREY COAT',amt:1500,look:{coat:[66,68,74],hat:4,hatC:[34,34,38],beard:1,hair:[40,36,32],skin:[214,186,166],h:1.02},text:'Psst. Nice car. Shame if the others had a little engine trouble next time, no? A loose fuel line here, a rag in the wrong place there. Smoke, maybe fire. Nobody saw me. Nobody ever does.'}];
 const TAX={rate:.3,every:5,late:1.5};
 /* a dirty car hides the stickers: the sponsor rings twice before leaving */
 const DIRT_CALL=['{N} here. Was that our sticker under all that mud? Nobody could read it. We pay less for a dirty car. Wash it before the next start.','{N} again. Still dirty! My mother asked why we sponsor a potato field. This is the last warning: wash the car or we are out.'];

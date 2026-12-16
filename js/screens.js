@@ -46,7 +46,7 @@ function newOwn(){return{parts:{},setups:{}}}
 const TAX_I=VISITORS.findIndex(v=>v.t=='tax'),BEAR_I=VISITORS.findIndex(v=>v.t=='bear');
 function fin(){return save.fin||(save.fin={from:save.raceN||0,next:(save.raceN||0)+TAX.every,inc:0,rep:0,debt:null,tot:{prize:0,spon:0,bonus:0,other:0,repair:0,tax:0,seized:0},log:[]})}
 function finLog(k,a){const L=fin().log,r=save.raceN||0,q=L[L.length-1];if(q&&q.k==k&&q.r==r)q.a+=a;else L.push({r,k,a});while(L.length>24)L.shift()}
-function finAdd(k,a){if(!a)return;const F=fin();F.tot[k]+=a;if(k=='prize'||k=='spon'||k=='bonus')F.inc+=a;if(k=='repair')F.rep+=a;finLog(k,k=='repair'||k=='tax'||k=='seized'?-a:a)}
+function finAdd(k,a){if(!a)return;const F=fin();F.tot[k]=(F.tot[k]||0)+a;if(k=='prize'||k=='spon'||k=='bonus')F.inc+=a;if(k=='repair')F.rep+=a;finLog(k,k=='repair'||k=='tax'||k=='seized'||k=='sabo'?-a:a)}
 const taxDue=()=>{const F=fin();return Math.max(0,Math.round((F.inc-F.rep)*TAX.rate/50)*50)};
 /* a bill the tax man has already written: waiting at the door, or a refused one on its way back */
 function taxOpen(){const F=fin(),v=(save.visitQ||[]).find(e=>e.i==TAX_I||e.i==BEAR_I);return F.debt?F.debt.amt:v?v.amt:0}
@@ -545,10 +545,10 @@ const CAMN=['HELICOPTER','CHASE','COCKPIT'];
 function setOpts(){return['SOUND: '+(muted?'OFF':'ON'),'MUSIC: '+(musicOn?'ON':'OFF'),'RACE MUSIC: '+(raceMusic?'ON':'OFF'),'GARAGE RADIO: '+(radioOn?'ON':'OFF'),'CAMERA: '+CAMN[camMode],'SHOW FPS: '+(showFps?'ON':'OFF'),'BACK']}
 function setAct(i){const o=setOpts()[i]||'';if(o.startsWith('SOUND')){muted=!muted;applyMute()}else if(o.startsWith('MUSIC')){musicOn=!musicOn;prefSet('sisurally_music',musicOn)}else if(o.startsWith('RACE MUSIC')){raceMusic=!raceMusic;prefSet('sisurally_racemusic2',raceMusic)}else if(o.startsWith('GARAGE RADIO')){radioOn=!radioOn;prefSet('sisurally_radio',radioOn)}else if(o.startsWith('CAMERA')){camMode=(camMode+1)%3;try{localStorage.setItem('sunrise_cam2',camMode)}catch(e){}}else if(o.startsWith('SHOW FPS')){showFps=!showFps;try{localStorage.setItem('sisurally_fps2',showFps?'1':'0')}catch(e){}}sfxSel()}
 /* the finance book: totals on the left, the tax on the right, the latest entries under it */
-const FINN={prize:'PRIZE MONEY',spon:'SPONSORS',bonus:'CLASS BONUS',other:'GIFTS AND ODD JOBS',repair:'CAR REPAIRS',tax:'TAX PAID',seized:'TAKEN BY THE BEAR'};
+const FINN={prize:'PRIZE MONEY',spon:'SPONSORS',bonus:'CLASS BONUS',other:'GIFTS AND ODD JOBS',sabo:'SHADY DEALS',repair:'CAR REPAIRS',tax:'TAX PAID',seized:'TAKEN BY THE BEAR'};
 function drawFinance(){const F=fin(),t=F.tot,open=taxOpen(),due=taxDue(),neg=a=>a?'-'+mk(a):mk(0);panel(8,14,304,172,'FINANCE BOOK');let y=40;const kv=(k,v,c,x,w,b)=>{txt(k,x,y,b?PAL.txt:PAL.lab,6);txt(v,x+w,y,c||PAL.txt,6.4,'right');y+=10},ln=(x,w)=>{g.fillStyle=PAL.bd;g.fillRect(x,y-6,w,.6);y+=3};
  txt('EARNED',16,y,PAL.warm,7);y+=11;for(const k of['prize','spon','bonus','other'])kv(FINN[k],mk(t[k]),PAL.txt,16,134);ln(16,134);const all=t.prize+t.spon+t.bonus+t.other;kv('ALL EARNINGS',mk(all),PAL.grn,16,134,1);y+=6;
- txt('SPENT',16,y,PAL.warm,7);y+=11;kv(FINN.repair,neg(t.repair),t.repair?PAL.red:PAL.txt,16,134);kv(FINN.tax,neg(t.tax),t.tax?PAL.red:PAL.txt,16,134);if(t.seized)kv(FINN.seized,neg(t.seized),PAL.red,16,134);ln(16,134);kv('LEFT AFTER THOSE',(all<t.repair+t.tax?'-':'')+mk(Math.abs(all-t.repair-t.tax)),PAL.grn,16,134,1);
+ txt('SPENT',16,y,PAL.warm,7);y+=11;kv(FINN.repair,neg(t.repair),t.repair?PAL.red:PAL.txt,16,134);kv(FINN.tax,neg(t.tax),t.tax?PAL.red:PAL.txt,16,134);if(t.seized)kv(FINN.seized,neg(t.seized),PAL.red,16,134);if(t.sabo)kv(FINN.sabo,neg(t.sabo),PAL.red,16,134);ln(16,134);kv('LEFT AFTER THOSE',(all<t.repair+t.tax?'-':'')+mk(Math.abs(all-t.repair-t.tax)),PAL.grn,16,134,1);
  if(F.from)txt('THE BOOK STARTS FROM RACE '+(F.from+1),16,180,PAL.lab,5);
  panel(160,30,146,74,null);y=41;txt('THE NEXT TAX BILL',166,y,PAL.warm,7);y+=11;kv('INCOME SO FAR',mk(F.inc),PAL.txt,166,134);kv('REPAIRS OFF',neg(F.rep),PAL.txt,166,134);kv('TAX '+Math.round(TAX.rate*100)+'% SO FAR',mk(due),due?PAL.red:PAL.txt,166,134,1);const n=Math.max(1,F.next-(save.raceN||0));kv('TAX MAN COMES IN',n+(n>1?' RACES':' RACE'),PAL.txt,166,134);
  if(open)kv('UNPAID BILL',mk(open),(fr>>4)&1?'#ff6040':PAL.red,166,134,1);
@@ -560,7 +560,7 @@ function drawStats(){panel(8,14,304,172,'CAREER STATS');const C=CLASSES[save.cls
  kv('SPONSORS',''+(save.sponsors||[]).length,16);kv('WORLD LEADERBOARD',save.lbName||'NO NAME YET',164,PAL.grn);y+=15;
  txt('STAGE',16,y,PAL.lab,6);txt('WORLD #1',150,y,PAL.lab,6,'right');txt('YOUR BEST',204,y,PAL.lab,6,'right');txt('BEST FINISH',266,y-8,PAL.lab,5,'center');CLASSES.forEach((c,i)=>txt(c.id,227+i*26,y,PAL.lab,6,'center'));
  y+=3;g.fillStyle=PAL.bd;g.fillRect(14,y,292,.6);y+=10;const UL=unlockedStages();
- TRACKS.forEach((tr,ti)=>{const un=UL.includes(ti),b=save.best[ti];txt(un?tr.n:'? ? ?',16,y,un?PAL.txt:'#4a5470',6.5);if(un)lbLoad(ti);{const tp=lbTop1(ti);txt(tp?fmt(tp.t):'-',150,y,PAL.dim,6.5,'right')}txt(b?fmt(b):'-',204,y,PAL.txt,6.5,'right');
+ TRACKS.forEach((tr,ti)=>{const un=UL.includes(ti),b=myBest(ti);txt(un?tr.n:'? ? ?',16,y,un?PAL.txt:'#4a5470',6.5);if(un)lbLoad(ti);{const tp=lbTop1(ti);txt(tp?fmt(tp.t):'-',150,y,PAL.dim,6.5,'right')}txt(b?fmt(b):'-',204,y,PAL.txt,6.5,'right');
   CLASSES.forEach((c,ci)=>{const r=save.results[ti+'_'+ci];txt(r?(r==1?'1ST':r==2?'2ND':r==3?'3RD':r+'TH'):'-',227+ci*26,y,r==1?PAL.warm:r?PAL.txt:'#4a5470',6,'center')});y+=12});
  {const st=lbStats();g.fillStyle='#8a6a20';g.fillRect(14,y-5,292,.6);if(st){const kw=(k,v,x)=>{txt(k,x,y+4,PAL.lab,5.2);txt(v,x+k.length*3.5+4,y+4,'#f6d050',6.5)};kw('ONLINE NOW',''+Math.max(1,st.online),16);kw('PLAYERS EVER',bigN(st.players),96);kw('TODAY',''+st.today,188);kw('RUNS DRIVEN',bigN(st.runs),234)}
   else txt(LB.off?'THE WORLD STATS ARE OFFLINE.':'LOADING THE WORLD STATS...',16,y+4,PAL.dim,5.5)}}
@@ -624,6 +624,8 @@ function answerVisit(yes){const cv=curVisit();visitOpen=false;visitT=0;if(!cv)re
    msgBox=v.who+' left '+(p?p.n:'a box of bolts')+' in the garage. Free! '+(e.car!=save.car?'It is on your '+carBy(e.car).n+'.':'');sfxCash()}
   else{msgBox='You sent '+v.who+' away with the gift. Polite, but a bit strange.';sfxSel()}}
  else if(v.t=='pay'){save.money+=e.amt;finAdd('other',e.amt);msgBox=v.who+' paid you '+mk(e.amt)+'. Nice.';sfxCash()}
+ else if(v.t=='sabo'){if(yes&&save.money>=e.amt){save.money-=e.amt;finAdd('sabo',e.amt);save.sabo=1;msgBox=v.who+' took the money and went off into the dark. The rivals\' cars will not be quite right in your next race.';sfxSel()}
+  else{msgBox=v.who+' shrugged and walked off. Your rivals will never know how lucky they were.';sfxSel()}}
  else{if(yes||e.again){const paid=Math.min(save.money,e.amt);save.money-=paid;msgBox=paid<e.amt?v.who+' took the last '+mk(paid)+' you had. The rest is forgiven. For now.':'Paid '+mk(paid)+' to '+v.who+'. The garage is quiet again.';sfxSel()}
   else{save.visitQ.push({i:e.i,amt:Math.round(e.amt*1.5/50)*50,again:1});msgBox=v.who+' left, grumbling. They will be back - with interest.';sfxNo()}}
  autoSave()}
@@ -664,6 +666,8 @@ function drawVisit(){const cv=curVisit();if(!cv){visitOpen=false;return}const{e,
  else if(v.t=='tax'){const can=save.money>=e.amt;txt('TAX TO PAY '+mk(e.amt),LW/2,y,PAL.red,7.5,'center');
   if(e.inc!=null)txt(Math.round(TAX.rate*100)+'% OF INCOME '+bigN(e.inc)+' - REPAIRS '+bigN(e.rep),LW/2,y+9,PAL.dim,6,'center');if(!can)txt('YOU ONLY HAVE '+mk(save.money),LW/2,y+18,PAL.warm,6,'center');
   if(e.again&&!can)btn('I CANNOT PAY',115,152,90,()=>answerVisit(false));else{btn(can?'PAY':'PAY WHAT I HAVE',84,152,70,()=>answerVisit(true));btn(e.again?'REFUSE':'NOT TODAY',166,152,70,()=>answerVisit(false))}}
+ else if(v.t=='sabo'){const can=save.money>=e.amt;txt('HE WANTS '+mk(e.amt),LW/2,y,PAL.red,7.5,'center');txt(save.sabo?'THE RIVALS ARE ALREADY SEEN TO FOR THE NEXT RACE':'THE RIVALS\' CARS SMOKE OR BURN IN YOUR NEXT RACE',LW/2,y+9,PAL.dim,6,'center');if(!can)txt('YOU ONLY HAVE '+mk(save.money),LW/2,y+18,PAL.warm,6,'center');
+  if(can&&!save.sabo)btn('DO IT',84,152,70,()=>answerVisit(true));btn('NO',can&&!save.sabo?166:125,152,70,()=>answerVisit(false))}
  else if(v.t=='bear'){const id=bearPick(e.amt);txt('TAX DEBT '+mk(e.amt),LW/2,y,PAL.red,7.5,'center');txt(id?'HE TAKES YOUR '+carBy(id).n:'ONE CAR LEFT: HE TAKES CASH AND PARTS INSTEAD',LW/2,y+10,PAL.warm,6.4,'center');if(id)txt('WORTH '+mk(carWorth(id))+' - NO CHANGE GIVEN',LW/2,y+19,PAL.dim,6,'center');btn(id?'HAND OVER THE KEYS':'LET HIM IN',110,152,100,()=>answerVisit(true))}
  else{txt('THEY WANT '+mk(e.amt),LW/2,y,PAL.red,7.5,'center');if(save.money<e.amt)txt('YOU ONLY HAVE '+mk(save.money),LW/2,y+9,PAL.dim,6,'center');
   if(e.again)btn('PAY UP',125,152,70,()=>answerVisit(true));else{btn('PAY',84,152,70,()=>answerVisit(true));btn('NOT TODAY',166,152,70,()=>answerVisit(false))}}}
@@ -795,15 +799,17 @@ const SCREENS={
    else if(k=='enter'){const sp=GSPOTS.find(q=>q.id==GORDER[gsel]);sfxOk();if(sp.id!='coffee')msgBox=null;sp.act()}
    else if(k=='esc'){writeSave();go('title')}}},
  events:{draw(){drawGarage();dim();const d=curDef(),C=CLASSES[save.cls];panel(8,14,304,172,'CHOOSE A STAGE  -  '+clsFull(save.cls));
-  TRACKS.forEach((tr,i)=>{const y=37+i*11.6;selRow(12,y-8.3,152,11,sel==i);hot(12,y-8.3,152,11,{i,act:1});g.fillStyle=tr.surf=='tarmac'?'#70747e':tr.surf=='gravel'?'#b08a5a':tr.surf=='ice'?'#7a9ac8':tr.surf=='packed'?'#c8d0dc':'#ffffff';g.fillRect(16,y-6,4,4);
+  TRACKS.forEach((tr,i)=>{const y=37+i*11.6;selRow(12,y-8.3,152,11,sel==i);hot(12,y-8.3,152,11,touchUI?{i,noHover:1}:{i,act:1});g.fillStyle=tr.surf=='tarmac'?'#70747e':tr.surf=='gravel'?'#b08a5a':tr.surf=='ice'?'#7a9ac8':tr.surf=='packed'?'#c8d0dc':'#ffffff';g.fillRect(16,y-6,4,4);
    txt(tr.n,24,y,sel==i?PAL.txt:PAL.dim,7);const res=save.results[i+'_'+save.cls];txt(res?['1ST','2ND','3RD','4TH'][res-1]:'',160,y,res==1?PAL.grn:PAL.dim,6,'right')});
   {const wins=TRACKS.filter((t,i)=>save.results[i+'_'+save.cls]==1).length;let yy=Math.max(114,37+TRACKS.length*11.6+4);txt(clsN(save.cls)+' WINS: '+wins+' / '+TRACKS.length,16,yy,PAL.warm,7);yy+=10;yy+=para(save.cls<3?'WIN EVERY STAGE TO MOVE UP TO THE '+clsFull(save.cls+1)+'.':'TOP CLASS. WIN EVERY STAGE TO BECOME THE FLYING FINN.',16,yy,148,PAL.dim,7.5,6)+4;
    if(d.cls<save.cls)para('YOUR '+d.n+' IS ONLY A '+clsN(d.cls)+' CAR. TOUGH FIGHT AHEAD.',16,yy,148,PAL.red,7.5,6)}
   evSel=sel;const tr=TRACKS[sel];panel(168,30,140,150,null);stageMap(sel,173,35,130,56);let y=100;
   txt(tr.n,174,y,PAL.txt,8);y+=9;txt(surfName(tr)+' · '+tr.bumpTxt,174,y,PAL.warm,6);y+=8;txt(stageKm(sel)+' KM · '+(tr.open?'POINT TO POINT':'CIRCUIT'),174,y,PAL.dim,6);y+=8;y+=para(tr.ch,174,y,130,PAL.dim,7,6)+1;
-  lbLoad(sel);{const tp=lbTop1(sel),me=lbMine(sel);txt('WORLD #1 '+(tp?fmt(tp.t)+'  '+tp.name:'-'),174,145,PAL.warm,6);txt('YOUR BEST '+(save.best[sel]?fmt(save.best[sel]):'-')+(me?'  WORLD #'+me.rank:''),174,152,me&&me.rank==1?PAL.grn:PAL.dim,6)}
-  txt('PRIZES '+C.prize.slice(0,3).map(q=>(q/1000)+'K').join(' / ')+' MK',238,170,PAL.lab,5.5,'center');
-  txt('CLICK A STAGE TO GO TO THE START',LW/2,195,PAL.lab,5.5,'center');backBtn()},
+  lbLoad(sel);{const tp=lbTop1(sel),me=lbMine(sel);txt('WORLD #1 '+(tp?fmt(tp.t)+'  '+tp.name:'-'),174,145,PAL.warm,6);txt('YOUR BEST '+(myBest(sel)?fmt(myBest(sel)):'-')+(me?'  WORLD #'+me.rank:''),174,152,me&&me.rank==1?PAL.grn:PAL.dim,6)}
+  /* on a phone a tap only picks the stage, to read about it first: DRIVE goes to the start (a mouse shows the same on hover) */
+  txt('PRIZES '+C.prize.slice(0,3).map(q=>(q/1000)+'K').join(' / ')+' MK',238,touchUI?161:170,PAL.lab,5.5,'center');
+  if(touchUI)btn('DRIVE',198,165,80,()=>SCREENS.events.key('enter'),true);
+  txt(touchUI?'TAP A STAGE TO READ ABOUT IT, THEN DRIVE':'CLICK A STAGE TO GO TO THE START',LW/2,195,PAL.lab,5.5,'center');backBtn()},
   key(k){if(k=='up'){sel=(sel+TRACKS.length-1)%TRACKS.length;sfxSel()}else if(k=='down'){sel=(sel+1)%TRACKS.length;sfxSel()}
    else if(k=='esc'){go('garage',0)}
    else if(k=='enter'){sfxOk();evSel=sel;const cd=pickCond(TRACKS[sel]);pending={mode:'race',ti:sel,cls:save.cls,slot:0,wx:cd.wx,night:cd.night,sky:cd.sky};
@@ -945,7 +951,7 @@ const SCREENS={
   /* every stage and the test area: the world record, your own best and your place */
   const L=lbIds(),UL=unlockedStages();let y=39,off=false,held=0;txt('STAGE',150,y,PAL.lab,5.5);txt('WORLD RECORD',252,y,PAL.lab,5.5,'right');txt('YOU',304,y,PAL.lab,5.5,'right');y+=3;g.fillStyle='#8a6a20';g.fillRect(148,y,158,.6);y+=10;
   const rh=Math.min(13,(158-y)/L.length);
-  L.forEach(ti=>{const un=ti==LB_TEST||UL.includes(ti),c=LB.cache[ti]||{},tp=lbTop1(ti),me=lbMine(ti),b=lbBest(ti),on=sel==ti;if(un)lbLoad(ti);if(c.err)off=true;if(tp&&tp.me)held++;
+  L.forEach(ti=>{const un=ti==LB_TEST||UL.includes(ti),c=LB.cache[ti]||{},tp=lbTop1(ti),me=lbMine(ti),b=myBest(ti),on=sel==ti;if(un)lbLoad(ti);if(c.err)off=true;if(tp&&tp.me)held++;
    if(tp&&tp.me){g.fillStyle='rgba(240,190,60,.18)';g.fillRect(148,y-7.5,158,rh-.6)}
    if(un){selRow(148,y-7.5,158,rh-.6,on);hot(148,y-7.5,158,rh-.6,{i:ti,act:1})}
    txt(un?lbName(ti):'? ? ?',150,y,un?(on?PAL.txt:'#c8cce0'):'#4a5470',6.2);if(tp)drawCup(214,y+1.5,1.2,1);txt(tp?fmt(tp.t):'-',252,y,'#f6d050',6.2,'right');
@@ -954,7 +960,7 @@ const SCREENS={
   if(rm){txt('WORLD RANKING #'+rm.rank,150,171,rm.rank<=3?'#f6d050':PAL.grn,6.5);txt(rm.pts+' POINTS'+(held?'  -  '+held+' WORLD RECORD'+(held>1?'S':''):''),150,179,PAL.dim,5.5)}
   /* wrapped to stay clear of the RANKING button */else para(off?'THE WORLD LEADERBOARD IS OFFLINE.':save.lbName?'DRIVE A STAGE TO GET A WORLD RANKING.':'SET A NAME TO JOIN THE WORLD RANKING.',150,170,106,off?PAL.dim:PAL.warm,7,5.6);
   btn('RANKING',262,166,44,()=>{sfxOk();go('wrank')});
-  btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',16,172,112,()=>{sfxOk();lbNameOpen()},!save.lbName);backBtn()},
+  acctBtn(16,172,112);backBtn()},
   key(k){const L=lbIds(),i=Math.max(0,L.indexOf(sel));if(k=='up'){sel=L[(i+L.length-1)%L.length];sfxSel()}else if(k=='down'){sel=L[(i+1)%L.length];sfxSel()}
    else if(k=='right'){sfxOk();go('wrank')}else if(k=='enter'){if(sel==LB_TEST||unlockedStages().includes(sel)){sfxOk();LBW=sel;lbOpen()}}else if(k=='esc')go('garage',5)}},
  trophies:{draw(){drawGarage();dim();panel(4,14,312,172,'TROPHY CABINET');const UL=unlockedStages(),cnt=[0,0,0],CX0=74,CW=(310-CX0)/TRACKS.length,cX=ti=>CX0+CW*(ti+.5);

@@ -198,7 +198,7 @@ function takePhoto(q){try{const P=document.createElement('canvas');P.width=128;P
 function collideCars(cars){for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const A=cars[i],B=cars[j],dx=A.x-B.x,dz=A.z-B.z,d=Math.hypot(dx,dz);
  if(d<1.3&&d>0){const nx=dx/d,nz=dz/d,o=(1.3-d)/2,wa=B.m/(A.m+B.m),wb=1-wa;A.x+=nx*o*2*wa;A.z+=nz*o*2*wa;B.x-=nx*o*2*wb;B.z-=nz*o*2*wb;
   const vn=(A.vx-B.vx)*nx+(A.vz-B.vz)*nz;if(vn<0){A.vx-=vn*nx*wa*1.3;A.vz-=vn*nz*wa*1.3;B.vx+=vn*nx*wb*1.3;B.vz+=vn*nz*wb*1.3;if(-vn>3.5){addDamage(A);addDamage(B)}if(-vn>4){crushHit(A,nx,nz,-vn);crushHit(B,-nx,-nz,-vn)}if(A==RS.player||B==RS.player){hitFx(-vn*.5);if(-vn>1.5&&typeof sfxCrash=='function')sfxCrash(-vn,'car')}}}}}
-function wreckCar(cr,isP){const fire=(isP?PRND:ARND)()<(isP?.4:.55);cr.wreck={fire,t0:RS.time};cr.P*=.3;cr.Fpeak*=.3;cr.vmax=Math.min(cr.vmax,fire?12:15);for(let i=0;i<4;i++)addDamage(cr);
+function wreckCar(cr,isP,f){const fire=f!=null?f:(isP?PRND:ARND)()<(isP?.4:.55);cr.wreck={fire,t0:RS.time};cr.P*=.3;cr.Fpeak*=.3;cr.vmax=Math.min(cr.vmax,fire?12:15);for(let i=0;i<4;i++)addDamage(cr);
  RS.msg=isP?(fire?'YOUR CAR IS ON FIRE!':'ENGINE DAMAGED!'):(cr.name+(fire?' IS ON FIRE!':' BREAKS DOWN!'));RS.msg2=isP?'LIMP IT TO THE FINISH':'';RS.msgT=200;if(isP)sfxThump(.2)}
 function noteWord(n){return n.type=='jump'?'JUMP':n.sev+' '+(n.dir>0?'RIGHT':'LEFT')}
 function addDamage(cr){if(cr.dmg>=12)return;cr.dmg++;cr.parts=crushP(cr,carParts(cr.def,cr.look,cr.pr,cr.dmg,cr.dirtL?{v:cr.dirtL,s:cr.dirtS}:null,cr.crack,cr.hoodOff?2:0))}
@@ -269,7 +269,9 @@ function startSession(mode,ti,cls,slot){build(ti);applyWeather();wsReset();const
   order.forEach(cr=>cr.prog=OPEN?cr.idx-SIDX:-(PN-cr.idx));
   /* the player's car corners on the arcade assist, far past its tyres' grip; the rivals get grip of their own to match (aiGrip in CLASSES) */
   for(const cr of cars)if(cr.ai){const gm=C.aiGrip||1;cr.muF*=gm;cr.muR*=gm;cr.muOff*=gm}
-  for(const cr of cars)if(cr.ai){cr.errNext=(20+R()*35)*Math.pow(cr.ai.skill/.8,2);if(R()<C.dnf)cr.dnfAt=25+R()*55}}
+  for(const cr of cars)if(cr.ai){cr.errNext=(20+R()*35)*Math.pow(cr.ai.skill/.8,2);if(R()<C.dnf)cr.dnfAt=25+R()*55}
+  /* sabotage bought from the man in the grey coat: most rivals' cars start to smoke or catch fire, some right after the start, some out on the stage */
+  if(save.sabo){save.sabo=0;writeSave();for(const cr of cars)if(cr.ai&&Math.random()<.85)cr.sabo={at:Math.random()<.4?.6+Math.random()*2.5:10+Math.random()*40,fire:Math.random()<.5}}}
  else{placeCar(pl,OPEN?SIDX-3:mode=='test'?PN-runUpK(80):PN-10,0);pl.prog=OPEN?pl.idx-SIDX:-(PN-pl.idx)}
  for(const n of NOTES)n.called=false;
  for(const c of cars){c.muF*=WX.grip;c.muR*=WX.grip;c.muOff*=WX.grip}
@@ -310,6 +312,7 @@ function stepRace(){const R=RS;if(R.phase=='pause')return;R.t++;
   if(isP){cr.stuckT=(cr.spd<1.5&&cr.thrIn>.5)?cr.stuckT+1:0;if(R.phase=='go'&&cr.fin==null){hazWarn(cr,R);paceNotes(cr,R)}}
   /* old rally cars are fragile: now and then a rival's engine lets go on its own and starts smoking or burning */
   if(!isP&&!cr.wreck&&R.phase=='go'&&cr.fin==null&&R.time>10&&ARND()<1.5e-5)wreckCar(cr,false);
+  if(cr.sabo&&!cr.wreck&&!cr.dnf&&R.phase=='go'&&cr.fin==null&&R.time>cr.sabo.at){wreckCar(cr,false,cr.sabo.fire);cr.sabo=null}
   if(cr.wreck){if(!isP&&cr.wreck.fire&&!cr.dnf&&R.time>cr.wreck.t0+4){cr.dnf=true;cr.err=null}
    const ch=Math.cos(cr.h),sh=Math.sin(cr.h),hx=cr.x+ch*.55,hz=cr.z+sh*.55,wv=-cr.vx/S/60*.4,wz=-cr.vz/S/60*.4;
    for(let i=0;i<2;i++)addFx({x:hx+(Math.random()-.5)*.3,y:cr.y+.5,z:hz+(Math.random()-.5)*.3,vx:wv+.006+(Math.random()-.5)*.01,vy:.012+Math.random()*.014,vz:wz+.004+(Math.random()-.5)*.01,l:140+Math.random()*90,s:.18+Math.random()*.12,grow:.006,c:cr.wreck.fire?[38,38,42]:[88,88,92],smoke:1});

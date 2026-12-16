@@ -53,6 +53,14 @@ function lbKeyDown(e){if(scr!='lbname')return false;const k=e.key||'';
  if(k=='Backspace'){e.preventDefault();lbType('DEL');return true}if(k==' '){e.preventDefault();lbType('SPACE');return true}
  const ch=k.toUpperCase();if(ch.length==1&&LB_CH.includes(ch)){e.preventDefault();lbType(ch);return true}return false}
 
+/* the account button: the name with a gear, as the name, the recovery code and an old code are all set there */
+function drawGearIco(x,y,r,col){g.save();g.translate(x,y);g.fillStyle=col;for(let i=0;i<8;i++){g.rotate(TAU/8);g.fillRect(-r*.2,-r,r*.4,r*.5)}g.beginPath();g.arc(0,0,r*.7,0,TAU);g.fill();g.fillStyle='#0a0e1c';g.beginPath();g.arc(0,0,r*.28,0,TAU);g.fill();g.restore()}
+function acctBtn(x,y,w){if(!save.lbName){btn('SET YOUR NAME',x,y,w,()=>{sfxOk();lbNameOpen()},true);return}
+ const l='ACCOUNT: '+save.lbName;btn('',x,y,w,()=>{sfxOk();lbNameOpen()});g.font='bold 7px monospace';const tw0=g.measureText(l).width,sz=Math.min(7,7*(w-16)/tw0),tw=tw0*sz/7,cx=x+w/2+4.5;
+ txt(l,cx,y+8,PAL.txt,sz,'center',0);drawGearIco(cx-tw/2-5,y+5.5,3.4,PAL.warm)}
+/* your best on a stage: the one in this profile, or the one on the world leaderboard if a recovery code brought back a faster one */
+function myBest(ti){const b=lbBest(ti),m=lbMine(ti);return m&&(b==null||m.t<b)?m.t:b}
+
 /* ---------- trophies, gold titles and the world ranking ---------- */
 function goldBar(x,y,w,t){g.fillStyle='#1c1406';g.fillRect(x,y,w,13);g.fillStyle='#d8a028';g.fillRect(x,y,w,.8);g.fillRect(x,y+12.2,w,.8);
  txt(t,x+w/2,y+9.6,'#f6d050',8,'center',0);const tw=t.length*5.3;drawCup(x+w/2-tw/2-10,y+11.5,2,1);drawCup(x+w/2+tw/2+10,y+11.5,2,1)}
@@ -114,7 +122,7 @@ Object.assign(SCREENS,{
    if(d.me&&!d.rows.some(q=>q.me)){g.fillStyle=PAL.bd;g.fillRect(14,y-6,292,.6);y+=4;txt(d.me.rank+'.',30,y,PAL.dim,6.5,'right');txt(save.lbName||'YOU',36,y,PAL.grn,6.5);txt(fmt(d.me.t),300,y,PAL.grn,6.5,'right')}
    txt(d.total+(d.total==1?' DRIVER':' DRIVERS'),18,181,PAL.lab,5.5)}
   const q=save.lbQ&&save.lbQ[LBW];if(q&&!save.lbName)txt('YOUR '+fmt(q.t)+' IS WAITING FOR A NAME',LW/2,161,PAL.warm,6,'center');
-  btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',34,166,122,()=>lbNameOpen(),!save.lbName);btn(LBW==LB_TEST?'DRIVE THE TEST AREA':'DRIVE THIS STAGE',164,166,122,()=>lbDrive(),!!save.lbName);backBtn()},
+  acctBtn(34,166,122);btn(LBW==LB_TEST?'DRIVE THE TEST AREA':'DRIVE THIS STAGE',164,166,122,()=>lbDrive(),!!save.lbName);backBtn()},
   key(k){if(k=='left'||k=='up')lbStage(-1);else if(k=='right'||k=='down')lbStage(1);else if(k=='enter')lbNameOpen();else if(k=='d')lbDrive();else if(k=='esc')go('records',LBW)}},
  wrank:{draw(){drawGarage();dim();panel(8,14,304,172,null);goldBar(11,17,298,'WORLD RANKING');lbRankLoad();const c=LB.rank||{};
   txt('EVERY STAGE AND THE TEST AREA: 1000 POINTS X WORLD RECORD / YOUR TIME',LW/2,40,PAL.lab,5.2,'center');
@@ -125,9 +133,9 @@ Object.assign(SCREENS,{
     if(md)drawCup(26,y+1.5,1.6,md);else txt((i+1)+'.',30,y,PAL.dim,6.5,'right');txt(q.name,36,y,col,6.5);txt(''+q.n,196,y,PAL.dim,6,'center');txt(q.wrs?''+q.wrs:'-',240,y,q.wrs?'#f6d050':PAL.dim,6,'center');txt(''+q.pts,300,y,col,6.5,'right');y+=9.4});
    if(d.me&&!d.rows.some(q=>q.me)){g.fillStyle=PAL.bd;g.fillRect(14,y-6,292,.6);y+=4;txt(d.me.rank+'.',30,y,PAL.dim,6.5,'right');txt(save.lbName||'YOU',36,y,PAL.grn,6.5);txt(''+d.me.n,196,y,PAL.dim,6,'center');txt(''+d.me.pts,300,y,PAL.grn,6.5,'right')}
    txt(d.total+(d.total==1?' DRIVER':' DRIVERS'),18,181,PAL.lab,5.5)}
-  btn(save.lbName?'NAME: '+save.lbName:'SET YOUR NAME',96,166,128,()=>lbNameOpen(),!save.lbName);backBtn()},
+  acctBtn(96,166,128);backBtn()},
   key(k){if(k=='enter')lbNameOpen();else if(k=='esc')go('records',LBW)}},
- lbname:{draw(){drawGarage();dim();const CM=LBN.mode=='code';panel(40,24,240,164,CM?'ENTER YOUR RECOVERY CODE':LBN.first?'WHAT IS YOUR NAME, DRIVER?':'YOUR NAME ON THE WORLD LEADERBOARD');
+ lbname:{draw(){drawGarage();dim();const CM=LBN.mode=='code';panel(40,24,240,164,CM?'ENTER YOUR RECOVERY CODE':LBN.first?'WHAT IS YOUR NAME, DRIVER?':save.lbName?'YOUR ACCOUNT':'YOUR NAME ON THE WORLD LEADERBOARD');
   g.fillStyle='rgba(6,10,20,.9)';g.fillRect(90,39,140,16);g.strokeStyle=PAL.bd;g.lineWidth=.8;g.strokeRect(90.5,39.5,139,15);
   /* a code being typed is hidden but for its last character, in case someone is watching */const shown=CM?fmtCode(LBN.txt.slice(0,-1).replace(/./g,'*')+LBN.txt.slice(-1)):LBN.txt;
   txt(shown+((fr>>4)&1&&!LBN.busy?'_':''),LW/2,51,PAL.txt,CM?8.5:10,'center');
