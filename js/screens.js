@@ -19,7 +19,7 @@ const SAY={
  repair:['Knocked the dents out. Repairs cost ','A hammer, some filler and a long night. Repairs cost ','Straightened the worst of it. Repairs cost '],
  declined:[' - said no. Brave... or stupid.',' - turned them down. There will be other offers. Probably.',' - not this time. Hope I do not regret it in the spring.']};
 /* every career starts in a rusty old BAAS 96 that has seen better winters */
-function newSave(){const st=Object.assign(newOwn(),{look:Object.assign(defLook(carBy('sappo')),{rust:1,stripes:0,txt:'',number:0,lights:0,rim:0,wheels:0,flaps:1,flapsV:1,seed:1+((Math.random()*999)|0)})}),s={money:2000,cls:0,car:'sappo',owned:{sappo:st},results:{},best:[],beat:[],raceN:0,legend:false,ended:false,sponsors:[],callQ:[],called:[],numV:1};return s}
+function newSave(){const st=Object.assign(newOwn(),{look:Object.assign(defLook(carBy('sappo')),{rust:1,stripes:0,txt:'',number:0,lights:0,rim:0,wheels:0,flaps:1,flapsV:1,seed:1+((Math.random()*999)|0)})}),s={money:2000,cls:0,car:'sappo',owned:{sappo:st},results:{},best:[],beat:[],raceN:0,legend:false,ended:false,sponsors:[],callQ:[],called:[],numV:1,diffV:1};return s}
 /* five deals at most: with five nobody new calls */
 const SPON_MAX=5;const sponFull=()=>(save.sponsors||[]).length>=SPON_MAX;
 function queueFirstOffers(){if(sponFull())return;const early=SPONSORS.filter(q=>q.cls==0&&!save.sponsors.includes(q.id)&&!save.called.includes(q.id)&&!save.callQ.includes(q.id)).sort(()=>Math.random()-.5);if(early.length)save.callQ.push(early[0].id)}
@@ -77,7 +77,8 @@ function dirtCheck(v){const S=save.sponsors||[];if(v<DIRTY){save.dirtN=0;save.di
  save.dirtN=n;return cut}
 function hasSave(n){try{return !!localStorage.getItem(slotKey(n==null?SLOT:n))}catch(e){return false}}
 function loadSave(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n==null?SLOT:n)));if(s&&s.owned){s.sponsors=s.sponsors||[];if(s.sponsors.length>SPON_MAX){const per=id=>{const q=SPONSORS.find(z=>z.id==id);return q?q.per:0};const keep=s.sponsors.slice().sort((a,b)=>per(b)-per(a)).slice(0,SPON_MAX);s.called=(s.called||[]).concat(s.sponsors.filter(id=>!keep.includes(id)));s.sponsors=s.sponsors.filter(id=>keep.includes(id))}s.callQ=(s.callQ||[]).filter(c=>!(c&&c.t=='update'));s.called=s.called||[];s.visitQ=s.visitQ||[];if(!s.raceN)s.callQ=[];
-  /* 0.3.4 added rally numbers: old saves stored the place in the shorter list */if(!s.numV){const OLD=['','1','7','11','23','37','55','69','99'];for(const k in s.owned){const L=s.owned[k]&&s.owned[k].look;if(L&&L.number)L.number=Math.max(0,KIT.number.o.indexOf(OLD[L.number]||''))}s.numV=1}return s}}catch(e){}return null}
+  /* 0.3.4 added rally numbers: old saves stored the place in the shorter list */if(!s.numV){const OLD=['','1','7','11','23','37','55','69','99'];for(const k in s.owned){const L=s.owned[k]&&s.owned[k].look;if(L&&L.number)L.number=Math.max(0,KIT.number.o.indexOf(OLD[L.number]||''))}s.numV=1}
+  /* 0.4.39: every car has some diff lock as standard; the old default was an open diff (0%) */if(!s.diffV){for(const k in s.owned){const S=s.owned[k]&&s.owned[k].setups;if(S)for(const t in S)if(S[t]&&!S[t].diff)S[t].diff=DEF_SETUP.diff}s.diffV=1}return s}}catch(e){}return null}
 function writeSave(){SLOTC=null;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(save))}catch(e){}}
 /* autosave at sensible moments (after a race, a purchase, a deal, leaving the tuning bench) with a small note in the corner */
 let saveMsg=null;
@@ -1371,9 +1372,18 @@ function analyse(L){const t=L.tele,n=Math.max(1,t.n),lim=t.lim/n,spin=t.spin/n,o
  if(Math.abs(su.p-sf.pOpt)>.25)out.push(su.p>sf.pOpt?'TIRE PRESSURE TOO HIGH: '+su.p.toFixed(1)+' bar makes a small, hard contact patch. Lower it to about '+sf.pOpt.toFixed(1)+' bar.':'TIRE PRESSURE TOO LOW: '+su.p.toFixed(1)+' bar lets the sidewalls flex. Raise it to about '+sf.pOpt.toFixed(1)+' bar.');
  if(lim>.05)out.push('REV LIMITER '+pct(lim)+'% of the run: the gearing is too short. '+(pr.gear?'Lower the FINAL DRIVE for longer gears.':'Buy the adjustable final drive to lengthen the gears.'));
  else if(lim<.004&&t.vtop<L.vmax*.8&&pr.gear)out.push('GEARING TOO LONG: you never reached the top of the rev range. Raise the FINAL DRIVE for more pull out of corners.');
- if(spin>.15)out.push('WHEELSPIN '+pct(spin)+'% of the run: too much power for the grip. Feed the throttle in gently'+(pr.lsd?', add DIFF LOCK':', a limited slip diff helps')+' or use longer gears.');
- if(us>.03)out.push('UNDERSTEER: the front tires lose grip first and the car runs wide. '+(pr.arb?'Soften the FRONT ANTI-ROLL BAR or stiffen the REAR.':'Adjustable anti-roll bars let you tune it out.'));
- else if(us<-.03)out.push('OVERSTEER: the rear tires lose grip first and the tail swings out. '+(pr.arb?'Stiffen the FRONT ANTI-ROLL BAR or soften the REAR.':'Adjustable anti-roll bars let you calm it down.'));
+ if(spin>.15)out.push('WHEELSPIN '+pct(spin)+'% of the run: too much power for the grip. Feed the throttle in gently'+(pr.lsd?(su.diff<100?', add DIFF LOCK':''):', a limited slip diff helps')+' or use longer gears.');
+ /* balance advice offers only what can still be turned the right way: a setting already at its end is not suggested again */
+ const fix=(tight)=>{const o=[],aw=L.drive=='AWD';
+  if(pr.arb){if(tight?su.arbF>1:su.arbF<10)o.push((tight?'soften':'stiffen')+' the FRONT ANTI-ROLL BAR');if(tight?su.arbR<10:su.arbR>1)o.push((tight?'stiffen':'soften')+' the REAR ANTI-ROLL BAR')}
+  if(pr.lsd&&(tight?su.diff>0:su.diff<100))o.push((tight?'less':'more')+' DIFF LOCK');
+  if(pr.lsd&&aw&&(tight?su.split<80:su.split>20))o.push((tight?'more':'less')+' TORQUE TO REAR');
+  if(pr.bias&&(tight?su.bias>45:su.bias<80))o.push('BRAKE BIAS to the '+(tight?'REAR':'FRONT'));
+  const pre=pr.arb&&!o.slice(0,2).some(s=>s.includes('ANTI-ROLL'))?'The anti-roll bars are at their limit. ':'';
+  if(!o.length)return pre+(pr.arb?'':'Adjustable anti-roll bars let you tune it. ')+(tight?'Brake earlier and lift off to tuck the nose in.':'Be smoother on the throttle and the brakes.');
+  const s=o.slice(0,3).join(', ');return pre+s.charAt(0).toUpperCase()+s.slice(1)+'.'+(pr.arb?'':' Adjustable anti-roll bars help too.')};
+ if(us>.03)out.push('UNDERSTEER: the front tires lose grip first and the car runs wide. '+fix(true));
+ else if(us<-.03)out.push('OVERSTEER: the rear tires lose grip first and the tail swings out. '+fix(false));
  if(t.bottom>=3)out.push('BOTTOMING OUT '+t.bottom+' times: the underbody hit the ground. '+(pr.coil?'Raise the RIDE HEIGHT or use stiffer SPRINGS.':'Coilovers let you raise the car.'));
  if(pr.coil&&F.sF<.96)out.push(su.spring>F.sOpt?'SPRINGS TOO STIFF: the wheels skip over bumps and lose contact. Soften the SPRINGS.':'SPRINGS TOO SOFT: the body rolls and wallows. Stiffen the SPRINGS.');
  if(pr.coil&&F.hF<.96)out.push(su.height>F.hOpt?'RIDE HEIGHT TOO HIGH: the centre of gravity is high and the car leans. Lower it a little.':'RIDE HEIGHT TOO LOW for this road: raise it a little.');
