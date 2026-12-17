@@ -1,8 +1,12 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.38';
+const VERSION='0.4.39';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.39',date:'2026-12-17',d:['Every car now has 40% DIFF LOCK as standard instead of an open diff. The LIMITED SLIP DIFF lets you set it anywhere from 0 to 100%.',
+  'The ANTI-ROLL BARS work harder: a soft front bar and a stiff rear one now really cure understeer. They move grip from one end of the car to the other instead of adding grip.',
+  'Diff lock fights the car less when you turn in.',
+  'The setup notes no longer tell you to turn a setting that is already at its end. They suggest the diff, torque split or brake bias instead, or tell you how to drive it.']},
  {v:'0.4.38',date:'2026-12-16',d:['The stock gearing goes longer as the engine gets stronger: every engine and turbo part now raises the top speed too.',
   'The A class has real Group B power: 420-450 kW, and top speeds near 180 km/h before any parts.',
   'The A class sounds like it: a deeper, louder engine, anti-lag bangs when you change up and crackles when you lift off.']},
@@ -305,7 +309,7 @@ function statRange(){if(STAT_LO)return;const all={};PARTS.forEach(p=>{all[p.id]=
 function carStats(def,pr){statRange();return statRaw(def,pr).map((v,i)=>Math.round(clamp(10+88*(v-STAT_LO[i])/(STAT_HI[i]-STAT_LO[i]),1,100)))}
 const partCost=(p,car)=>Math.round(p.base*CLASSES[car.cls].mult/50)*50;
 
-const DEF_SETUP={tyre:'winter',p:2.2,fd:4.0,spring:5,height:5,arbF:5,arbR:5,diff:0,split:50,bias:62};
+const DEF_SETUP={tyre:'winter',p:2.2,fd:4.0,spring:5,height:5,arbF:5,arbR:5,diff:40,split:50,bias:62};
 
 /* flag index (KIT.flag) per driver */
 const DRIVER_FLAG={'COLIN MCRAE':8,'CARLOS SAINZ':10,'DIDIER AURIOL':11,'MICHÈLE MOUTON':11,'STIG BLOMQVIST':2,'WALTER RÖHRL':12};

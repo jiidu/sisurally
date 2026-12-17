@@ -20,13 +20,15 @@ function setupFactors(su,tr){const sf=SURF[tr.surf],tyreF=tyreBy(su.tyre).g[tr.s
  sF=Math.max(.75,1-.008*(su.spring-sOpt)**2),hF=Math.max(.75,1-.006*(su.height-hOpt)**2);
  return{tyreF,pF,sF,hF,sOpt,hOpt,mech:pF*sF*hF}}
 function effSetup(pr,setup){const su=Object.assign({},DEF_SETUP,setup||{});
- if(!pr.gear)su.fd=DEF_SETUP.fd;if(!pr.coil){su.spring=5;su.height=5}if(!pr.arb){su.arbF=5;su.arbR=5}if(!pr.lsd){su.diff=0;su.split=50}if(!pr.bias)su.bias=DEF_SETUP.bias;return su}
+ if(!pr.gear)su.fd=DEF_SETUP.fd;if(!pr.coil){su.spring=5;su.height=5}if(!pr.arb){su.arbF=5;su.arbR=5}if(!pr.lsd){su.diff=DEF_SETUP.diff;su.split=50}if(!pr.bias)su.bias=DEF_SETUP.bias;return su}
 function mkCar(def,pr,setup,tr,o){pr=pr||{};o=o||{};const su=effSetup(pr,setup);
  const P=def.kw*1000*powerMul(pr)*driveEff(def),m=def.kg*(1-(pr.wt2?.12:pr.wt1?.06:0));
  const L=2.45,a=L*(1-def.wf),b=L*def.wf,F=setupFactors(su,tr),muB=SURF[tr.surf].mu*F.tyreF*F.mech*(def.grip||1)*tyreQ(pr),muOff=.7*tyreBy(su.tyre).g[tr.summer?'gravel':'snow']*F.pF*tyreQ(pr);
  return{def,pr,su,F,look:o.look||defLook(def),dmg:0,stuckT:0,parts:carParts(def,o.look||defLook(def),pr),P,m,L,a,b,I:m*a*b*1.15,
   muA:tr.asph?SURF.tarmac.mu*tyreBy(su.tyre).g.tarmac/(SURF[tr.surf].mu*tyreBy(su.tyre).g[tr.surf]):1,
-  muF:muB*(1.06-.012*su.arbF)*(o.player?1.12:1),muR:muB*(1.06-.012*su.arbR)*(o.player?1.12:1),muOff:muOff*(o.player?1.15:1),betaT:o.player?.7:.3,cs:o.player?1:0,offK:1.4-.08*su.height,betaK:o.player?10:7,B:9+.2*(su.spring-5)+.15*(su.arbF+su.arbR-10),
+  /* the anti-roll bars shift grip between the ends: a stiffer bar takes grip from its own axle and gives it to the other.
+     Soft front and stiff rear (1 and 10) is 11% more grip at the front and 11% less at the rear */
+  muF:muB*(1+.012*(su.arbR-su.arbF))*(o.player?1.12:1),muR:muB*(1-.012*(su.arbR-su.arbF))*(o.player?1.12:1),muOff:muOff*(o.player?1.15:1),betaT:o.player?.7:.3,cs:o.player?1:0,offK:1.4-.08*su.height,betaK:o.player?10:7,B:9+.2*(su.spring-5)+.15*(su.arbF+su.arbR-10),
   vmax:def.K/su.fd*Math.cbrt(powerMul(pr)),Fpeak:P*su.fd/TQD,rollRoad:.012+.006*Math.max(0,2-su.p),rollOff:.045*(1.4-.08*su.height),
   diff:su.diff/100,trF:def.drive=='FWD'?TRAC2:1,trR:def.drive=='RWD'?TRAC2:1,split:def.drive=='AWD'?su.split/100:(def.drive=='RWD'?1:0),bias:su.bias/100,
   bottomRisk:Math.max(0,(2+4*tr.bump)-(su.height*.6+su.spring*.3))*.004*tr.bump,
@@ -69,7 +71,7 @@ function physStep(cr,inp,isPlayer){
   FyF=clamp(FyF,-latF,latF);FyR=clamp(FyR,-latR,latR);
   const roll=(off?cr.rollOff:cr.rollRoad)*m*GR*clamp(u/.5,-1,1)+(OD?depth*(OD[0]+OD[1]*au/10)*m*GR*clamp(u/.5,-1,1)*am:0),drag=AERO*u*au,cd=Math.cos(dl),sd=Math.sin(dl);
   const Fx=FxF*cd-FyF*sd+FxR-drag-roll,Fy=FxF*sd+FyF*cd+FyR;
-  let Mz=a*(FyF*cd+FxF*sd)-b*FyR-cr.diff*.35*Math.abs(Fd)*r*am;
+  let Mz=a*(FyF*cd+FxF*sd)-b*FyR-cr.diff*.25*Math.abs(Fd)*r*am;
   if(au>3&&!cr.air){const beta=Math.atan2(v,au),ex=Math.abs(beta)-cr.betaT;if(ex>0)Mz+=Math.sign(beta)*cr.I*cr.betaK*ex*(u<0?-1:1)}
   if(cr.cs&&u>4&&!cr.air){const beta=Math.atan2(v,au),cst=inp.steer*Math.sign(beta);if(cst>.05&&Math.abs(beta)>.05){Mz+=cr.I*cst*(CSP*Math.sign(beta)*Math.min(.6,Math.abs(beta))-CSD*r)}}
   if(cr.cs&&u>4&&!cr.air&&inp.thr>.15){const beta=Math.atan2(v,au),ab=Math.abs(beta);if(ab>.05){const into=inp.steer*Math.sign(r)>.3?(ab<.6?.15:.6):1;Mz+=cr.I*inp.thr*into*(TSA*Math.sign(beta)*Math.min(.5,ab)-TSD*r*Math.min(1,ab*3))}}
