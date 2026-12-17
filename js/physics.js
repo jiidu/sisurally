@@ -100,7 +100,7 @@ function physStep(cr,inp,isPlayer){
    if(sp>4){const tau=.16,L=sp*tau,ah=(hS(L-.6)+hS(L)+hS(L+.6))/3,pred=gH+cr.vy*tau-.5*GU*tau*tau,onJ=JUMPS.some(k=>{const d=cr.idx-k;return d>=-4&&d<=10});if(ah<pred-(onJ?.08:.4)){cr.air=true;cr.airG=1;
     /* off the lip of a real jump the car leaves at the angle of the ramp behind it, with a kick, and floats a little: big air on the jumps only.
        Elsewhere the ground must fall well away first, so ripples and potholes do not launch the car */
-    if(onJ){const vb=(gH-hS(-1.2))/1.2*sp;cr.vy=Math.max(cr.vy,vb)*1.3;cr.airG=.78}}}}}
+    if(onJ){const vb=(gH-hS(-1.2))/1.2*sp;cr.vy=Math.max(cr.vy,vb)*JKICK;cr.airG=.78}}}}}
  if(cr.holeT>0)cr.holeT--;else if(!cr.air&&cr.spd>7&&HOLE[Math.round(cr.x)*M+Math.round(cr.z)]){cr.bumpT=6;cr.holeT=25;if(isPlayer){sfxThump(.11);RS.shake=Math.min(10,RS.shake+3)}}
  cr.bounce=cr.air?0:((off?.05:.012)+(cr.bumpT>0?.06:0))*Math.abs(Math.sin(fr*.9+cr.ph))*Math.min(1,cr.spd/10)}
 
@@ -122,13 +122,15 @@ function hazWarn(p,R){for(const h of HAZ){if(h.warned)continue;let dm=CUM[h.k]-C
    road bends after the jump a flat-out car came down off the road, sideways, into the trees. For every jump the flight is played out
    as physStep does it (the ramp's kick and the floaty gravity) at falling speeds, and the fastest one that lands close to the line
    and nearly straight becomes the speed limit at the lip. aiInput brakes for it like for a corner. */
+/* the kick off a jump's lip, on the ramp's own climb: 1.04 (was 1.3) makes the flight about 20% shorter */
+const JKICK=1.04;
 let JUMPV=null,JUMPT=null;
 function jumpSpeeds(){JUMPT=T;JUMPV=new Float32Array(PN).fill(99);const GU=GR/S;
  for(const k0 of JUMPS){/* the car leaves where the ramp is steepest, a few points before the crest; the ramp is not even across
    the road, so the steepest line anywhere on it counts */let ks=k0,slope=0;
   for(let k=k0-8;k<=k0;k++)for(let lat=-1.5;lat<=1.5;lat+=.5){const q=pi(k),x=PX[q]-TZ[q]*lat,z=PZ[q]+TX[q]*lat,hS=d=>hAt(x+TX[q]*d,z+TZ[q]*d),sl=Math.max((hS(0)-hS(-1.2))/1.2,(hS(1.5)-hS(-1.5))/3);if(sl>slope){slope=sl;ks=q}}
   const lx=PX[ks],lz=PZ[ks],dx=TX[ks],dz=TZ[ks],h0=hAt(lx,lz);let vOk=12;
-  for(let v=46;v>=12;v-=1){const sp=v/S;let x=lx,z=lz,y=h0,vy=slope*sp*1.3,t=0;
+  for(let v=46;v>=12;v-=1){const sp=v/S;let x=lx,z=lz,y=h0,vy=slope*sp*JKICK,t=0;
    while(t<4){t+=DT;x+=dx*sp*DT;z+=dz*sp*DT;vy-=GU*.78*DT;y+=vy*DT;if(t>.05&&y<=hAt(x,z))break}
    let bi=k0,bd=1e9;for(let j=0;j<220;j++){const q=pi(k0+j),d=Math.hypot(PX[q]-x,PZ[q]-z);if(d<bd){bd=d;bi=q}}
    const across=Math.abs(dx*TZ[bi]-dz*TX[bi]);if(bd<.9&&v*across<4){vOk=v;break}}
