@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
+   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. See LICENSE for the additional terms. */
 'use strict';
 /* Screens: title, story, garage, events, tuning, parts, dealer, notebook, data, results, ending, HUD. */
 let loadPick=0,lokiLast=-1,scr='title',sel=0,callOpen=null,evMode=0,evSel=0,tuneRet=null,pending=null,driveIn=1,carRot=0,gsel=0,cameFromRace=false,RES=null,storyT=0,tuneTrack=0,nbPage=0,evTrack=0,wipeAsk=false,tipIdx=0,msgBox=null,loadT=0,camMode=(()=>{try{const v=localStorage.getItem('sunrise_cam2');return v==null?2:+v}catch(e){return 2}})();
@@ -978,7 +980,7 @@ const SCREENS={
    txt('FOUND A BUG OR HAVE AN IDEA? EVERY MESSAGE IS READ.',LW/2,y,PAL.txt,5.4,'center');y+=14;
    {const w=120,x=LW/2-w/2,on=hot(x,y-8,w,12,{act:1,i:0,click:()=>SCREENS.credits.key('enter')})||lastInput=='key';g.fillStyle=on?PAL.sel:'rgba(6,10,20,.75)';g.fillRect(x,y-8,w,12);g.strokeStyle=on?pulseCol():'#3a4060';g.lineWidth=.6;g.strokeRect(x+.3,y-7.7,w-.6,11.4);txt(FEEDBACK_MAIL.toUpperCase(),LW/2,y,on?PAL.txt:PAL.warm,7,'center',0)}
    y+=11;txt('CLICK THE ADDRESS TO WRITE AN EMAIL',LW/2,y,PAL.lab,4.8,'center');
-   txt('(C) 2026 JP HAKOLUOTO. ALL RIGHTS RESERVED.',LW/2,174,PAL.lab,4.8,'center');backBtn()},
+   txt('(C) 2026 JP HAKOLUOTO. FREE SOFTWARE UNDER THE GNU GPL V3.',LW/2,172,PAL.lab,4.8,'center');txt('SOURCE: GITHUB.COM/JIIDU/SISURALLY',LW/2,178,PAL.lab,4.8,'center');backBtn()},
   key(k){if(k=='enter'){sfxOk();try{location.href='mailto:'+FEEDBACK_MAIL+'?subject='+encodeURIComponent('Sisu Rally '+VERSION+' feedback')}catch(e){}}else if(k=='esc')back(shelfIx('credits'),2)}},
  records:{draw(){drawGarage();dim();panel(8,14,304,172,null);goldBar(11,17,298,'WORLD LEADERBOARD');
   if(save.flyin){const on=hot(14,34,128,100,{click:()=>{sfxOk();startCrown(false,true)},tip:'WATCH THE CROWNING AGAIN'});g.fillStyle=on?'#fff6d8':'#f0ead8';g.fillRect(14,34,128,100);drawJumpPhoto(17,37,122,93.6,1,finnParts());txt('FLYING FINN',78,130,'#4a4640',5,'center',0);

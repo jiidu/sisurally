@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
+   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. See LICENSE for the additional terms. */
 /* Builds worker/sim.mjs: the game's own scripts (js/*.js) and the replay check (worker/replay.js) inside one function,
    with stand-ins for the browser, so the world leaderboard's worker can drive a recorded run again exactly as the game did.
    Run by wrangler before every deploy (build.command in wrangler.jsonc); the output is not kept in git.

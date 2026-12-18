@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
+   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. See LICENSE for the additional terms. */
 /* Sisu Rally: the world leaderboard's replay check. tools/build-sim.js puts this after the game's own scripts (js/*.js)
    inside makeSim() in worker/sim.mjs, so it sees the game exactly as a browser does, one fresh copy per check.
    A run is driven again from its recorded inputs alone (physics.js: RS.vin); the finish time the game gets here is the official one. */
