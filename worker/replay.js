@@ -5,7 +5,7 @@
 /* what the checks need to know about the game, without driving anything */
 function simMeta(){
   return {
-    version: VERSION, stages: TRACKS.length, classes: CLASSES.length, vinMax: VIN_MAX, splits: SPLITS.length,
+    version: VERSION, stages: TRACKS.length, names: TRACKS.map(t => t.n).concat(['TEST AREA']), classes: CLASSES.length, vinMax: VIN_MAX, splits: SPLITS.length,
     cars: CARS.map(d => d.id), parts: PARTS.map(p => p.id), wx: Object.keys(WXS),
     tune: Object.fromEntries(TUNE.map(r => [r.k, [r.min, r.max]]))
   };
