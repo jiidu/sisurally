@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
-   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. See LICENSE for the additional terms. */
+   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.42';
+const VERSION='0.4.43';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
- {v:'0.4.42',date:'2026-12-18',d:['Sisu Rally is now free software under the GNU GPL version 3. The source code is open for anyone to read, learn from and build on, as long as the original Sisu Rally by JP Hakoluoto is credited. See the credits.']},
+ {v:'0.4.43',date:'2026-12-18',d:['Sisu Rally is now free software under the GNU GPL version 3. The source code is open for anyone to read, learn from and build on, as long as the original Sisu Rally by JP Hakoluoto is credited. See the credits.']},
  {v:'0.4.41',date:'2026-12-18',d:['Every time on the world leaderboard is now validated. Your run is recorded as you drive, and the server drives it again from your inputs before the time goes on the board. You see the checks as they go, with a bar under your time. A new world record is celebrated once it is confirmed.',
   'A time from an older version of the game cannot be sent any more: let the game update first.',
   'The rivals in a race are now drawn the same way in every browser.']},

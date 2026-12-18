@@ -11,11 +11,11 @@ The world leaderboard is a Cloudflare Worker with a D1 database (`worker/index.j
 Every time on the world leaderboard comes with the run's recorded inputs. The worker drives the run again with the game's own scripts before the time goes on the board, so a time cannot be made up. The replay runs in a Durable Object (`Verifier`), and `wrangler deploy` first builds the game's scripts into it (`node tools/build-sim.js`, which writes `worker/sim.mjs`).
 
 ## License
-Sisu Rally is Copyright (C) 2026 JP Hakoluoto and is released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE).
+Sisu Rally is Copyright (C) 2026 JP Hakoluoto and is released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
 
 In short, if you share a copy or a modified version:
 - keep the notice **"Based on Sisu Rally by JP Hakoluoto."** with a link to the original project, https://github.com/jiidu/sisurally, in the source, in the README or credits, and in the game where players can see it (for example the credits screen);
 - mark a modified version clearly as different from the original, and do not name it Sisu Rally;
 - share its source code under the same license.
 
-The LICENSE file is the binding text; this summary is not.
+LICENSE and ADDITIONAL-TERMS.txt are the binding text; this summary is not.
