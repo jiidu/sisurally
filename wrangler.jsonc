@@ -6,6 +6,14 @@
   "workers_dev": false,
   "preview_urls": false,
   "previews": {},
+  // the game's own scripts, joined for the leaderboard's replay check (worker/sim.mjs)
+  "build": { "command": "node tools/build-sim.js" },
+  // "1": every time is driven again from its recorded run before it goes on the board.
+  // The replay (0.3-2 s of CPU) runs in the Verifier Durable Object: a SQLite-backed object has 30 s of CPU a request
+  // on the free plan too, where a plain worker request has 10 ms. "0": only the cheap checks
+  "vars": { "VERIFY": "1" },
+  "durable_objects": { "bindings": [{ "name": "VERIFIER", "class_name": "Verifier" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Verifier"] }],
   "assets": {
     "directory": "./",
     "binding": "ASSETS",

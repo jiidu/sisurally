@@ -704,6 +704,8 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
 
 function step(){fr++;
  for(const f of FLAKES){f.y+=.12+f.z*.33;f.x+=Math.sin(fr*.01+f.z*10)*.1-.08*f.z;if(f.y>LH){f.y=-2;f.x=Math.random()*LW}if(f.x<-2)f.x=LW+1}
+ /* the player's reset (R) starts here, before the fade moves on, exactly as the server's replay does it (worker/replay.js) */
+ if(scr=='race'&&RS&&RS.rq&&RS.phase!='pause'&&!fade){RS.rq=0;if(RS.phase=='go'&&RS.player.fin==null){RS.rqNow=1;fadeTo(plReset)}}
  if(fade){fade.t++;if(fade.t==20)fade.cb();if(fade.t>=40)fade=null}
  pollPad();touchPoll();if(scr=='race'&&RS)stepRace();if(scr=='replay')stepReplay();if(scr=='depart'){if(leaveFn){driveIn=Math.max(.02,driveIn-1/190);if(driveIn<=.02){const f=leaveFn;leaveFn=null;f()}}}else if(driveIn<1)driveIn=Math.min(1,driveIn+1/230);audioUpdate()}
 function draw(){HOT=[];rawT();g.fillStyle='#000';g.fillRect(0,0,W,H);uiT();SCREENS[scr].draw();

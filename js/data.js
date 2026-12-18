@@ -1,8 +1,11 @@
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.40';
+const VERSION='0.4.41';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.41',date:'2026-12-18',d:['Every time on the world leaderboard is now validated. Your run is recorded as you drive, and the server drives it again from your inputs before the time goes on the board. You see the checks as they go, with a bar under your time. A new world record is celebrated once it is confirmed.',
+  'A time from an older version of the game cannot be sent any more: let the game update first.',
+  'The rivals in a race are now drawn the same way in every browser.']},
  {v:'0.4.40',date:'2026-12-17',d:['The cars fly about 20% shorter off the big jumps, and not as high.']},
  {v:'0.4.39',date:'2026-12-17',d:['Every car now has 40% DIFF LOCK as standard instead of an open diff. The LIMITED SLIP DIFF lets you set it anywhere from 0 to 100%.',
   'The ANTI-ROLL BARS work harder: a soft front bar and a stiff rear one now really cure understeer. They move grip from one end of the car to the other instead of adding grip.',
