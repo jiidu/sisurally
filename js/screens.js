@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
-   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. See LICENSE for the additional terms. */
+   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
 /* Screens: title, story, garage, events, tuning, parts, dealer, notebook, data, results, ending, HUD. */
 let loadPick=0,lokiLast=-1,scr='title',sel=0,callOpen=null,evMode=0,evSel=0,tuneRet=null,pending=null,driveIn=1,carRot=0,gsel=0,cameFromRace=false,RES=null,storyT=0,tuneTrack=0,nbPage=0,evTrack=0,wipeAsk=false,tipIdx=0,msgBox=null,loadT=0,camMode=(()=>{try{const v=localStorage.getItem('sunrise_cam2');return v==null?2:+v}catch(e){return 2}})();

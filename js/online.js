@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
-   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. See LICENSE for the additional terms. */
+   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
 /* World leaderboard: every stage's best times online, under a name the player picks.
    Times go to /api/* (worker/index.js). Without a connection the game simply plays on. */

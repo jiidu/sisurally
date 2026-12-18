@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto. See LICENSE.
+-- SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto. See LICENSE and ADDITIONAL-TERMS.txt.
 -- Sisu Rally world leaderboard (Cloudflare D1)
 -- npx wrangler d1 execute sisurally-lb --remote --file=worker/schema.sql
 

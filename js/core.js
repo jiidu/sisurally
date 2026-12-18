@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
-   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. See LICENSE for the additional terms. */
+   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
 /* Sisu Rally - core helpers. 3D renders at 480x300, UI is laid out in 320x200 logical units scaled 1.5x. */
 const c=document.getElementById('c');let g=c.getContext('2d',{alpha:false});
