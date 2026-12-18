@@ -1025,7 +1025,7 @@ const SCREENS={
    if(R.phase=='done'&&(k=='enter'||k=='esc')){skipFinish();return}
    if(k=='esc'){R.prevPhase=R.phase;R.phase='pause';sel=0;sfxSel()}else if(k=='c'){camMode=(camMode+1)%3;R.camP=null;try{localStorage.setItem('sunrise_cam2',camMode)}catch(e){}}
    else if(k=='e'){WS.on=!WS.on;R.msg=WS.on?'WIPERS ON':'WIPERS OFF';R.msg2='';R.msgT=60;sfxSel()}
-   else if(k=='r'&&R.phase=='go'&&R.player.fin==null){fadeTo(()=>{resetCar(R.player);R.camP=null;R.msg='BACK ON THE ROAD';R.msg2='';R.msgT=90})}}}};
+   else if(k=='r'&&R.phase=='go'&&R.player.fin==null){/* done by the main loop at the start of the next tick, so the recorded run has it */R.rq=1}}}};
 function go(s,sl){picked=false;if(s=='title'){titleT=0;tGo=0;shuffleTitleCars();profOpen=false;profDel=-1;profFoc=0;SLOTC=null;tSlot=-1;wipeAsk=false;if(sl==null)sl=0}if(s=='garage')shelfRet=false;if(s=='garage'&&(['title','story','ending','results'].includes(scr)||cameFromRace)){driveIn=0;carRot=0;trackSeed=(Math.random()*1e6)|0;trackBorn=performance.now();cameFromRace=false;msgBox=null}scr=s;sel=sl||0;if(s=='garage')tipIdx++}
 function evRows(){const d=curDef(),C=CLASSES[d.cls],rows=[],UL=unlockedStages();if(!UL.includes(evTrack))evTrack=UL[0];
  C.stages.forEach((st,t)=>{const res=save.results[d.cls*3+t];rows.push({type:'race',ti:st,slot:t,label:'RACE '+(t+1)+'  '+TRACKS[st].n,right:res?['1ST','2ND','3RD','4TH'][res-1]:'-',rc:res==1?PAL.grn:PAL.dim})});
@@ -1576,7 +1576,8 @@ function hud(){const R=RS,p=R.player,cp=camMode==2&&R.phase!='done';if(cp)cockpi
 function skipFinish(){const R=RS;if(!R||R.phase!='done'||R.doneT<30||fade)return;R.doneT=-1e9;fadeTo(()=>finishSession(false))}
 /* big stopped clock at the finish, compared with your previous best and the stage record */
 function finishPanel(R,p){const t=R.doneT,tm=p.fin;if(tm==null){txt('FINISHED',LW/2,46,'#eef2f8',16,'center');return}
- const tp=lbTop1(R.ti),pb=save.best[R.ti],k=Math.min(1,t/14),w=190,h=86,x0=LW/2-w/2,y0=24;
+ /* the world record as it stood at the finish: a validated new record must not compare the run with itself */if(R.tp0===undefined)R.tp0=lbTop1(R.ti);
+ const tp=R.tp0,pb=save.best[R.ti],k=Math.min(1,t/14),w=190,h=86,x0=LW/2-w/2,y0=24;
  g.save();g.globalAlpha=k;g.fillStyle='rgba(4,7,14,.78)';g.fillRect(x0,y0,w,h);g.fillStyle=PAL.warm;g.fillRect(x0,y0,w,1.5);g.fillRect(x0,y0+h-1.5,w,1.5);
  txt('FINISH',LW/2,y0+11,PAL.lab,7,'center');
  const sc=1+Math.max(0,1-t/10)*.6;g.save();g.translate(LW/2,y0+38);g.scale(sc,sc);txt(fmt(tm),0,0,t<40&&(t>>3)&1?'#ffffff':PAL.warm,24,'center');g.restore();
@@ -1584,5 +1585,8 @@ function finishPanel(R,p){const t=R.doneT,tm=p.fin;if(tm==null){txt('FINISHED',L
   txt(lab,x0+10,y,PAL.lab,6.5);txt(ref==null?'-:--.--':fmt(ref),x0+128,y,PAL.txt,6.5,'right');
   txt(d==null?'FIRST RUN':(d<0?'-':'+')+Math.abs(d).toFixed(2),x0+w-10,y,c,7,'right')};
  row(0,'YOUR BEST',pb||null,y0+58);if(tp)row(1,'WORLD RECORD',tp.t,y0+70);
- if(t>64){const J=lbJudge(R.ti,tm),nb=!pb||tm<pb;if(J.wr){if(!R.wrFan){R.wrFan=1;if(typeof sfxFanfare=='function')sfxFanfare()}g.restore();drawWRBanner(LW/2,y0+h+18,t);return}const m=nb?'NEW PERSONAL BEST!':'';if(m&&(t<80||(t>>4)&1))txt(m,LW/2,y0+h+10,PAL.warm,8,'center')}
+ if(t>64){const J=lbJudge(R.ti,tm),nb=!pb||tm<pb,V=typeof LBV!='undefined'&&LBV[R.ti],mv=V&&V.t===tm&&!!save.lbName;
+  /* a time sent under a name is a world record only once the server has replayed it; until then the validation shows */
+  if(mv&&V.st!='ok'){drawLbv(V,LW/2,y0+h+10,J.wr);g.restore();return}
+  if(mv?V.wr:J.wr){if(!R.wrFan){R.wrFan=1;if(typeof sfxFanfare=='function')sfxFanfare()}g.restore();drawWRBanner(LW/2,y0+h+18,t);return}const m=nb?'NEW PERSONAL BEST!':'';if(m&&(t<80||(t>>4)&1))txt(m,LW/2,y0+h+10,PAL.warm,8,'center')}
  g.restore()}

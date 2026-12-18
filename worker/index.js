@@ -1,8 +1,16 @@
 /* Sisu Rally: world leaderboard API on Cloudflare Workers + D1.
    Everything except /api/* is served from the static assets. */
 
-/* the boards: every stage in TRACKS (js/data.js), then the test area lap. Every finished time is accepted. */
-const BOARDS = 10;
+/* the game itself, for the replay check: worker/sim.mjs is built from js/*.js by tools/build-sim.js before every deploy */
+import { makeSim, META } from './sim.mjs';
+
+/* the boards: every stage in TRACKS (js/data.js), then the test area lap.
+   A time goes on a board only with its recorded run. With VERIFY = "1" (wrangler.jsonc) the run is driven again here
+   and the time the replay gets is the one that counts; that takes up to a few seconds of CPU, so it needs the Workers Paid plan.
+   Without it the run's car, setup and length are still checked. */
+const BOARDS = META.stages + 1;
+const RUN_BODY = 640 * 1024;   /* a recorded run, packed: a test area session of 15 minutes fits */
+const TIME_TOL = 0.05;         /* the replay's time may differ this much from the game's (other browsers' maths); the replay's own time is kept */
 const TOP = 10;
 const HITS_PER_HOUR = 60;
 const ONLINE_MS = 150e3;   /* a player counts as online this long after the last ping */
@@ -44,11 +52,11 @@ async function sha(s) {
 }
 const cleanCode = c => typeof c === 'string' ? c.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
 
-async function readBody(req) {
+async function readBody(req, max = 2048) {
   const len = +(req.headers.get('content-length') || 0);
-  if (len > 2048) return null;
+  if (len > max) return null;
   const txt = await req.text();
-  if (txt.length > 2048) return null;
+  if (txt.length > max) return null;
   try { return JSON.parse(txt); } catch (e) { return null; }
 }
 
@@ -101,7 +109,9 @@ async function ensure(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS seen (pid TEXT PRIMARY KEY, ts INTEGER NOT NULL, first INTEGER NOT NULL)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS seen_ts ON seen (ts)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS counters (k TEXT PRIMARY KEY, v INTEGER NOT NULL)'),
-    env.DB.prepare('CREATE TABLE IF NOT EXISTS codes (pid TEXT PRIMARY KEY, h TEXT NOT NULL UNIQUE, ts INTEGER NOT NULL)')
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS codes (pid TEXT PRIMARY KEY, h TEXT NOT NULL UNIQUE, ts INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS runs (pid TEXT NOT NULL, ti INTEGER NOT NULL, t REAL NOT NULL, run TEXT NOT NULL, v TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (pid, ti))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS rejects (id INTEGER PRIMARY KEY AUTOINCREMENT, pid TEXT NOT NULL, ti INTEGER NOT NULL, t REAL, rt REAL, why TEXT NOT NULL, v TEXT, run TEXT, ts INTEGER NOT NULL)')
   ]);
   ready = true;
 }
@@ -155,7 +165,121 @@ async function ranking(env, pid) {
   return out;
 }
 
-async function api(req, env, url) {
+/* ---------- the run that goes with a time (js/physics.js: runPack, js/online.js: lbPack) ---------- */
+
+/* gzip off, but never more than max bytes (a packed run cannot blow up in memory) */
+async function gunzip(u8, max) {
+  try {
+    const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+    const chunks = []; let n = 0;
+    for (;;) {
+      const { value, done } = await rd.read();
+      if (done) break;
+      n += value.length;
+      if (n > max) { rd.cancel(); return null; }
+      chunks.push(value);
+    }
+    const out = new Uint8Array(n); let o = 0;
+    for (const c of chunks) { out.set(c, o); o += c.length; }
+    return out;
+  } catch (e) { return null; }
+}
+
+/* the inputs: 4 bytes a tick (steering 0-254, throttle 0-127, brake 0-127, flags 0-7) */
+async function readRun(r) {
+  if (!r || typeof r !== 'object' || typeof r.d !== 'string' || (r.z !== 'gz' && r.z !== 'raw')) return { why: 'run' };
+  let raw;
+  try { const s = atob(r.d); raw = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) raw[i] = s.charCodeAt(i); } catch (e) { return { why: 'run' }; }
+  const bytes = r.z === 'gz' ? await gunzip(raw, (META.vinMax + 600) * 4) : raw;
+  if (!bytes || bytes.length < 8 || bytes.length % 4 || bytes.length > (META.vinMax + 600) * 4) return { why: 'run' };
+  for (let i = 0; i < bytes.length; i += 4) if (bytes[i] > 254 || bytes[i + 1] > 127 || bytes[i + 2] > 127 || bytes[i + 3] > 7) return { why: 'run' };
+  return { cfg: r.cfg, lap: Number.isInteger(r.lap) ? r.lap : 0, bytes };
+}
+
+/* the car and the conditions as the game would set them; returns a reason, or null with c cleaned in place */
+function checkCfg(c, ti, car) {
+  if (!c || typeof c !== 'object') return 'cfg';
+  const test = ti === META.stages;
+  if (!(test ? ['test'] : ['race', 'attack', 'practice', 'record']).includes(c.mode)) return 'mode';
+  if (c.ti !== (test ? -1 : ti)) return 'stage';
+  if (!Number.isInteger(c.cls) || c.cls < 0 || c.cls >= META.classes || !Number.isInteger(c.slot) || c.slot < 0 || c.slot > 9) return 'class';
+  if (c.car !== car || !META.cars.includes(c.car)) return 'car';
+  if (!c.pr || typeof c.pr !== 'object' || Array.isArray(c.pr)) return 'parts';
+  const pr = {};
+  for (const [k, v] of Object.entries(c.pr)) { if (!META.parts.includes(k)) return 'parts'; if (v) pr[k] = 1; }
+  if (!c.su || typeof c.su !== 'object' || Array.isArray(c.su)) return 'setup';
+  const su = {};
+  for (const [k, v] of Object.entries(c.su)) {
+    const lim = META.tune[k];
+    if (!lim) continue;   /* the tyre is the stage's own, and unknown keys do nothing in the game */
+    if (typeof v !== 'number' || !isFinite(v) || v < lim[0] - 1e-9 || v > lim[1] + 1e-9) return 'setup';
+    su[k] = v;
+  }
+  if (!Number.isInteger(c.raceN) || c.raceN < 0 || c.raceN > 1e7) return 'cfg';
+  if (typeof c.coffee !== 'boolean' || typeof c.sabo !== 'boolean' || (c.sabo && c.mode !== 'race')) return 'cfg';
+  if (!META.wx.includes(c.wx) || typeof c.night !== 'boolean' || !(c.sky === null || c.sky === 'sunrise' || c.sky === 'sunset')) return 'weather';
+  /* a solo run at the record is always driven in clear daylight */
+  if (c.mode === 'attack' && (c.wx !== 'clear' || c.night)) return 'weather';
+  if (c.v !== META.version) return 'version';
+  c.pr = pr; c.su = su;
+  return null;
+}
+
+/* the run's length must fit its time: 180 ticks of countdown (the last one already racing), then 60 a second to the line */
+function ticksFit(n, t, test) {
+  if (test) return n >= Math.round(t * 60) && n <= META.vinMax + 1;
+  return Math.abs(n - (180 + Math.round(t * 60))) <= 1;
+}
+
+/* a run that did not pass is kept for a look later; the newest 500 */
+async function logReject(env, b, why, rt) {
+  try {
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO rejects (pid, ti, t, rt, why, v, run, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
+        .bind(b.pid, b.ti, typeof b.t === 'number' ? b.t : null, rt == null ? null : rt, why, String(b.v || '').slice(0, 12), b.run ? JSON.stringify(b.run) : null, Date.now()),
+      env.DB.prepare('DELETE FROM rejects WHERE id <= (SELECT MAX(id) FROM rejects) - 500')
+    ]);
+  } catch (e) {}
+}
+
+/* the checks, told to the game line by line as they go: {step}, {p} during the replay, then {done, ...} */
+async function verifyTime(env, b, send) {
+  const fail = async (why, rt) => { await logReject(env, b, why, rt); await send({ done: 1, ok: false, why }); };
+  const tt = Math.round(b.t * 1000) / 1000, test = b.ti === META.stages;
+  await send({ step: 0 });
+  if (b.v !== META.version) return fail('version');
+  const run = await readRun(b.run);
+  if (run.why) return fail(run.why);
+  if (!ticksFit(run.bytes.length / 4, b.t, test)) return fail('ticks');
+  if (test && run.lap < 1) return fail('lap');
+  await send({ step: 1 });
+  const bad = checkCfg(run.cfg, b.ti, b.car);
+  if (bad) return fail(bad);
+  let t = tt, s = cleanSplits(b.s, tt);
+  if (env.VERIFY === '1') {
+    await send({ step: 2, p: 0 });
+    const r = await makeSim().replay(run, p => send({ p: Math.round(p * 100) / 100 }));
+    await send({ step: 3 });
+    if (r.why) return fail(r.why);
+    if (Math.abs(r.t - b.t) > TIME_TOL) return fail('time', r.t);
+    t = Math.round(r.t * 1000) / 1000; s = r.s ? cleanSplits(r.s, t) : null;
+  } else { await send({ step: 2, p: 1 }); await send({ step: 3 }); }
+  const now = Date.now();
+  await env.DB.prepare(
+    'INSERT INTO times (pid, ti, t, car, v, ts, s) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ' +
+    'ON CONFLICT(pid, ti) DO UPDATE SET t = excluded.t, car = excluded.car, v = excluded.v, ts = excluded.ts, s = excluded.s WHERE excluded.t < times.t'
+  ).bind(b.pid, b.ti, t, b.car, b.v, now, s).run();
+  /* the run of the time on the board is kept with it */
+  await env.DB.prepare(
+    'INSERT INTO runs (pid, ti, t, run, v, ts) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM times WHERE pid = ?1 AND ti = ?2 AND t = ?3) ' +
+    'ON CONFLICT(pid, ti) DO UPDATE SET t = excluded.t, run = excluded.run, v = excluded.v, ts = excluded.ts'
+  ).bind(b.pid, b.ti, t, JSON.stringify({ cfg: run.cfg, lap: run.lap, z: b.run.z, d: b.run.d }), b.v, now).run();
+  const board = await top(env, b.ti, b.pid);
+  const r0 = board.rows[0];
+  await send({ done: 1, ok: true, t, wr: !!(r0 && r0.me && r0.t === t), top: board });
+}
+
+async function api(req, env, url, ctx) {
   if (!env.DB) return bad('offline', 503);
   const path = url.pathname;
 
@@ -177,7 +301,7 @@ async function api(req, env, url) {
   /* only the game's own pages may write */
   const origin = req.headers.get('origin');
   if (origin && origin !== url.origin) return bad('origin', 403);
-  const b = await readBody(req);
+  const b = await readBody(req, path === '/api/time' ? RUN_BODY : 2048);
   if (!b || typeof b !== 'object') return bad('body');
   if (!PID_RE.test(b.pid || '')) return bad('player');
   /* pings have their own limit: one counted per player every PING_MS */
@@ -222,22 +346,29 @@ async function api(req, env, url) {
     if (!CAR_RE.test(b.car || '') || !VER_RE.test(b.v || '')) return bad('car');
     const named = await env.DB.prepare('SELECT 1 FROM names WHERE pid = ?1').bind(b.pid).first();
     if (!named) return bad('no name', 409);
-    const tt = Math.round(t * 1000) / 1000;
-    await env.DB.prepare(
-      'INSERT INTO times (pid, ti, t, car, v, ts, s) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ' +
-      'ON CONFLICT(pid, ti) DO UPDATE SET t = excluded.t, car = excluded.car, v = excluded.v, ts = excluded.ts, s = excluded.s WHERE excluded.t < times.t'
-    ).bind(b.pid, ti, tt, b.car, b.v, Date.now(), cleanSplits(b.s, tt)).run();
-    return json(await top(env, ti, b.pid));
+    /* a time without its run is from a game too old to send one */
+    if (!b.run) return bad('run');
+    /* the answer streams, one JSON line per step, so the game can show how the check goes */
+    const { readable, writable } = new TransformStream();
+    const w = writable.getWriter(), enc = new TextEncoder();
+    const send = o => w.write(enc.encode(JSON.stringify(o) + '\n'));
+    const job = (async () => {
+      try { await verifyTime(env, b, send); }
+      catch (e) { try { await send({ done: 1, ok: false, why: 'server' }); } catch (e2) {} }
+      finally { try { await w.close(); } catch (e) {} }
+    })();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job);
+    return new Response(readable, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
   }
 
   return bad('not found', 404);
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) {
-      try { return await api(req, env, url); }
+      try { return await api(req, env, url, ctx); }
       catch (e) { return bad('server', 500); }
     }
     return env.ASSETS.fetch(req);

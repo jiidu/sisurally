@@ -21,12 +21,47 @@ function lbLoad(ti,force){const c=LB.cache[ti];if(c&&!force&&(c.busy||Date.now()
 /* a new personal best waits in the save until it has been sent under the player's name */
 function lbTop1(ti){const c=LB.cache[ti];return c&&c.d&&c.d.rows[0]||null}
 function lbMine(ti){const c=LB.cache[ti];return c&&c.d&&c.d.me||null}
-function lbQueue(ti,t,car,s){save.lbQ=save.lbQ||{};const q=save.lbQ[ti];if(!q||t<q.t)save.lbQ[ti]={t,car,v:VERSION,s:s||null};lbFlush()}
-async function lbFlush(){if(!save||!save.lbName||!save.lbQ||LB.off||LB.flushing)return;LB.flushing=true;const sv=save;
- try{for(const k of Object.keys(sv.lbQ)){const q=sv.lbQ[k],ti=+k;
-   try{const j=await lbCall('/api/time',{pid:lbPid(),ti,t:q.t,car:q.car,v:q.v||VERSION,s:q.s||null});LB.cache[ti]={at:Date.now(),d:j};delete sv.lbQ[k];LB.sent=true}
-   catch(e){if(e.status>=400&&e.status<500&&e.status!=429&&e.status!=409)delete sv.lbQ[k];else break}}}
- finally{LB.flushing=false;if(save===sv)writeSave();if(LB.sent){LB.sent=false;lbRankLoad(true)}}}
+/* every time goes with its recorded run (runPack in physics.js): the server drives the run again before the time goes on the board.
+   LBV holds each board's validation as it goes: send, run (step 0-3, p = how far the replay is), ok, fail or wait */
+const LBV={},LBV_STEPS=['CHECKING THE RUN','CHECKING THE CAR','REPLAYING THE RUN','CHECKING THE FINISH TIME'];
+function lbQueue(ti,t,car,s,run){save.lbQ=save.lbQ||{};const q=save.lbQ[ti];if(q&&t>=q.t){lbFlush();return}
+ const e={t,car,v:VERSION,s:s||null,run:null};save.lbQ[ti]=e;LBV[ti]={st:'send',t};
+ if(!run){lbFlush();return}
+ /* the inputs are packed (gzip where the browser has it) before the time can be sent */
+ e.packing=1;lbPack(run).then(p=>{e.run=p}).catch(()=>{}).finally(()=>{delete e.packing;if(save)writeSave();lbFlush()})}
+async function lbPack(run){let b=run.bytes,z='raw';
+ if(typeof CompressionStream=='function'){try{b=new Uint8Array(await new Response(new Blob([run.bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z='gz'}catch(e){b=run.bytes;z='raw'}}
+ let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
+ return{cfg:run.cfg,lap:run.lap||0,z,d:btoa(s)}}
+/* the server answers line by line as it checks the run: {step}, {p} while it replays, then {done, ok, t, wr, top} or {done, ok:false, why} */
+async function lbSend(body,V){const r=await fetch('/api/time',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ if(!r.ok||!r.body){let j=null;try{j=await r.json()}catch(e){}const e=new Error((j&&j.error)||'http');e.status=r.status;throw e}
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',fin=null;
+ for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+  while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i);buf=buf.slice(i+1);let m=null;try{m=JSON.parse(ln)}catch(e){}if(!m)continue;
+   if(m.step!=null){V.step=m.step;V.p=0}if(m.p!=null)V.p=m.p;if(m.done)fin=m}}
+ if(!fin){const e=new Error('cut');e.status=0;throw e}return fin}
+async function lbFlush(){if(!save||!save.lbName||!save.lbQ||LB.off)return;if(LB.flushing){LB.again=true;return}LB.flushing=true;LB.again=false;const sv=save;
+ try{for(const k of Object.keys(sv.lbQ)){const q=sv.lbQ[k],ti=+k;if(q.packing)continue;
+   const V=LBV[ti]&&LBV[ti].t===q.t?LBV[ti]:(LBV[ti]={t:q.t});V.st='run';V.step=0;V.p=0;
+   try{const m=await lbSend({pid:lbPid(),ti,t:q.t,car:q.car,v:q.v||VERSION,s:q.s||null,run:q.run||null},V);delete sv.lbQ[k];
+    if(m.ok){LB.cache[ti]={at:Date.now(),d:m.top};V.st='ok';V.wr=!!m.wr;LB.sent=true;lbCelebrate(ti,m)}else{V.st='fail';V.why=m.why||'';lbCelebrate(ti,m)}}
+   catch(e){if(e.status>=400&&e.status<500&&e.status!=429&&e.status!=409){delete sv.lbQ[k];V.st='fail';V.why=e.message}else{V.st='wait';break}}}}
+ finally{LB.flushing=false;if(save===sv)writeSave();if(LB.sent){LB.sent=false;lbRankLoad(true)}if(LB.again)setTimeout(lbFlush,0)}}
+/* a test area lap is told about on the road: the record is celebrated once the server has confirmed it */
+function lbCelebrate(ti,m){const R=RS;if(ti!=LB_TEST||!R||!R.test||scr!='race')return;
+ if(m.ok&&m.wr){R.wrT=300;R.msg='LAP '+fmt(m.t);R.msg2='';R.msgT=150;if(typeof sfxFanfare=='function')sfxFanfare()}
+ else if(m.ok){R.msg='LAP '+fmt(m.t);R.msg2='LAP VALIDATED';R.msgT=120}else{R.msg2='THE LAP COULD NOT BE VERIFIED';R.msgT=150}}
+/* the validation as one line with a thin bar under it */
+function lbvText(V,wr){if(V.st=='run')return(wr?'WORLD RECORD? ':'')+'VALIDATING: '+(LBV_STEPS[V.step]||'')+(V.step==2?' '+Math.round((V.p||0)*100)+'%':'');
+ if(V.st=='fail')return V.why=='version'?'UPDATE THE GAME TO SEND THIS TIME':'THE RUN COULD NOT BE VERIFIED';
+ if(V.st=='wait')return'NO CONNECTION: THE TIME IS SENT LATER';if(V.st=='ok')return'RECORD VALIDATED';
+ return(wr?'WORLD RECORD? ':'')+(save.lbName?'SENDING YOUR TIME...':'SET YOUR NAME TO SEND YOUR TIME')}
+function drawLbv(V,cx,y,wr,sz){sz=sz||7;const run=V.st=='run'||V.st=='send';
+ txt(lbvText(V,wr),cx,y,V.st=='fail'?PAL.red:V.st=='ok'?PAL.grn:V.st=='wait'?PAL.dim:wr?'#f6d050':PAL.warm,sz,'center');
+ if(!run||!save.lbName)return;const w=120,x=cx-w/2,f=V.st=='send'?0:V.step<2?.04+V.step*.04:V.step==2?.12+.8*(V.p||0):.96;
+ g.fillStyle='#1c2640';g.fillRect(x,y+3,w,2);g.fillStyle=PAL.warm;g.fillRect(x,y+3,w*f,2);
+ /* a light runs along the bar while the server works */const k=(fr%60)/60;g.fillStyle='rgba(255,240,190,.5)';g.fillRect(x+w*f*k-3,y+3,6,2)}
 
 function lbOpen(){const UL=unlockedStages().concat([LB_TEST]);if(!UL.includes(LBW))LBW=UL.includes(evSel)?evSel:UL[0]||0;lbFlush();lbLoad(LBW,true);go('world')}
 function lbStage(d){const UL=unlockedStages().concat([LB_TEST]),i=UL.indexOf(LBW);LBW=UL[(i+d+UL.length)%UL.length];lbLoad(LBW);sfxSel()}
@@ -83,9 +118,11 @@ function drawWorldCmp(r,y,compact){const J=r.judge||{},me=lbMine(r.ti);
  if(J.wr)txt(J.ref?'PREVIOUS WORLD RECORD '+fmt(J.ref.t)+'  '+J.ref.name:'THE FIRST TIME ON THE BOARD',LW/2,y,PAL.lab,6.5,'center');
  else{const d=r.time-J.ref.t;txt('WORLD RECORD '+fmt(J.ref.t)+'  '+J.ref.name,LW/2+18,y,PAL.warm,6.5,'right');txt('+'+d.toFixed(2)+' S',LW/2+26,y,d<1?PAL.warm:PAL.red,7,'left')}
  y+=10;if(!save.lbName){txt('SET YOUR NAME ON THE LEADERBOARD TO GET A WORLD RANK',LW/2,y,PAL.warm,6,'center');return y+10}
+ /* this run's validation, while it goes and if it fails; once validated the place on the stage shows */
+ const V=LBV[r.ti],ok=V&&V.t===r.time&&V.st=='ok';if(V&&V.t===r.time&&!ok){drawLbv(V,LW/2,y,false,compact?6:6.5);return y+(compact?11:12)}
  const sending=save.lbQ&&save.lbQ[r.ti];
- /* compact: the place on the stage and the world ranking share one line */if(compact){const t=sending?'SENDING YOUR TIME...':me?'#'+me.rank+(LB.cache[r.ti].d?' OF '+LB.cache[r.ti].d.total:'')+' ON THIS STAGE':'';if(t)txt(t,LW/2,y,me&&me.rank==1?'#f6d050':PAL.txt,6,'center');return y+(t?9:0)}
- txt(sending?'SENDING YOUR TIME...':me?'YOUR PLACE ON THIS STAGE: #'+me.rank+(LB.cache[r.ti].d?' OF '+LB.cache[r.ti].d.total:''):'',LW/2,y,me&&me.rank==1?'#f6d050':PAL.txt,6.5,'center');y+=10;
+ /* compact: the place on the stage and the world ranking share one line */if(compact){const t=sending?'SENDING YOUR TIME...':me?(ok?'VALIDATED: ':'')+'#'+me.rank+(LB.cache[r.ti].d?' OF '+LB.cache[r.ti].d.total:'')+' ON THIS STAGE':'';if(t)txt(t,LW/2,y,me&&me.rank==1?'#f6d050':PAL.txt,6,'center');return y+(t?9:0)}
+ txt(sending?'SENDING YOUR TIME...':me?(ok?'VALIDATED. ':'')+'YOUR PLACE ON THIS STAGE: #'+me.rank+(LB.cache[r.ti].d?' OF '+LB.cache[r.ti].d.total:''):'',LW/2,y,me&&me.rank==1?'#f6d050':PAL.txt,6.5,'center');y+=10;
  return y}
 
 /* ---------- who is playing: a ping every minute while the game is open ---------- */

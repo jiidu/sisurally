@@ -1,0 +1,4 @@
+# built by tools/build-sim.js before every deploy (wrangler.jsonc: build.command)
+worker/sim.mjs
+.wrangler
+node_modules

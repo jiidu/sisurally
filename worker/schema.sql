@@ -27,6 +27,30 @@ CREATE TABLE IF NOT EXISTS times (
 );
 CREATE INDEX IF NOT EXISTS times_stage ON times (ti, t);
 
+-- the recorded run behind each time on the board: {cfg, lap, z, d} as the game sent it (the worker also makes this table itself)
+CREATE TABLE IF NOT EXISTS runs (
+  pid  TEXT NOT NULL,
+  ti   INTEGER NOT NULL,
+  t    REAL NOT NULL,
+  run  TEXT NOT NULL,
+  v    TEXT NOT NULL,
+  ts   INTEGER NOT NULL,
+  PRIMARY KEY (pid, ti)
+);
+
+-- runs that did not pass the checks, the newest 500, with the reason (the worker also makes this table itself)
+CREATE TABLE IF NOT EXISTS rejects (
+  id   INTEGER PRIMARY KEY AUTOINCREMENT,
+  pid  TEXT NOT NULL,
+  ti   INTEGER NOT NULL,
+  t    REAL,
+  rt   REAL,              -- the time the replay got, when it got one
+  why  TEXT NOT NULL,
+  v    TEXT,
+  run  TEXT,
+  ts   INTEGER NOT NULL
+);
+
 -- simple per-address rate limit
 CREATE TABLE IF NOT EXISTS hits (
   ip TEXT NOT NULL,

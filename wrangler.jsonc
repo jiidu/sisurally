@@ -3,6 +3,11 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-04",
   "previews": {},
+  // the game's own scripts, joined for the leaderboard's replay check (worker/sim.mjs)
+  "build": { "command": "node tools/build-sim.js" },
+  // "1": every time is driven again from its recorded run before it goes on the board.
+  // Needs the Workers Paid plan: a replay takes 0.3-2 s of CPU, the free plan allows 10 ms
+  "vars": { "VERIFY": "0" },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
