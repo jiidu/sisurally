@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
+   Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. See LICENSE for the additional terms. */
 'use strict';
 /* World: terrain build, car models, software polygon renderer. */
 const FOC=248,LDIR=nrm([-.62,.52,-.46]),SHV=[-LDIR[0]/LDIR[1],-LDIR[2]/LDIR[1]],SHADOW='rgba(40,52,96,.3)';

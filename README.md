@@ -1,7 +1,21 @@
-# sisurally
-Browser Rally Game
+# Sisu Rally
+A browser rally game by JP Hakoluoto, built on its own engine, SisuEngine.
+
+Play: https://sisurally.net/
+
+## Running it yourself
+The game is plain HTML and JavaScript with no build step: serve the folder with any static web server and open `index.html`.
+
+The world leaderboard is a Cloudflare Worker with a D1 database (`worker/index.js`, `worker/schema.sql`, `wrangler.jsonc`). A copy of the game needs its own D1 database: put its id in `wrangler.jsonc` before deploying. Without the worker the game plays normally and says the leaderboard is offline.
+
+Every time on the world leaderboard comes with the run's recorded inputs. The worker drives the run again with the game's own scripts before the time goes on the board, so a time cannot be made up. The replay runs in a Durable Object (`Verifier`), and `wrangler deploy` first builds the game's scripts into it (`node tools/build-sim.js`, which writes `worker/sim.mjs`).
 
 ## License
-Sisu Rally is Copyright (C) 2026 JP Hakoluoto. All rights reserved. See [LICENSE](LICENSE).
+Sisu Rally is Copyright (C) 2026 JP Hakoluoto and is released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE).
 
-You are welcome to play the game. Copying, modifying, redistributing or reusing any part of the game requires written permission from the author.
+In short, if you share a copy or a modified version:
+- keep the notice **"Based on Sisu Rally by JP Hakoluoto."** with a link to the original project, https://github.com/jiidu/sisurally, in the source, in the README or credits, and in the game where players can see it (for example the credits screen);
+- mark a modified version clearly as different from the original, and do not name it Sisu Rally;
+- share its source code under the same license.
+
+The LICENSE file is the binding text; this summary is not.
