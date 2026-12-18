@@ -5,9 +5,9 @@
 import { makeSim, META } from './sim.mjs';
 
 /* the boards: every stage in TRACKS (js/data.js), then the test area lap.
-   A time goes on a board only with its recorded run. With VERIFY = "1" (wrangler.jsonc) the run is driven again here
-   and the time the replay gets is the one that counts; that takes up to a few seconds of CPU, so it needs the Workers Paid plan.
-   Without it the run's car, setup and length are still checked. */
+   A time goes on a board only with its recorded run. With VERIFY = "1" (wrangler.jsonc) the run is driven again in the
+   Verifier (a Durable Object, free plan included) and the time the replay gets is the one that counts.
+   The run's car, setup, version and length are checked in any case. */
 const BOARDS = META.stages + 1;
 const RUN_BODY = 640 * 1024;   /* a recorded run, packed: a test area session of 15 minutes fits */
 const TIME_TOL = 0.05;         /* the replay's time may differ this much from the game's (other browsers' maths); the replay's own time is kept */
@@ -242,8 +242,9 @@ async function logReject(env, b, why, rt) {
   } catch (e) {}
 }
 
-/* the checks, told to the game line by line as they go: {step}, {p} during the replay, then {done, ...} */
-async function verifyTime(env, b, send) {
+/* the checks, told to the game line by line as they go: {step}, {p} during the replay, then {done, ...}.
+   replay: drive the run again (only in the Verifier below, where there is CPU time for it) */
+async function verifyTime(env, b, send, replay) {
   const fail = async (why, rt) => { await logReject(env, b, why, rt); await send({ done: 1, ok: false, why }); };
   const tt = Math.round(b.t * 1000) / 1000, test = b.ti === META.stages;
   await send({ step: 0 });
@@ -256,7 +257,7 @@ async function verifyTime(env, b, send) {
   const bad = checkCfg(run.cfg, b.ti, b.car);
   if (bad) return fail(bad);
   let t = tt, s = cleanSplits(b.s, tt);
-  if (env.VERIFY === '1') {
+  if (replay) {
     await send({ step: 2, p: 0 });
     const r = await makeSim().replay(run, p => send({ p: Math.round(p * 100) / 100 }));
     await send({ step: 3 });
@@ -353,7 +354,33 @@ async function api(req, env, url, ctx) {
     const w = writable.getWriter(), enc = new TextEncoder();
     const send = o => w.write(enc.encode(JSON.stringify(o) + '\n'));
     const job = (async () => {
-      try { await verifyTime(env, b, send); }
+      try {
+        /* the replay runs in the Verifier, a Durable Object: a plain request has 10 ms of CPU on the free plan, an object 30 s.
+           Its lines are passed on as they come. Should it fail before it is done (it never should), the time still gets the
+           cheap checks below, and the miss is logged as 'noreplay' */
+        let done = false;
+        if (env.VERIFY === '1' && env.VERIFIER) {
+          try {
+            const res = await env.VERIFIER.get(env.VERIFIER.idFromName(b.pid)).fetch('https://verifier/run', { method: 'POST', body: JSON.stringify(b) });
+            if (res.ok && res.body) {
+              const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+              for (;;) {
+                const { value, done: end } = await rd.read();
+                if (end) break;
+                buf += dec.decode(value, { stream: true }); let i;
+                while ((i = buf.indexOf('\n')) >= 0) {
+                  const ln = buf.slice(0, i); buf = buf.slice(i + 1);
+                  if (!ln) continue;
+                  await w.write(enc.encode(ln + '\n'));
+                  if (ln.includes('"done"')) done = true;
+                }
+              }
+            }
+          } catch (e) {}
+          if (!done) await logReject(env, b, 'noreplay');
+        }
+        if (!done) await verifyTime(env, b, send, false);
+      }
       catch (e) { try { await send({ done: 1, ok: false, why: 'server' }); } catch (e2) {} }
       finally { try { await w.close(); } catch (e) {} }
     })();
@@ -362,6 +389,27 @@ async function api(req, env, url, ctx) {
   }
 
   return bad('not found', 404);
+}
+
+/* the replay check's own room: a Durable Object (SQLite-backed, so it is on the free plan too) gets 30 s of CPU a request,
+   where the worker gets 10 ms. One object per player, so players are checked side by side. It keeps nothing itself:
+   the result goes to the D1 database as from the worker */
+export class Verifier {
+  constructor(state, env) { this.env = env; }
+  async fetch(req) {
+    let b = null;
+    try { b = await req.json(); } catch (e) {}
+    if (!b || typeof b !== 'object') return bad('body');
+    const { readable, writable } = new TransformStream();
+    const w = writable.getWriter(), enc = new TextEncoder();
+    const send = o => w.write(enc.encode(JSON.stringify(o) + '\n'));
+    (async () => {
+      try { await ensure(this.env); await verifyTime(this.env, b, send, true); }
+      catch (e) { try { await send({ done: 1, ok: false, why: 'server' }); } catch (e2) {} }
+      finally { try { await w.close(); } catch (e) {} }
+    })();
+    return new Response(readable, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8' } });
+  }
 }
 
 export default {
