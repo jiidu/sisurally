@@ -16,6 +16,7 @@ const HITS_PER_HOUR = 60;
 const ONLINE_MS = 150e3;   /* a player counts as online this long after the last ping */
 const PING_MS = 40e3;      /* pings closer together than this from one player are ignored */
 const RUNS_PER_PING = 4;
+const NEW_PER_HOUR = 10;   /* new players counted from one address in an hour (a family or a school class fits) */
 
 const NAME_RE = /^[A-Z0-9][A-Z0-9 ]{1,10}[A-Z0-9]$/;
 /* recovery codes: 12 characters without the easily confused I, O, 0 and 1 (60 bits); only a SHA-256 of the code is stored */
@@ -60,11 +61,11 @@ async function readBody(req, max = 2048) {
   try { return JSON.parse(txt); } catch (e) { return null; }
 }
 
-/* at most HITS_PER_HOUR writes per address and hour */
-async function limited(env, req) {
-  const ip = req.headers.get('cf-connecting-ip') || 'unknown', now = Date.now();
+/* at most HITS_PER_HOUR writes per address and hour (max and a key prefix for limits of their own) */
+async function limited(env, req, max = HITS_PER_HOUR, pre = '') {
+  const ip = pre + (req.headers.get('cf-connecting-ip') || 'unknown'), now = Date.now();
   const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM hits WHERE ip = ?1 AND ts > ?2').bind(ip, now - 3600e3).first();
-  if (r && r.n >= HITS_PER_HOUR) return true;
+  if (r && r.n >= max) return true;
   await env.DB.batch([
     env.DB.prepare('INSERT INTO hits (ip, ts) VALUES (?1, ?2)').bind(ip, now),
     env.DB.prepare('DELETE FROM hits WHERE ts < ?1').bind(now - 86400e3)
@@ -131,11 +132,13 @@ async function stats(env) {
 }
 
 /* a ping says the player has the game open, and how many runs were finished since the last one */
-async function ping(env, pid, runs) {
+async function ping(env, req, pid, runs) {
   await ensure(env);
   const now = Date.now();
   const last = await env.DB.prepare('SELECT ts FROM seen WHERE pid = ?1').bind(pid).first();
   if (last && now - last.ts < PING_MS) return stats(env);
+  /* a player never seen before counts only NEW_PER_HOUR times an hour from one address: made-up ids cannot pump up the player counts */
+  if (!last && await limited(env, req, NEW_PER_HOUR, 'p:')) return stats(env);
   const n = Number.isInteger(runs) ? Math.max(0, Math.min(RUNS_PER_PING, runs)) : 0;
   const q = [env.DB.prepare('INSERT INTO seen (pid, ts, first) VALUES (?1, ?2, ?2) ON CONFLICT(pid) DO UPDATE SET ts = excluded.ts').bind(pid, now)];
   if (n) q.push(env.DB.prepare("INSERT INTO counters (k, v) VALUES ('runs', ?1) ON CONFLICT(k) DO UPDATE SET v = v + excluded.v").bind(n));
@@ -306,7 +309,7 @@ async function api(req, env, url, ctx) {
   if (!b || typeof b !== 'object') return bad('body');
   if (!PID_RE.test(b.pid || '')) return bad('player');
   /* pings have their own limit: one counted per player every PING_MS */
-  if (path === '/api/ping') return json(await ping(env, b.pid, b.runs));
+  if (path === '/api/ping') return json(await ping(env, req, b.pid, b.runs));
   if (await limited(env, req)) return bad('slow down', 429);
 
   if (path === '/api/name') {
