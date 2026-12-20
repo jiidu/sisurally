@@ -7809,15 +7809,15 @@ const MAG = { files: null },
   MAG_N = 5;
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
 const MAG_FILES = [
-  /*MAGSTATS*/ ['index.html', 33, 1917],
-  ['core.js', 26, 3106],
-  ['data.js', 334, 49937],
-  ['world.js', 764, 104483],
-  ['physics.js', 371, 45546],
-  ['screens.js', 1450, 215061],
-  ['online.js', 154, 18978],
-  ['main.js', 683, 93049],
-  ['favicon.svg', 24, 1195]
+  /*MAGSTATS*/ ['index.html', 236, 20534],
+  ['core.js', 163, 5263],
+  ['data.js', 2385, 78966],
+  ['world.js', 5021, 166004],
+  ['physics.js', 2637, 94625],
+  ['screens.js', 10460, 327619],
+  ['online.js', 1114, 34128],
+  ['main.js', 5717, 147859],
+  ['favicon.svg', 24, 1171]
 ];
 function magLoad() {
   if (!MAG.files) MAG.files = MAG_FILES.map(([n, l, b]) => ({ n, l, b }));
