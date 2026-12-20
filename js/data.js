@@ -2,9 +2,14 @@
    Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.44';
+const VERSION='0.4.45';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.45',date:'2026-12-20',d:['The engines sound like real rally cars: higher, raspier and angrier, and the dearer the class, the wilder the scream.',
+  'Revving on the start line sounds fierce: the engine bounces off the rev limiter, and the exhaust pops and bangs when you lift.',
+  'Turbo cars whistle and hiss as the turbo spools up, and the blow-off is louder, with more flutter.',
+  'Stones and gravel rattle in the wheel arches, the gearbox whines, and the faster cars clack through their gears.',
+  'The start lights leave the screen sooner after the start.']},
  {v:'0.4.44',date:'2026-12-20',d:['The car\'s grip, its tires and how well the setup suits the road now set how fast it corners, so a better car and a better setup are felt in every bend.',
   'The anti-roll bars do much more: they move more grip between the ends, and a softer front or a stiffer rear makes the car turn in more eagerly.',
   'The A class cars have more grip, and a spinning tire still pushes the car on, so a stronger engine is quicker on snow too. The A class is now the fastest class again.',
