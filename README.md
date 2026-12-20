@@ -10,6 +10,15 @@ The world leaderboard is a Cloudflare Worker with a D1 database (`worker/index.j
 
 Every time on the world leaderboard comes with the run's recorded inputs. The worker drives the run again with the game's own scripts before the time goes on the board, so a time cannot be made up. The replay runs in a Durable Object (`Verifier`), and `wrangler deploy` first builds the game's scripts into it (`node tools/build-sim.js`, which writes `worker/sim.mjs`).
 
+## Code style
+The code is formatted with [Prettier](https://prettier.io/) (settings in `.prettierrc.json`). To format it after a change:
+
+```
+npx prettier --write js/*.js worker/index.js worker/replay.js tools/build-sim.js
+```
+
+The line `const VERSION='...'` in `js/data.js` stays on one line exactly as it is: older copies of the game read it from the file to see that an update is out.
+
 ## License
 Sisu Rally is Copyright (C) 2026 JP Hakoluoto and is released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
 
