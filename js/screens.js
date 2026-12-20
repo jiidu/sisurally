@@ -2,7 +2,7 @@
    Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
 /* Screens: title, story, garage, events, tuning, parts, dealer, notebook, data, results, ending, HUD. */
-let loadPick=0,lokiLast=-1,scr='title',sel=0,callOpen=null,evMode=0,evSel=0,tuneRet=null,pending=null,driveIn=1,carRot=0,gsel=0,cameFromRace=false,RES=null,storyT=0,tuneTrack=0,nbPage=0,evTrack=0,wipeAsk=false,tipIdx=0,msgBox=null,loadT=0,camMode=(()=>{try{const v=localStorage.getItem('sunrise_cam2');return v==null?2:+v}catch(e){return 2}})();
+let loadPick=0,lokiLast=-1,scr='title',sel=0,callOpen=null,evMode=0,evSel=0,tuneRet=null,pending=null,driveIn=1,carRot=0,gsel=0,cameFromRace=false,RES=null,storyT=0,tuneTrack=0,tuneLast=null,nbPage=0,evTrack=0,wipeAsk=false,tipIdx=0,msgBox=null,loadT=0,camMode=(()=>{try{const v=localStorage.getItem('sunrise_cam2');return v==null?2:+v}catch(e){return 2}})();
 const FLAKES=[];for(let i=0;i<520;i++)FLAKES.push({x:Math.random()*LW,y:Math.random()*LH,z:Math.random()});
 
 /* ---------- save ---------- */
@@ -429,7 +429,7 @@ function drawLeftWall(){
  g.fillStyle='#9aa0a8';g.fillRect(64,85.5,14,1.6);g.fillStyle='#d0a030';g.fillRect(84,84.5,4,2.2);g.fillStyle='#9aa0a8';g.fillRect(88,85.2,10,1)}
 const GSPOTS=[
  {id:'race',x:158,y:42,w:34,h:44,tip:'GO RACING',act:()=>go('events',evSel)},
- {id:'tune',x:56,y:82,w:54,h:46,tip:'TUNE THE CAR',act:()=>{tuneTrack=0;go('tune')}},
+ {id:'tune',x:56,y:82,w:54,h:46,tip:'TUNE THE CAR',act:()=>{/* after a run the setup opens on the stage just driven; otherwise on the stage picked last time */if(LAST&&LAST!==tuneLast){tuneLast=LAST;tuneTrack=LAST.ti}go('tune')}},
  {id:'records',x:116,y:42,w:38,h:33,tip:'WORLD LEADERBOARD',act:()=>go('records',evSel||0)},
  /* a secret: a magazine lying on top of the trophy cabinet. Not in the keyboard order, it has to be found */
  {id:'mag',x:200,y:36,w:24,h:9,tip:'SOMETHING ON TOP OF THE CABINET...',act:()=>{magPage=0;magLoad();sfxPage();go('mag')}},
@@ -659,14 +659,24 @@ function answerVisit(yes){const cv=curVisit();visitOpen=false;visitT=0;if(!cv)re
  else{if(yes||e.again){const paid=Math.min(save.money,e.amt);save.money-=paid;msgBox=paid<e.amt?v.who+' took the last '+mk(paid)+' you had. The rest is forgiven. For now.':'Paid '+mk(paid)+' to '+v.who+'. The garage is quiet again.';sfxSel()}
   else{save.visitQ.push({i:e.i,amt:Math.round(e.amt*1.5/50)*50,again:1});msgBox=v.who+' left, grumbling. They will be back - with interest.';sfxNo()}}
  autoSave()}
-/* the tax bear: big, brown, on two legs, with a tie and a briefcase */
-function drawBear(x,y,L,walk){const s=L.h||1,ph=walk?Math.sin(fr*.22):0,bob=walk?Math.abs(Math.sin(fr*.22))*1.2:0,F=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(x+a*s,y+b*s,w*s,h*s)},O=(c,a,b,rx,ry)=>{g.fillStyle=c;g.beginPath();g.ellipse(x+a*s,y+b*s,rx*s,ry*s,0,0,TAU);g.fill()},A='#68442a',B='#4c301c',C='#a87c50';
- O('rgba(0,0,0,.28)',0,0,9,2.2);y-=bob;F(B,-5.4+ph,-9,4.6,9);F(B,.8-ph,-9,4.6,9);F('#2e1c10',-6+ph,-1.6,5.4,1.6);F('#2e1c10',.6-ph,-1.6,5.4,1.6);
- O(B,-7.2,-19-ph*.6,2.5,7);O(A,0,-17,7.8,10.4);O(C,.4,-15.4,4.8,7);
- /* white collar and a red tie */F('#f0ece0',-3,-26.4,6.4,1.8);F('#b02a24',-.5,-25.6,1.8,7);F('#8a1c18',-.9,-19,2.6,1.6);
- O(A,-4.6,-36,2.1,2.1);O(A,4.6,-36,2.1,2.1);O(C,-4.6,-36,1,1);O(C,4.6,-36,1,1);O(A,0,-31.6,6.2,5.6);O(C,1.2,-29.4,3.3,2.5);O('#1a1210',1.6,-30.8,1.4,.9);F('#1a1210',-2.8,-33.2,1.3,1.3);F('#1a1210',2.6,-33.2,1.3,1.3);
- /* a frown: he is here on business */g.strokeStyle='#2e1c10';g.lineWidth=.8*s;g.beginPath();g.moveTo(x-3.8*s,y-35*s);g.lineTo(x-1.2*s,y-34*s);g.moveTo(x+4.6*s,y-35*s);g.lineTo(x+2.2*s,y-34*s);g.stroke();
- O(A,7.4,-18+ph*.6,2.5,7);F('#2e1c10',6.4,-12.4+ph*.6,4.4,1);F('#3a2618',4.2,-11+ph*.6,10,7);F('#54382a',4.2,-11+ph*.6,10,1.2);F('#d0a850',8.4,-9.6+ph*.6,1.8,1.4)}
+/* the tax bear: a real brown bear, shoulders hunched, snout out, teeth bared and claws showing - in a tie, with a briefcase */
+function drawBear(x,y,L,walk){const s=L.h||1,ph=walk?Math.sin(fr*.22):0,bob=walk?Math.abs(Math.sin(fr*.22))*1.2:0,F=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(x+a*s,y+b*s,w*s,h*s)},O=(c,a,b,rx,ry)=>{g.fillStyle=c;g.beginPath();g.ellipse(x+a*s,y+b*s,rx*s,ry*s,0,0,TAU);g.fill()},
+  T=(c,P)=>{g.fillStyle=c;g.beginPath();for(const[a,b]of P)g.lineTo(x+a*s,y+b*s);g.fill()},Ln=(c,w,P)=>{g.strokeStyle=c;g.lineWidth=w*s;g.beginPath();P.forEach(([a,b],i)=>i?g.lineTo(x+a*s,y+b*s):g.moveTo(x+a*s,y+b*s));g.stroke()},
+  A='#5a3a22',B='#3c2414',C='#8a6038',D='#26160a',CL='#e8e0c8';
+ O('rgba(0,0,0,.3)',0,0,10,2.4);y-=bob;
+ /* thick legs and big paws with claws */F(B,-6.2+ph,-10,5.8,10);F(B,.6-ph,-10,5.8,10);F(D,-7+ph,-1.8,6.8,1.8);F(D,0-ph,-1.8,6.8,1.8);
+ for(let i=0;i<3;i++){F(CL,-.6+ph-i*1.8,-.9,.8,.9);F(CL,6.4-ph-i*1.8,-.9,.8,.9)}
+ /* the back arm, raised a little with the claws out */O(B,-8.6,-21-ph*.6,2.9,7.6);for(let i=0;i<3;i++)Ln(CL,.5,[[-10.2+i*1.3,-14.2-ph*.6],[-10.6+i*1.3,-12.4-ph*.6]]);
+ /* a heavy body with a grizzly's hump over the shoulders, and shaggy edges */O(A,0,-18,9.4,11.6);O(A,-2,-27.4,7.6,5.2);O('#734c2c',.8,-15,5,7.2);
+ T(B,[[-9.4,-20],[-11,-17.4],[-9,-16.6]]);T(B,[[-9,-13],[-10.4,-10.4],[-8.2,-10.6]]);T(B,[[-6,-31.4],[-7.6,-33.6],[-4,-32]]);T(B,[[8.8,-13],[10.2,-10.8],[8,-11]]);
+ /* white collar and a red tie */F('#f0ece0',-2.6,-26.6,6.4,1.8);F('#b02a24',-.2,-25.8,1.8,7);F('#8a1c18',-.6,-19.2,2.6,1.6);
+ /* the head low and forward: small round ears, a long snout */O(A,-3.6,-36.4,1.9,1.9);O(A,3,-37,1.9,1.9);O(D,-3.6,-36.4,.9,.9);O(D,3,-37,.9,.9);
+ O(A,.6,-31.6,6.6,5.8);O(C,4,-29.6,4.2,2.8);O('#120a06',7.4,-30.6,1.6,1.2);
+ /* a snarl: the mouth open, the fangs out */F('#4a0e0c',2,-28.4,5,2.2);F(CL,2.4,-28.4,.8,1.1);F(CL,5.6,-28.4,.8,1.1);F(CL,3.2,-26.9,.7,.8);F(CL,4.6,-26.9,.7,.8);
+ /* small yellow eyes under heavy, angry brows */F('#e8c030',-2.2,-33.4,1.6,1.1);F('#e8c030',2.4,-33.6,1.6,1.1);F('#120a06',-1.4,-33.4,.8,1.1);F('#120a06',3.2,-33.6,.8,1.1);
+ Ln(D,1.2,[[-4,-35.8],[-.6,-34.2]]);Ln(D,1.2,[[5,-36.2],[1.8,-34.4]]);Ln(B,.6,[[.4,-35.6],[.8,-33.8]]);
+ /* the front arm with the briefcase */O(A,7.6,-18+ph*.6,2.7,7.2);F(D,6.4,-12.4+ph*.6,4.4,1);F('#3a2618',4.2,-11+ph*.6,10,7);F('#54382a',4.2,-11+ph*.6,10,1.2);F('#d0a850',8.4,-9.6+ph*.6,1.8,1.4);
+ for(let i=0;i<3;i++)F(CL,5.2+i*1.3,-11.4+ph*.6,.6,.9)}
 function drawPerson(x,y,L,walk){if(L.bear){drawBear(x,y,L,walk);return}const s=L.h||1,H=38*s,ph=walk?Math.sin(fr*.3):0,bob=walk?Math.abs(Math.sin(fr*.3))*1:0,sk=rgbs(...L.skin),co=rgbs(...L.coat),dk=rgbs(...L.coat.map(v=>v*.7)),tr='#2a2c34';y-=bob;
  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y+bob,7*s,2*s,0,0,TAU);g.fill();
  g.fillStyle=tr;g.fillRect(x-3.4*s+ph*1.5,y-H*.42,3*s,H*.42);g.fillRect(x+.4*s-ph*1.5,y-H*.42,3*s,H*.42);g.fillStyle='#16171b';g.fillRect(x-4*s+ph*1.5,y-1.6*s,4*s,1.6*s);g.fillRect(x+.2*s-ph*1.5,y-1.6*s,4*s,1.6*s);
@@ -1391,6 +1401,21 @@ function analyse(L){const t=L.tele,n=Math.max(1,t.n),lim=t.lim/n,spin=t.spin/n,o
  if(pr.coil&&F.hF<.96)out.push(su.height>F.hOpt?'RIDE HEIGHT TOO HIGH: the centre of gravity is high and the car leans. Lower it a little.':'RIDE HEIGHT TOO LOW for this road: raise it a little.');
  if(off>.12)out.push('OFF ROAD '+pct(off)+'% of the run. Deep snow, mud and grass slow the car a lot, so a short cut costs time. A higher RIDE HEIGHT ploughs through a little better.');
  if(!out.length)out.push('SETUP LOOKS GOOD. The time is in the driving now: brake earlier, get on the throttle sooner.');return out.slice(0,4)}
+/* AUTO-TUNE, bought once for AUTO_TUNE_COST: the notes above turned into the setup for that stage, within the parts the car has */
+const AUTO_TUNE_COST=1000;
+function autoTune(L){const own=save.owned[L.car];if(!own)return null;const t=L.tele,n=Math.max(1,t.n),lim=t.lim/n,spin=t.spin/n,us=t.usN>40?t.us/t.usN:0,tr=TRACKS[L.ti],pr=own.parts,F=L.F,sf=SURF[tr.surf];
+ const su=Object.assign({},L.su),ch=[],lm=k=>TUNE.find(r=>r.k==k),set=(k,v,nm)=>{const r=lm(k);v=Math.round(clamp(v,r.min,r.max)*100)/100;if(v!==su[k]){ch.push(nm+' '+r.f(v));su[k]=v}};
+ set('p',Math.round(sf.pOpt*10)/10,'PRESSURE');
+ if(pr.gear){if(lim>.05)set('fd',su.fd-(lim>.3?.8:lim>.15?.5:.3),'FINAL DRIVE');else if(lim<.004&&t.vtop<L.vmax*.8)set('fd',su.fd+.3,'FINAL DRIVE')}
+ if(pr.coil){set('spring',Math.round(F.sOpt),'SPRINGS');set('height',Math.round(F.hOpt)+(t.bottom>=3?1:0),'HEIGHT')}
+ const bal=us>.03?1:us<-.03?-1:0;
+ if(bal&&pr.arb){set('arbF',su.arbF-2*bal,'FRONT ARB');set('arbR',su.arbR+2*bal,'REAR ARB')}
+ if(pr.lsd){if(spin>.15&&bal>=0)set('diff',su.diff+20,'DIFF LOCK');else if(bal>0&&!pr.arb)set('diff',su.diff-20,'DIFF LOCK');else if(bal<0)set('diff',su.diff+10,'DIFF LOCK')}
+ own.setups[L.ti]=su;L.tuned=1;autoSave();return ch}
+function autoTuneBtn(x,y,w){const L=LAST;if(!save.owned[L.car]){txt('DRIVE THIS CAR AGAIN TO AUTO-TUNE',x+w/2,y+7,PAL.dim,5.4,'center');return}
+ if(!save.autoTune)btn('AUTO-TUNE: BUY ONCE '+mk(AUTO_TUNE_COST),x,y,w,()=>{if(save.money<AUTO_TUNE_COST){sfxNo();L.tuneMsg='AUTO-TUNE costs '+mk(AUTO_TUNE_COST)+'. Not enough cash yet.';return}save.money-=AUTO_TUNE_COST;save.autoTune=1;autoSave();sfxCash();L.tuneMsg='AUTO-TUNE is yours. From now on it sets the car up from the data of every run, as often as you like.'});
+ else if(L.tuned)txt('AUTO-TUNED FOR '+TRACKS[L.ti].n,x+w/2,y+7,PAL.grn,5.4,'center');
+ else btn('AUTO-TUNE FOR '+TRACKS[L.ti].n,x,y,w,()=>{const ch=autoTune(L);if(!ch)return;sfxOk();L.tuneMsg=ch.length?'Set up for '+TRACKS[L.ti].n+': '+ch.join(', ')+'.':'The setup was already right for '+TRACKS[L.ti].n+'. The time is in the driving now.'})}
 function bar(x,y,w,v,col){g.fillStyle='#1c2640';g.fillRect(x,y,w,4);g.fillStyle=col;g.fillRect(x,y,w*clamp(v,0,1),4)}
 function carStatBox(x,y,w){const d=curDef(),o=curOwn();txt('YOUR CAR',x,y,PAL.warm,6.2);txt(d.n,x+w,y,PAL.lab,4.8,'right');statBars(x,y+10,w,carStats(d,o.parts),null,7)}
 function drawData(){panel(8,14,304,172,'LAST RUN DATA');if(!LAST){para('No data yet. Do a PRACTICE run from RACE EVENTS or drive in the TEST AREA behind the garage door, then come back here.',20,40,130,PAL.txt);panel(156,30,150,56,null);carStatBox(162,42,138);txt('ESC: BACK',LW/2,195,PAL.lab,6,'center');return}
@@ -1402,7 +1427,8 @@ function drawData(){panel(8,14,304,172,'LAST RUN DATA');if(!LAST){para('No data 
  txt('BOTTOM-OUTS',16,y,PAL.lab,6);txt(String(t.bottom),146,y,PAL.txt,6,'right');y+=11;
  const us=t.usN>40?t.us/t.usN:0;txt('UNDER',16,y,PAL.lab,5.5);txt('OVER',146,y,PAL.lab,5.5,'right');g.fillStyle='#1c2640';g.fillRect(44,y-4,74,4);g.fillStyle=PAL.dim;g.fillRect(80.5,y-6,1,8);g.fillStyle=PAL.warm;g.fillRect(80+clamp(-us*500,-36,36)-1.5,y-6,3,8);y+=12;
  txt('MECHANICAL GRIP',16,y,PAL.lab,6);txt(Math.round(L.F.mech*100)+'%',146,y,PAL.txt,6,'right');y+=9;txt('TIRES',16,y,PAL.lab,6);txt(TYRE_BRAND(L.pr),146,y,PAL.txt,6,'right');
- panel(156,30,150,148,null);txt('MY NOTES',162,41,PAL.warm,6.5);let yy=50;for(const s of analyse(L)){if(yy>168)break;yy+=para('- '+s,162,yy,140,'#d6dde9',7,5.6)+4}
+ panel(156,30,150,148,null);txt('MY NOTES',162,41,PAL.warm,6.5);let yy=50;for(const s of L.tuneMsg?[L.tuneMsg]:analyse(L)){if(yy>152)break;yy+=para('- '+s,162,yy,140,'#d6dde9',7,5.6)+4}
+ autoTuneBtn(162,164,138);
  txt('ESC: BACK',LW/2,195,PAL.lab,6,'center')}
 function drawResults(){const r=RES;if(!r){go('garage');return}
  if(r.mode=='race'){panel(20,18,280,160,'RESULTS - '+TRACKS[r.ti].n);r.rows.forEach((w,i)=>{const y=40+i*12;if(w.me){g.fillStyle=PAL.sel;g.fillRect(26,y-8,268,11)}txt((i+1)+'.',30,y,w.me?PAL.warm:PAL.txt,7);txt(w.name,44,y,w.me?PAL.warm:PAL.txt,7);txt(w.car,150,y,PAL.dim,6);txt(w.time!=null?fmt(w.time):w.dnf?'DNF':'--:--.--',290,y,w.dnf?PAL.red:PAL.txt,7,'right')});

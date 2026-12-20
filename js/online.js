@@ -53,10 +53,12 @@ async function lbFlush(){if(!save||!save.lbName||!save.lbQ||LB.off)return;if(LB.
 /* a test area lap is told about on the road: the record is celebrated once the server has confirmed it */
 function lbCelebrate(ti,m){const R=RS;if(ti!=LB_TEST||!R||!R.test||scr!='race')return;
  if(m.ok&&m.wr){R.wrT=300;R.msg='LAP '+fmt(m.t);R.msg2='';R.msgT=150;if(typeof sfxFanfare=='function')sfxFanfare()}
- else if(m.ok){R.msg='LAP '+fmt(m.t);R.msg2='LAP VALIDATED';R.msgT=120}else{R.msg2='THE LAP COULD NOT BE VERIFIED';R.msgT=150}}
+ else if(m.ok){R.msg='LAP '+fmt(m.t);R.msg2='LAP VALIDATED';R.msgT=120}else{R.msg2='THE LAP COULD NOT BE VERIFIED'+lbWhy(m.why);R.msgT=150}}
+/* the server's reason in brackets (time, ticks, setup...), so a player can tell what went wrong */
+const lbWhy=w=>w?' ('+String(w).toUpperCase().replace(/[^A-Z ]/g,'').slice(0,12)+')':'';
 /* the validation as one line with a thin bar under it */
 function lbvText(V,wr){if(V.st=='run')return(wr?'WORLD RECORD? ':'')+'VALIDATING: '+(LBV_STEPS[V.step]||'')+(V.step==2?' '+Math.round((V.p||0)*100)+'%':'');
- if(V.st=='fail')return V.why=='version'?'UPDATE THE GAME TO SEND THIS TIME':'THE RUN COULD NOT BE VERIFIED';
+ if(V.st=='fail')return V.why=='version'?'UPDATE THE GAME TO SEND THIS TIME':'THE RUN COULD NOT BE VERIFIED'+lbWhy(V.why);
  if(V.st=='wait')return'NO CONNECTION: THE TIME IS SENT LATER';if(V.st=='ok')return'RECORD VALIDATED';
  return(wr?'WORLD RECORD? ':'')+(save.lbName?'SENDING YOUR TIME...':'SET YOUR NAME TO SEND YOUR TIME')}
 function drawLbv(V,cx,y,wr,sz){sz=sz||7;const run=V.st=='run'||V.st=='send';

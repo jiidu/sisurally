@@ -9,7 +9,10 @@ let TQD=64,AERO=2;
 /* the stock gearing goes longer with the engine parts (as the cube root of the power, like the air's drag), so more power gives a higher top speed */
 /* four-wheel drive loses part of the power in its extra shafts and diffs (AWDEFF); the driven wheels of a two-wheel-drive car
    get TRAC2 times the pull before they spin, and use it without losing that much side grip, so two driven wheels are not half of four */
-let AWDEFF=.88,TRAC2=1.25;const driveEff=def=>def.drive=='AWD'?AWDEFF:1;
+let AWDEFF=.88,TRAC2=1.25;
+/* anti-roll bars: grip moved between the axles per step of difference (ARBK), and the turn-in it gives on the arcade assist (ARBR).
+   GKX: how strongly the car's grip and tires set the assist's cornering */
+let ARBK=.02,ARBR=.03,GKX=1.5,SPE=.2,SPX=.15;const CGH=[.8,.65,.5,.5];const driveEff=def=>def.drive=='AWD'?AWDEFF:1;
 /* no dice in the driving: everything that can change a run is seeded per stage.
    PRND is the player's own stream (the same driving always gives the same result), ARND drives the rivals. */
 let PRND=rng(1),ARND=rng(2);
@@ -29,8 +32,12 @@ function mkCar(def,pr,setup,tr,o){pr=pr||{};o=o||{};const su=effSetup(pr,setup);
  return{def,pr,su,F,look:o.look||defLook(def),dmg:0,stuckT:0,parts:carParts(def,o.look||defLook(def),pr),P,m,L,a,b,I:m*a*b*1.15,
   muA:tr.asph?SURF.tarmac.mu*tyreBy(su.tyre).g.tarmac/(SURF[tr.surf].mu*tyreBy(su.tyre).g[tr.surf]):1,
   /* the anti-roll bars shift grip between the ends: a stiffer bar takes grip from its own axle and gives it to the other.
-     Soft front and stiff rear (1 and 10) is 11% more grip at the front and 11% less at the rear */
-  muF:muB*(1+.012*(su.arbR-su.arbF))*(o.player?1.12:1),muR:muB*(1-.012*(su.arbR-su.arbF))*(o.player?1.12:1),muOff:muOff*(o.player?1.15:1),betaT:o.player?.7:.3,cs:o.player?1:0,offK:1.4-.08*su.height,betaK:o.player?10:7,B:9+.2*(su.spring-5)+.15*(su.arbF+su.arbR-10),
+     Soft front and stiff rear (1 and 10) is 18% more grip at the front and 18% less at the rear */
+  muF:muB*(1+ARBK*(su.arbR-su.arbF))*(o.player?1.12:1),muR:muB*(1-ARBK*(su.arbR-su.arbF))*(o.player?1.12:1),
+  /* the player's car corners on the arcade assist: how hard it bends the path (gk) follows the car's own grip, its tires and how well the
+     setup suits the road, and how eagerly it turns in (rot) follows the anti-roll bars, so stats, parts and setup are felt in every corner */
+  /* the height of the centre of gravity: the old soft family cars pitch more, so a lift or a dab of the brake lightens the tail and it steps out */
+  cg:CGH[def.cls]||.5,gk:o.player?Math.pow((def.grip||1)*tyreQ(pr),GKX)*F.mech:1,rot:1+ARBR*(su.arbR-su.arbF),muOff:muOff*(o.player?1.15:1),betaT:o.player?.7:.3,cs:o.player?1:0,offK:1.4-.08*su.height,betaK:o.player?10:7,B:9+.2*(su.spring-5)+.15*(su.arbF+su.arbR-10),
   vmax:def.K/su.fd*Math.cbrt(powerMul(pr)),Fpeak:P*su.fd/TQD,rollRoad:.012+.006*Math.max(0,2-su.p),rollOff:.045*(1.4-.08*su.height),
   diff:su.diff/100,trF:def.drive=='FWD'?TRAC2:1,trR:def.drive=='RWD'?TRAC2:1,split:def.drive=='AWD'?su.split/100:(def.drive=='RWD'?1:0),bias:su.bias/100,
   bottomRisk:Math.max(0,(2+4*tr.bump)-(su.height*.6+su.spring*.3))*.004*tr.bump,
@@ -51,7 +58,7 @@ function physStep(cr,inp,isPlayer){
  let spinAny=false,limAny=false;
  for(let s=0;s<SUB;s++){const dt=DT/SUB,cs=Math.cos(cr.h),sn=Math.sin(cr.h);
   const u=cr.vx*cs+cr.vz*sn,v=-cr.vx*sn+cr.vz*cs,au=Math.abs(u),r=cr.r,m=cr.m,a=cr.a,b=cr.b,L=cr.L,dl=cr.delta;
-  const FzF=Math.max(.2*m*GR,m*GR*b/L-m*cr.ax*.5/L),FzR=Math.max(.2*m*GR,m*GR*a/L+m*cr.ax*.5/L);
+  const FzF=Math.max(.2*m*GR,m*GR*b/L-m*cr.ax*cr.cg/L),FzR=Math.max(.2*m*GR,m*GR*a/L+m*cr.ax*cr.cg/L);
   const bm=(cr.bumpT>0?.55:1)*am,asp=!off&&ASPH[cr.idx]?cr.muA:1,muF=(off?cr.muOff:cr.muF*asp)*bm,muR=(off?cr.muOff:cr.muR*asp)*bm,DF=muF*FzF,DR=muR*FzR;
   let Fd=0,rev=false;
   if(inp.thr>0){if(u<cr.vmax)Fd=inp.thr*Math.min(cr.Fpeak,cr.P/Math.max(au,1));else limAny=true}
@@ -61,7 +68,8 @@ function physStep(cr,inp,isPlayer){
   const cf=Math.min(1,Math.abs(r)*1.5),capF=DF*cr.trF*(1-.3*(1-cr.diff)*cf)*lk,capR=DR*cr.trR*(1-.3*(1-cr.diff)*cf)*lk;
   let spF=false,spR=false;
   const tk=.8;
-  if(Math.abs(FxF)>capF*tk){FxF=Math.sign(FxF)*capF*tk;spF=true}if(Math.abs(FxR)>capR*tk){FxR=Math.sign(FxR)*capR*tk;spR=true}
+  /* a spinning tyre still digs: a share (SPE) of the pull past the grip pushes on, up to SPX more, so a stronger engine is quicker on snow too */
+  if(Math.abs(FxF)>capF*tk){FxF=Math.sign(FxF)*capF*(tk+Math.min(SPX,(Math.abs(FxF)/capF-tk)*SPE));spF=true}if(Math.abs(FxR)>capR*tk){FxR=Math.sign(FxR)*capR*(tk+Math.min(SPX,(Math.abs(FxR)/capR-tk)*SPE));spR=true}
   if(spF||spR)spinAny=true;
   let lkF=false,lkR=false;
   if(inp.brk>0&&!rev){const Fb=inp.brk*m*GR*(muF+muR)*.5,bF=Fb*cr.bias,bR=Fb*(1-cr.bias),sg=Math.sign(u);FxF-=sg*Math.min(bF,DF*.95);FxR-=sg*Math.min(bR,DR*.95);lkF=bF>DF*.95;lkR=bR>DR*.95}
@@ -79,11 +87,11 @@ function physStep(cr,inp,isPlayer){
   if(cr.cs&&u>4&&!cr.air&&inp.thr>.15){const beta=Math.atan2(v,au),ab=Math.abs(beta);if(ab>.05){const into=inp.steer*Math.sign(r)>.3?(ab<.6?.15:.6):1;Mz+=cr.I*inp.thr*into*(TSA*Math.sign(beta)*Math.min(.5,ab)-TSD*r*Math.min(1,ab*3))}}
   /* arcade assist (player only): yaw follows the steering, and the path bends toward where the nose points,
      so a full-throttle slide carries through the corner and a straight stop stays straight */
-  if(cr.cs&&ARC&&u>4&&!cr.air){const be=Math.atan2(v,au),rT=clamp(inp.steer*ARA*(1+ARO*inp.thr*Math.abs(inp.steer))/Math.max(Math.hypot(u,v),9),-1.3,1.3),k=(inp.hb?.25:1)*(Math.abs(inp.steer)<.15?ARD:ARY)*(1+inp.brk)*(Math.abs(be)>.55&&(rT-r)*be<0?.3:1);Mz+=cr.I*k*(rT-r)}
+  if(cr.cs&&ARC&&u>4&&!cr.air){const be=Math.atan2(v,au),rT=clamp(inp.steer*ARA*cr.rot*(1+ARO*inp.thr*Math.abs(inp.steer))/Math.max(Math.hypot(u,v),9),-1.3,1.3),k=(inp.hb?.25:1)*(Math.abs(inp.steer)<.15?ARD:ARY)*(1+inp.brk)*(Math.abs(be)>.55&&(rT-r)*be<0?.3:1);Mz+=cr.I*k*(rT-r)}
   let Fxa=Fx;if(cr.cs&&ARC&&u>8&&!cr.air){const ab=Math.abs(Math.atan2(v,au));if(ab>.2)Fxa-=m*GR*ASC*Math.min(1,(ab-.2)/.4)}
   const ax=Fxa/m,ay=Fy/m;cr.ax+=(ax-cr.ax)*.1;
   cr.vx+=(cs*ax-sn*ay-GR*gx)*dt;cr.vz+=(sn*ax+cs*ay-GR*gz)*dt;
-  if(cr.cs&&ARC&&u>4&&!cr.air){const vv=Math.hypot(cr.vx,cr.vz),be=Math.atan2(v,au);if(Math.abs(be)>.01){const w=Math.min(Math.abs(be),AVA*(off?.8:1)*GR/vv*dt*(.5+.5*inp.thr))*Math.sign(be),c2=Math.cos(w),s2=Math.sin(w),x2=cr.vx*c2+cr.vz*s2,z2=-cr.vx*s2+cr.vz*c2;cr.vx=x2;cr.vz=z2}}
+  if(cr.cs&&ARC&&u>4&&!cr.air){const vv=Math.hypot(cr.vx,cr.vz),be=Math.atan2(v,au);if(Math.abs(be)>.01){const w=Math.min(Math.abs(be),AVA*cr.gk*(off?.8:1)*GR/vv*dt*(.5+.5*inp.thr))*Math.sign(be),c2=Math.cos(w),s2=Math.sin(w),x2=cr.vx*c2+cr.vz*s2,z2=-cr.vx*s2+cr.vz*c2;cr.vx=x2;cr.vz=z2}}
   let nr=r+Mz/cr.I*dt;
   /* nearly stopped: the yaw follows the wheels and a slow sideways creep dies away. Counted from the whole speed, not the forward part,
      so a car swung sideways by the handbrake keeps its slide instead of stopping dead */
