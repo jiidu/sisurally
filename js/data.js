@@ -4,9 +4,17 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.45';
+const VERSION='0.4.46';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.46',
+    date: '2026-12-20',
+    d: [
+      'The source code is now written to be read: every script is laid out line by line, and the driving physics is split into small, named parts with notes on what each number does. The cars drive exactly as before.',
+      'HOT STUFF magazine has counted the game again.'
+    ]
+  },
   {
     v: '0.4.45',
     date: '2026-12-20',
