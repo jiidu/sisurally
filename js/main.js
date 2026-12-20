@@ -7,7 +7,7 @@ const prefGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v=='1
 let MX=-1,MY=-1,HOT=[],mDrag=false,mLastX=0,lastInput='key',radioOn=prefGet('sisurally_radio',true),musicOn=prefGet('sisurally_music',true),raceMusic=prefGet('sisurally_racemusic2',false);
 function hot(x,y,w,h,o){o=o||{};o.x=x;o.y=y;o.w=w;o.h=h;HOT.push(o);return MX>=x&&MX<=x+w&&MY>=y&&MY<=y+h}
 function hotAt(x,y){for(let i=HOT.length-1;i>=0;i--){const h=HOT[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)return h}return null}
-let outG=null,musBus=null,echoIn=null,tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
+let raspG=null,raspF=null,raspLfo=null,raspAM=null,harshG=null,whO=null,whG=null,tbO=null,tbG=null,tbHG=null,outG=null,musBus=null,echoIn=null,tEng=null,tEngG=null,nextRing=0,AC=null,master,eng,eng2,eng3,engSh,lastGear=0,engCut=0,engF,engG,skG,windG,humG,musG,radG,radHiss,noiseBuf,muted=(()=>{try{return localStorage.getItem('sunrise_mute')=='1'}catch(e){return false}})(),fade=null,nextChord=0,chordI=0,nextCrow=0,mGenre='',mNext=0,mStep=0;
 function initAudio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});return}try{AC=new(window.AudioContext||window.webkitAudioContext)();/* outG: the master volume; master: engine and effects; musBus: music and the garage radio */outG=AC.createGain();outG.connect(AC.destination);master=AC.createGain();master.connect(outG);musBus=AC.createGain();musBus.connect(outG);applyVol();
  engF=AC.createBiquadFilter();engF.type='lowpass';engF.frequency.value=560;engF.Q.value=2.5;engG=AC.createGain();engG.gain.value=0;engF.connect(engG);engG.connect(master);
  /* tunnel echo: a short slap-back with feedback, fed by the engine and the tyres */
@@ -20,6 +20,14 @@ function initAudio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});r
  const nz=AC.createBufferSource();nz.buffer=buf;nz.loop=true;
  const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=.6;skG=AC.createGain();skG.gain.value=0;nz.connect(bp);bp.connect(skG);skG.connect(master);skG.connect(echoIn);
  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=360;windG=AC.createGain();windG.gain.value=.04;nz.connect(lp);lp.connect(windG);windG.connect(master);nz.start();
+ /* the rally car's voice on top of the engine: a raspy exhaust (noise pulsed at the firing rate), a buzzing top end from the
+    saturated engine, the straight-cut gearbox whining, and the turbo spooling up with a whistle and a hiss */
+ {raspG=AC.createGain();raspG.gain.value=0;const rb=AC.createBiquadFilter();rb.type='bandpass';rb.frequency.value=1700;rb.Q.value=.9;raspF=rb;const rs=AC.createBufferSource();rs.buffer=buf;rs.loop=true;rs.connect(rb);rb.connect(raspG);
+  raspLfo=AC.createOscillator();raspLfo.type='square';raspLfo.frequency.value=40;raspAM=AC.createGain();raspAM.gain.value=0;raspLfo.connect(raspAM);raspAM.connect(raspG.gain);raspLfo.start();rs.start();raspG.connect(master);raspG.connect(echoIn);
+  const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=650;const pk=AC.createBiquadFilter();pk.type='peaking';pk.frequency.value=2300;pk.Q.value=1.4;pk.gain.value=9;harshG=AC.createGain();harshG.gain.value=0;engSh.connect(hp);hp.connect(pk);pk.connect(harshG);harshG.connect(master);harshG.connect(echoIn);
+  whO=AC.createOscillator();whO.type='triangle';whO.frequency.value=400;whG=AC.createGain();whG.gain.value=0;whO.connect(whG);whG.connect(master);whO.start();
+  tbO=AC.createOscillator();tbO.type='sine';tbO.frequency.value=3000;tbG=AC.createGain();tbG.gain.value=0;tbO.connect(tbG);tbG.connect(master);tbO.start();
+  const th=AC.createBiquadFilter();th.type='bandpass';th.frequency.value=5200;th.Q.value=.8;const ts=AC.createBufferSource();ts.buffer=buf;ts.loop=true;tbHG=AC.createGain();tbHG.gain.value=0;ts.connect(th);th.connect(tbHG);tbHG.connect(master);ts.start(.7)}
  const hum=AC.createOscillator();hum.type='sine';hum.frequency.value=100;humG=AC.createGain();humG.gain.value=0;hum.connect(humG);humG.connect(master);hum.start();
  musG=AC.createGain();musG.gain.value=0;const mf=AC.createBiquadFilter();mf.type='lowpass';mf.frequency.value=1500;musG.connect(mf);mf.connect(musBus);noiseBuf=buf;
  radG=AC.createGain();radG.gain.value=0;const rh=AC.createBiquadFilter();rh.type='highpass';rh.frequency.value=320;const rl=AC.createBiquadFilter();rl.type='lowpass';rl.frequency.value=2700;radG.connect(rh);rh.connect(rl);rl.connect(musBus);radIn=rh;
@@ -655,9 +663,9 @@ function brakeSqueal(t,p,ph,vol){if(!sqO){sqO=AC.createOscillator();sqO.type='tr
 /* the turbo letting go when you lift: a blow-off hiss and the turbine whistling down */
 function sfxTurbo(v,big){if(!AC||muted||v<.05)return;const t=AC.currentTime,dur=.4+.35*v+(big?.25:0);
  const sN=AC.createBufferSource();sN.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(big?3000:4200,t);f.frequency.exponentialRampToValueAtTime(800,t+dur);
- const gg=AC.createGain();gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.085*v*(big?1.35:1),t+.025);gg.gain.exponentialRampToValueAtTime(.0001,t+dur);sN.connect(f);f.connect(gg);gg.connect(master);sN.start(t,Math.random()*1.5);sN.stop(t+dur+.05);
- /* a flutter at the start, as the valve chatters */for(let i=0;i<3;i++)nzb(t+.02+i*.035,.03,.03*v,'highpass',2500,master,.8);
- const o=AC.createOscillator(),og=AC.createGain();o.type='sine';o.frequency.setValueAtTime((big?4200:5400)*(.7+.3*v),t);o.frequency.exponentialRampToValueAtTime(1200,t+dur*1.4);og.gain.setValueAtTime(.011*v,t);og.gain.exponentialRampToValueAtTime(.0001,t+dur*1.4);o.connect(og);og.connect(master);o.start(t);o.stop(t+dur*1.4+.05)}
+ const gg=AC.createGain();gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.12*v*(big?1.35:1),t+.025);gg.gain.exponentialRampToValueAtTime(.0001,t+dur);sN.connect(f);f.connect(gg);gg.connect(master);sN.start(t,Math.random()*1.5);sN.stop(t+dur+.05);
+ /* a flutter at the start, as the valve chatters */for(let i=0,n=big?7:5;i<n;i++)nzb(t+.02+i*.038,.03,.05*v*(1-i/(n+2)),'highpass',2300+i*120,master,.8);
+ const o=AC.createOscillator(),og=AC.createGain();o.type='sine';o.frequency.setValueAtTime((big?4200:5400)*(.7+.3*v),t);o.frequency.exponentialRampToValueAtTime(1200,t+dur*1.4);og.gain.setValueAtTime(.02*v,t);og.gain.exponentialRampToValueAtTime(.0001,t+dur*1.4);o.connect(og);og.connect(master);o.start(t);o.stop(t+dur*1.4+.05)}
 /* the car in the garage, bonnet up: hold the mouse still on the car (or hold G, or the pad's gas) to start it and rev it */
 const GREV={on:0,rpm:0,idle:0,thr0:false,boost:0,downX:-99,shake:0};
 function garageRev(t){const G=GREV,ok=scr=='garage'&&driveIn>=1&&!callOpen&&!visitOpen&&!!save;
@@ -674,22 +682,48 @@ let turbo0=false,turboB=0,bigOn=false;
 /* one anti-lag bang: a thump and a crack from the exhaust */
 function sfxBang(v){if(!AC||muted||v<.05)return;const t=AC.currentTime;kick(t,.45*v,master);nzb(t,.08,.32*v,'lowpass',900,master);nzb(t,.025,.16*v,'highpass',2600,master)}
 let scrO=null,scrF=null,scrG=null;
-function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,hum=0,scrch=0;
+/* how wild each class sounds: the cheapest cars are already rally cars, the A class is a monster */
+const AGG=[.5,.68,.85,1];
+/* a sequential dog box: a hard mechanical clack on the upshift */
+function sfxShift(v){if(!AC||muted||v<.05)return;const t=AC.currentTime;nzb(t,.035,.09*v,'bandpass',1900,master,2.5);nzb(t+.01,.05,.07*v,'lowpass',420,master);blip(2600+Math.random()*400,.03,.012*v,'square')}
+/* one stone off the tyres: a sharp ping on the floor or in the wheel arch, now and then a heavier clonk under the car */
+function sfxStone(v,k){if(!AC||muted||v<.02)return;const t=AC.currentTime+Math.random()*.014,soft=k=='snow'||k=='grass',o=AC.createOscillator(),gg=AC.createGain(),f=(soft?900:1700)+Math.random()*(soft?1200:3800),a=(soft?.008:.012+Math.random()*.022)*Math.min(1.3,v);
+ o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.78,t+.06);gg.gain.setValueAtTime(a,t);gg.gain.exponentialRampToValueAtTime(.0001,t+.025+Math.random()*.05);o.connect(gg);gg.connect(master);o.start(t);o.stop(t+.1);
+ nzb(t,.018,a*1.6,'highpass',soft?1800:3200,master);if(!soft&&Math.random()<.1)nzb(t,.07,a*3,'lowpass',380,master)}
+function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,hum=0,scrch=0,rasp=0,raspHz=40,raspBp=1500,harsh=0,whF=400,whV=0,tbF=3000,tbV=0,tbH=0;
  /* the replay plays the same sounds from the recording, quieter when the TV camera stands far away */
  const rpl=scr=='replay'&&REPLAY&&REPLAY.camP,RP=scr=='race'&&RS?RS.player:rpl?REPLAY.player:null,ph=scr=='race'&&RS?RS.phase:'go',vol=rpl?replayVol():1;
- if(RP){const p=RP,ratio=ph=='count'?(p.lrpm||0)*.85:clamp(Math.abs(p.u)/p.vmax,0,1),gear=Math.min(4,Math.floor(ratio*5)),w=ratio*5-gear;
-  ef=27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.lim?((fr>>1)&1)*9:0)+(p.thrOn&&p.spd>6?clamp(Math.atan2(Math.abs(p.vlat),Math.abs(p.u)+1)*55,0,24):0);/* sliding on the throttle: the wheels spin up and the engine screams */eg=ph=='pause'?0:(p.thrOn?.11:.07);engF.frequency.setTargetAtTime(330+ratio*1100+(p.thrOn?380:0),t,.05);
-  if(gear!=lastGear){if(p.thrOn&&gear>lastGear)engCut=6;lastGear=gear}if(engCut>0){engCut--;eg*=.3}
-  /* the A class: a deeper, louder and rawer engine, and anti-lag bangs when you change up and crackles when you lift off at high revs */
-  if(p.def.cls==3){eg*=1.6;ef*=.88;engF.frequency.setTargetAtTime(900+ratio*1300+(p.thrOn?600:0),t,.05);
-   if(ph=='go'&&!p.wreck){if(engCut==5)sfxBang(.9*vol);if(bigOn&&!p.thrOn&&ratio>.3)sfxBang(.8*vol);else if(!p.thrOn&&ratio>.35&&Math.random()<.06*ratio)sfxBang((.25+.45*Math.random())*vol)}bigOn=p.thrOn}sk=ph=='pause'?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22);
+ if(RP){const p=RP,cnt=ph=='count',lr=p.lrpm||0,ratio=cnt?lr*.85:clamp(Math.abs(p.u)/p.vmax,0,1),gear=cnt?0:Math.min(4,Math.floor(ratio*5)),w=cnt?lr:ratio*5-gear,cls=p.def.cls|0,ag=AGG[cls]||.6,go=ph=='go'&&!p.wreck,live=ph!='pause',tb=hasTurbo(p.def,p.pr);
+  /* the pitch: a rally engine lives high up the rev range; the dearer the class, the higher it screams */
+  ef=cnt?30+lr*92+(p.thrOn?4:0)+(Math.random()-.5)*2:27+w*46+gear*6+(p.thrOn?5:0)+(p.spin?14:0)+(p.thrOn&&p.spd>6?clamp(Math.atan2(Math.abs(p.vlat),Math.abs(p.u)+1)*55,0,24):0);/* sliding on the throttle: the wheels spin up and the engine screams */
+  eg=!live?0:cnt?(p.thrOn?.13:.08):(p.thrOn?.11:.07);
+  /* the rev limiter bangs the revs down and up again, hardest on the start line */
+  if(p.lim){const cut=(fr>>2)&1;ef-=cut*(cnt?18:10);if(cut)eg*=.45;if(live&&(fr&15)==4&&Math.random()<.55*ag)sfxBang((.2+.35*ag)*vol)}
+  ef*=1.3+.09*cls;engF.frequency.setTargetAtTime((520+w*1300+(p.thrOn?520:0))*(1+.3*ag),t,.05);
+  if(gear!=lastGear){if(p.thrOn&&gear>lastGear){engCut=6;/* the dog box clacks into the next gear */if(go&&cls)sfxShift(ag*vol)}lastGear=gear}if(engCut>0){engCut--;eg*=.3}
+  eg*=[1,1.12,1.3,1.5][cls]||1;
+  /* pops and crackles: lift off at high revs and the exhaust spits; the A class adds anti-lag bangs on every upshift */
+  if(cnt){if(bigOn&&!p.thrOn&&lr>.4)sfxBang((.3+.5*ag)*vol);else if(!p.thrOn&&lr>.25&&Math.random()<.09*ag)sfxBang((.15+.35*Math.random())*ag*vol)}
+  else if(go){if(cls==3&&engCut==5)sfxBang(.9*vol);if(bigOn&&!p.thrOn&&ratio>.3)sfxBang((cls==3?.8:.25+.35*ag)*vol);else if(!p.thrOn&&ratio>.35&&Math.random()<(cls==3?.06:.025*ag)*ratio)sfxBang((.2+.45*Math.random())*ag*vol)}
+  bigOn=p.thrOn&&(cnt?lr>.5:ratio>.25);
+  sk=!live?0:clamp(Math.abs(p.vlat)*.03+(p.off?p.spd*.004:0),0,.22);
+  /* the raspy exhaust and the buzzing top end, wilder on the gas */
+  {const thr=p.thrOn?1:.45,rv=cnt?lr:w*.7+ratio*.3;rasp=live?(.012+.05*rv)*ag*thr*(cnt?1.3:1):0;raspHz=ef;raspBp=1100+rv*2000+ag*500;harsh=live?eg*(.22+.55*rv)*ag*(p.thrOn?1:.5):0}
+  /* the straight-cut gears whine with the road speed, loudest when you lift */
+  if(go&&cls&&!p.air){whF=240+p.spd*36;whV=.0035*ag*clamp(p.spd/22,0,1)*(p.thrOn?1:1.5)}
   /* a turbo car hisses when you lift off after building boost */
-  {const on=ph=='count'?p.thrOn:(ph=='go'&&p.thrOn&&!p.wreck),lv=ph=='count'?(p.lrpm||0):ratio;if(on)turboB=Math.min(1,turboB+.025);else{if(turbo0&&turboB>.3&&lv>.3&&hasTurbo(p.def,p.pr))sfxTurbo(turboB*(.4+.6*lv)*vol,!!(p.pr&&p.pr.tb2));turboB=Math.max(0,turboB-.1)}turbo0=on}
+  {const on=cnt?p.thrOn:(go&&p.thrOn),lv=cnt?lr:ratio;if(on)turboB=Math.min(1,turboB+.025);else{if(turbo0&&turboB>.3&&lv>.3&&tb)sfxTurbo(turboB*(.4+.6*lv)*vol,!!(p.pr&&p.pr.tb2));turboB=Math.max(0,turboB-.1)}turbo0=on;
+   /* and it spools up as you hold the gas: a rising whistle and the rush of air */
+   if(tb&&live){const big=p.pr&&p.pr.tb2?1.4:p.pr&&p.pr.tb1?1.2:1;tbF=(2400+turboB*3600+lv*1400)/(big>1.3?1.15:1);tbV=.0065*turboB*(on?1:.3)*big*(.6+.4*ag);tbH=.016*turboB*(.3+.7*lv)*(on?1:.2)*big}}
+  /* stones and gravel rattling in the wheel arches and on the floor */
+  if(go&&!p.air&&p.spd>2){const k=groundKind(p),gk=k=='gravel'?1:k=='sand'?.65:k=='snow'?.22:k=='grass'?.15:0;if(gk&&Math.random()<clamp(gk*(p.spd/30)*(.45+(p.spin?.6:0)+Math.abs(p.vlat)*.04+(p.off?.5:0)),0,.75))sfxStone(gk*vol,k)}
   /* on tarmac a slide is a tyre screech, not a gravel hiss */if(groundKind(p)=='tarmac'){scrch=ph=='pause'?0:clamp((Math.abs(p.vlat)-1.2)*.012,0,.05)+(p.spin&&p.spd>2?.02:0);sk*=.2}
-  eg*=vol;sk*=vol;scrch*=vol}
+  eg*=vol;sk*=vol;scrch*=vol;rasp*=vol;harsh*=vol;whV*=vol;tbV*=vol;tbH*=vol}
  const inG=['garage','depart','tune','parts','paint','dealer','notebook','mag','data','events','results','shelf','stats','finance','records','trophies','sponsors','world','wrank','lbname','lbcode','settings','patch','credits','loading'].includes(scr);if(inG)hum=.004;
  if(inG&&driveIn<1&&driveIn>.15&&driveIn<.85){const q=clamp((driveIn-.2)/.58,0,1);eg=.12*(1-q*.6);ef=52-q*26;engF.frequency.setTargetAtTime(760-q*400,t,.05)}
- if(garageRev(t)){const r=GREV.rpm;eg=.04+r*.08;ef=23+r*64+(Math.random()-.5)*1.2;engF.frequency.setTargetAtTime(300+r*1250,t,.04)}
+ if(garageRev(t)){const r=GREV.rpm,d=curDef(),cls=d.cls|0,ag=AGG[cls]||.6,on=GREV.thr0;eg=(.04+r*.08)*([1,1.1,1.25,1.4][cls]||1);ef=(23+r*70+(Math.random()-.5)*1.2)*(1.3+.09*cls);engF.frequency.setTargetAtTime((400+r*1350)*(1+.3*ag),t,.04);
+  rasp=(.01+.04*r)*ag*(on?1:.45);raspHz=ef;raspBp=1100+r*2000+ag*500;harsh=eg*(.2+.5*r)*ag*(on?1:.5);
+  if(hasTurbo(d,curOwn().parts)){tbF=2400+GREV.boost*3600+r*1400;tbV=.005*GREV.boost*(on?1:.3);tbH=.012*GREV.boost*r*(on?1:.2)}}
  {let tg=0,tf=60;if(scr=='title'&&!fade){const x=titleCarX();if(x!=null){const d=(x-LW/2)/(LW/2+40);tg=.035*Math.max(0,1-Math.abs(d))**1.5;const ph=((x+40)/70)%1;tf=(70+ph*55)*(d<0?1.08:.92)}}
   if(!tEng){tEng=AC.createOscillator();tEng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;tEngG=AC.createGain();tEngG.gain.value=0;tEng.connect(f);f.connect(tEngG);tEngG.connect(master);tEng.start()}
   tEngG.gain.setTargetAtTime(tg,t,.12);tEng.frequency.setTargetAtTime(tf,t,.04)}
@@ -701,7 +735,10 @@ function audioUpdate(){if(!AC)return;const t=AC.currentTime;let eg=0,ef=40,sk=0,
  if(RP)brakeSqueal(t,RP,ph,vol);else if(sqG){sqG.gain.setTargetAtTime(0,t,.03);sqWas=false}
  {if(!scrO){scrO=AC.createOscillator();scrO.type='sawtooth';scrO.frequency.value=1000;scrF=AC.createBiquadFilter();scrF.type='bandpass';scrF.frequency.value=1150;scrF.Q.value=5;scrG=AC.createGain();scrG.gain.value=0;scrO.connect(scrF);scrF.connect(scrG);scrG.connect(master);scrO.start()}
   scrG.gain.setTargetAtTime(scrch,t,.05);if(scrch>0){scrO.frequency.setTargetAtTime(900+Math.random()*260,t,.02);scrF.frequency.setTargetAtTime(1050+Math.random()*250,t,.03)}}
- engG.gain.setTargetAtTime(eg,t,.08);eng.frequency.setTargetAtTime(ef,t,.05);eng2.frequency.setTargetAtTime(ef*.5,t,.05);eng3.frequency.setTargetAtTime(ef*1.5,t,.05);skG.gain.setTargetAtTime(sk,t,.05);if(echoIn)echoIn.gain.setTargetAtTime(RP&&TUN[RP.idx]?.8*vol:0,t,.12);humG.gain.setTargetAtTime(hum,t,.2);
+ engG.gain.setTargetAtTime(eg,t,.08);eng.frequency.setTargetAtTime(ef,t,.05);eng2.frequency.setTargetAtTime(ef*.5,t,.05);eng3.frequency.setTargetAtTime(ef*1.5,t,.05);skG.gain.setTargetAtTime(sk,t,.05);
+ if(raspG){raspG.gain.setTargetAtTime(rasp,t,.06);raspAM.gain.setTargetAtTime(rasp,t,.06);raspLfo.frequency.setTargetAtTime(raspHz,t,.04);raspF.frequency.setTargetAtTime(raspBp,t,.05);harshG.gain.setTargetAtTime(harsh,t,.06);
+  whG.gain.setTargetAtTime(whV,t,.08);whO.frequency.setTargetAtTime(whF,t,.05);tbG.gain.setTargetAtTime(tbV,t,.07);tbO.frequency.setTargetAtTime(tbF,t,.06);tbHG.gain.setTargetAtTime(tbH,t,.07)}
+if(echoIn)echoIn.gain.setTargetAtTime(RP&&TUN[RP.idx]?.8*vol:0,t,.12);humG.gain.setTargetAtTime(hum,t,.2);
  const gust=.045+.03*Math.sin(fr*.004)+.02*Math.sin(fr*.0173)+.012*Math.sin(fr*.041);windG.gain.setTargetAtTime(inG?(ambGust>0?ambGustV*Math.sin(Math.PI*ambGust/ambGustL):0):Math.max(.01,gust)+(scr=='race'&&TI==1?.03:0),t,.3)}
 
 function step(){fr++;
