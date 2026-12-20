@@ -2,9 +2,17 @@
    Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
-const VERSION='0.4.43';
+const VERSION='0.4.44';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH=[
+ {v:'0.4.44',date:'2026-12-20',d:['The car\'s grip, its tires and how well the setup suits the road now set how fast it corners, so a better car and a better setup are felt in every bend.',
+  'The anti-roll bars do much more: they move more grip between the ends, and a softer front or a stiffer rear makes the car turn in more eagerly.',
+  'The A class cars have more grip, and a spinning tire still pushes the car on, so a stronger engine is quicker on snow too. The A class is now the fastest class again.',
+  'The old cars of the first class pitch more under the brakes and when you lift off, so the tail steps out and they slide like rally cars again.',
+  'AUTO-TUNE in LAST RUN DATA: pay 1 000 MK once, and after every run it sets the car up for that stage from the run data.',
+  'TUNE opens on the stage you drove last. If you have not driven since, it opens on the stage you picked last time.',
+  'When a time cannot be verified, the reason is shown in brackets.',
+  'The tax bear looks like a real, angry bear now.']},
  {v:'0.4.43',date:'2026-12-18',d:['Sisu Rally is now free software under the GNU GPL version 3. The source code is open for anyone to read, learn from and build on, as long as the original Sisu Rally by JP Hakoluoto is credited. See the credits.']},
  {v:'0.4.41',date:'2026-12-18',d:['Every time on the world leaderboard is now validated. Your run is recorded as you drive, and the server drives it again from your inputs before the time goes on the board. You see the checks as they go, with a bar under your time. A new world record is celebrated once it is confirmed.',
   'A time from an older version of the game cannot be sent any more: let the game update first.',
@@ -200,10 +208,10 @@ const CARS=[
  {id:'toyoda',turbo:1,n:'YODA CELIBRICA GT-4',cls:2,drive:'AWD',kw:150,kg:1250,wf:.58,K:150,grip:1.05,price:52000,sc:1.0,sh:{len:.94,wid:.41,cabF:.14,cabR:-.50,roof:.60,hood:.38,deck:.46,wedge:1,popups:1},body:'coupe',col:[222,222,226],c2:[196,40,40],desc:'Four-wheel drive, pop-up headlights, zero chill.'},
  {id:'mitsu',turbo:1,n:'BUSHIDO LASER EVO',cls:2,drive:'AWD',kw:165,kg:1240,wf:.6,K:152,grip:1.05,price:64000,sc:1.04,sh:{len:.96,wid:.42,cabF:.26,cabR:-.48,roof:.76,hood:.46,deck:.48,flare:1,scoop:1},body:'sedan',col:[52,62,124],c2:[220,182,64],desc:'A family saloon that went to the gym.'},
  {id:'nissen',n:'NISSE SILVANA 240RS',cls:2,drive:'RWD',kw:176,kg:1050,wf:.52,K:150,grip:1.05,price:58000,sc:1.03,sh:{len:.98,wid:.45,cabF:.12,cabR:-.34,roof:.62,hood:.42,deck:.45,flare:1,fastback:1},body:'fastback',col:[236,236,232],c2:[30,60,140],desc:'Long bonnet, wide hips, rear-wheel drive. A real handful.'},
- {id:'audit',turbo:1,n:'UIDIO STAGIONI S1',cls:3,drive:'AWD',kw:430,kg:1100,wf:.6,K:196,grip:1.12,price:110000,sc:1.04,sh:{len:.95,wid:.45,cabF:.22,cabR:-.46,roof:.70,hood:.46,deck:.48,flare:2},body:'coupe',col:[236,236,232],c2:[200,50,40],sp:1,desc:'Five cylinders, one enormous wing.'},
- {id:'peugoat',turbo:1,n:'LE GOAT 205 T16',cls:3,drive:'AWD',kw:420,kg:930,wf:.45,K:192,grip:1.12,price:125000,sc:0.92,sh:{len:.74,wid:.46,cabF:.20,roof:.70,hood:.44,hatch:1,flare:2,intake:1},body:'hatch',col:[236,236,236],c2:[40,60,140],sp:1,desc:'A shopping hatchback with a race engine where the shopping goes.'},
- {id:'lancha',turbo:1,n:'LANCELOT DELTA S5',cls:3,drive:'AWD',kw:450,kg:950,wf:.44,K:198,grip:1.12,price:140000,sc:0.96,sh:{len:.80,wid:.46,cabF:.24,roof:.72,hood:.45,hatch:1,flare:2,intake:1},body:'hatch',col:[230,232,236],c2:[180,40,40],sp:1,desc:'Supercharged AND turbocharged. Mildly unhinged.'},
- {id:'fort',turbo:1,n:'HENRY RS-200 EVO',cls:3,drive:'AWD',kw:440,kg:1050,wf:.42,K:196,grip:1.12,price:132000,sc:.97,sp:1,sh:{len:.84,wid:.47,cabF:.16,roof:.66,hood:.40,hatch:1,fastback:1,flare:2,intake:1},body:'fastback',col:[236,236,236],c2:[30,40,110],desc:'Mid-engined, perfectly balanced, beautifully unfinished.'}];
+ {id:'audit',turbo:1,n:'UIDIO STAGIONI S1',cls:3,drive:'AWD',kw:430,kg:1100,wf:.6,K:196,grip:1.2,price:110000,sc:1.04,sh:{len:.95,wid:.45,cabF:.22,cabR:-.46,roof:.70,hood:.46,deck:.48,flare:2},body:'coupe',col:[236,236,232],c2:[200,50,40],sp:1,desc:'Five cylinders, one enormous wing.'},
+ {id:'peugoat',turbo:1,n:'LE GOAT 205 T16',cls:3,drive:'AWD',kw:420,kg:930,wf:.45,K:192,grip:1.2,price:125000,sc:0.92,sh:{len:.74,wid:.46,cabF:.20,roof:.70,hood:.44,hatch:1,flare:2,intake:1},body:'hatch',col:[236,236,236],c2:[40,60,140],sp:1,desc:'A shopping hatchback with a race engine where the shopping goes.'},
+ {id:'lancha',turbo:1,n:'LANCELOT DELTA S5',cls:3,drive:'AWD',kw:450,kg:950,wf:.44,K:198,grip:1.2,price:140000,sc:0.96,sh:{len:.80,wid:.46,cabF:.24,roof:.72,hood:.45,hatch:1,flare:2,intake:1},body:'hatch',col:[230,232,236],c2:[180,40,40],sp:1,desc:'Supercharged AND turbocharged. Mildly unhinged.'},
+ {id:'fort',turbo:1,n:'HENRY RS-200 EVO',cls:3,drive:'AWD',kw:440,kg:1050,wf:.42,K:196,grip:1.2,price:132000,sc:.97,sp:1,sh:{len:.84,wid:.47,cabF:.16,roof:.66,hood:.40,hatch:1,fastback:1,flare:2,intake:1},body:'fastback',col:[236,236,236],c2:[30,40,110],desc:'Mid-engined, perfectly balanced, beautifully unfinished.'}];
 const carBy=id=>CARS.find(c=>c.id==id);
 
 /* Paint & body shop */
