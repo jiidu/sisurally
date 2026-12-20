@@ -1,30 +1,78 @@
 /* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
    Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
-/* Vehicle physics (bicycle model with tyre slip), AI drivers, race sessions. */
-const S = 2.3,
-  GR = 9.81,
-  DT = 1 / 60,
-  SUB = 4,
-  ROADW = 1.75;
-/* the engine's pull: the most force the wheels get is power x final drive / TQD, so a small engine cannot spin its tyres
-   and accelerates by its power from the start. AERO is the air's drag, so the power, not only the gearing, sets the top speed */
-let TQD = 64,
-  AERO = 2;
-/* the stock gearing goes longer with the engine parts (as the cube root of the power, like the air's drag), so more power gives a higher top speed */
-/* four-wheel drive loses part of the power in its extra shafts and diffs (AWDEFF); the driven wheels of a two-wheel-drive car
-   get TRAC2 times the pull before they spin, and use it without losing that much side grip, so two driven wheels are not half of four */
-let AWDEFF = 0.88,
-  TRAC2 = 1.25;
-/* anti-roll bars: grip moved between the axles per step of difference (ARBK), and the turn-in it gives on the arcade assist (ARBR).
-   GKX: how strongly the car's grip and tires set the assist's cornering */
-let ARBK = 0.02,
-  ARBR = 0.03,
-  GKX = 1.5,
-  SPE = 0.2,
-  SPX = 0.15;
-const CGH = [0.8, 0.65, 0.5, 0.5];
-const driveEff = def => (def.drive == 'AWD' ? AWDEFF : 1);
+/* Vehicle physics (bicycle model with tyre slip), AI drivers, race sessions.
+
+   Units: speeds and forces are in metres, seconds and newtons. Positions on the map (cr.x, cr.z) are in world units of S metres.
+   Every number below is tuned by driving: a change to any of them changes the lap times, and the world leaderboard's server
+   (worker/sim.mjs, built from these scripts) must drive exactly the same physics as the game. */
+const S = 2.3, // metres per world unit
+  GRAVITY = 9.81, // m/s²
+  TICK = 1 / 60, // one game tick, in seconds
+  SUBSTEPS = 4, // the tyre forces are worked out this many times per tick, so fast slides stay stable
+  ROAD_EDGE = 1.75; // half the road's width, in world units
+/* a car counts as off the road this far past the road's edge (world units) */
+const OFF_ROAD_MARGIN = 0.3;
+
+/* ---------- engine and drivetrain ---------- */
+/* the engine's pull: the most force the wheels get is power x final drive / TORQUE_DIVISOR, so a small engine cannot spin its tyres
+   and accelerates by its power from the start. AIR_DRAG is the air's drag, so the power, not only the gearing, sets the top speed.
+   The stock gearing goes longer with the engine parts (as the cube root of the power, like the air's drag), so more power gives a higher top speed */
+const TORQUE_DIVISOR = 64,
+  AIR_DRAG = 2;
+/* four-wheel drive loses part of the power in its extra shafts and diffs (AWD_EFFICIENCY); the driven wheels of a two-wheel-drive car
+   get TWO_WD_TRACTION times the pull before they spin, and use it without losing that much side grip, so two driven wheels are not half of four */
+const AWD_EFFICIENCY = 0.88,
+  TWO_WD_TRACTION = 1.25;
+/* a tyre starts to spin at TRACTION_SLIP_START of its grip. A spinning tyre still digs: a share (SPIN_PUSH_SHARE) of the pull
+   past the grip pushes on, up to SPIN_PUSH_MAX more, so a stronger engine is quicker on snow too */
+const TRACTION_SLIP_START = 0.8,
+  SPIN_PUSH_SHARE = 0.2,
+  SPIN_PUSH_MAX = 0.15;
+/* a perfect launch gives the driven wheels more grip for a moment; too many revs gives less */
+const LAUNCH_GRIP_GOOD = 1.12,
+  LAUNCH_GRIP_BAD = 0.6;
+
+/* ---------- chassis ---------- */
+/* anti-roll bars: grip moved between the axles per step of difference (ARB_GRIP_SHIFT), and the turn-in it gives on the arcade assist (ARB_TURN_IN).
+   GRIP_ASSIST_EXP: how strongly the car's grip and tires set the assist's cornering */
+const ARB_GRIP_SHIFT = 0.02,
+  ARB_TURN_IN = 0.03,
+  GRIP_ASSIST_EXP = 1.5;
+/* the height of the centre of gravity by class: the old soft family cars pitch more, so a lift or a dab of the brake lightens the tail */
+const CG_HEIGHT_BY_CLASS = [0.8, 0.65, 0.5, 0.5];
+/* an axle never carries less than this share of the car's weight, however hard the weight moves to the other end */
+const MIN_AXLE_LOAD = 0.2;
+/* the steering lock shrinks with speed (MAX_STEER radians at a standstill, STEER_FALLOFF sets how fast it shrinks),
+   and the wheels turn at most STEER_RATE radians per tick */
+const MAX_STEER = 0.55,
+  STEER_FALLOFF = 600,
+  STEER_RATE = 0.045;
+/* the shape of the tyre's grip curve (the "C" of the magic formula): how the side force builds with the slip angle */
+const TYRE_CURVE_SHAPE = 1.3;
+
+/* ---------- driving aids of the player's car ---------- */
+/* countersteer: steering against a slide catches it (gain), and the yaw is damped so the catch does not overshoot */
+const COUNTERSTEER_GAIN = 8,
+  COUNTERSTEER_DAMP = 4;
+/* on the throttle in a slide the car holds its angle instead of spinning */
+const THROTTLE_SLIDE_GAIN = 4.5,
+  THROTTLE_SLIDE_DAMP = 1.6;
+/* full steering on the throttle at speed takes this share of the rear grip away, so the tail steps out */
+const POWER_OVERSTEER = 0.14;
+/* the arcade assist (player only): yaw follows the steering and the path bends toward where the nose points.
+   ASSIST_YAW_TARGET: the yaw rate full steering asks for; ASSIST_YAW_GAIN and ASSIST_STRAIGHT_GAIN: how hard the yaw is pulled to it
+   while steering and while going straight; ASSIST_THROTTLE_ROTATION: extra turn on the throttle; ASSIST_PATH_BEND: how hard the
+   path bends toward the nose (in g); ASSIST_SLIDE_SCRUB: speed lost in a big slide (in g) */
+const ARCADE_ASSIST = 1,
+  ASSIST_YAW_TARGET = 20,
+  ASSIST_YAW_GAIN = 2.5,
+  ASSIST_STRAIGHT_GAIN = 4,
+  ASSIST_PATH_BEND = 1.1,
+  ASSIST_THROTTLE_ROTATION = 1,
+  ASSIST_SLIDE_SCRUB = 0.3;
+
+const driveEff = def => (def.drive == 'AWD' ? AWD_EFFICIENCY : 1);
 /* no dice in the driving: everything that can change a run is seeded per stage.
    PRND is the player's own stream (the same driving always gives the same result), ARND drives the rivals. */
 let PRND = rng(1),
@@ -32,7 +80,7 @@ let PRND = rng(1),
 
 /* what ploughing through the ground beside the road costs, as a share of the car's weight: [always, per 10 m/s]. It grows from the verge
    to full depth, so a wheel over the edge is cheap and a short cut is not */
-const OFFDRAG = {
+const OFFROAD_DRAG = {
   snow: [0.1, 0.16],
   packed: [0.1, 0.16],
   ice: [0.09, 0.14],
@@ -68,6 +116,9 @@ function effSetup(pr, setup) {
   if (!pr.bias) su.bias = DEF_SETUP.bias;
   return su;
 }
+/* a car ready to drive: its build (def, parts pr, setup su) turned into the numbers the physics uses, and its state on the road.
+   o: { look, player, ai, name }. The short property names are read all over the game (drawing, sound, HUD, replays), so they stay;
+   what each one means is noted where it is set */
 function mkCar(def, pr, setup, tr, o) {
   pr = pr || {};
   o = o || {};
@@ -89,39 +140,46 @@ function mkCar(def, pr, setup, tr, o) {
     dmg: 0,
     stuckT: 0,
     parts: carParts(def, o.look || defLook(def), pr),
-    P,
-    m,
-    L,
-    a,
-    b,
-    I: m * a * b * 1.15,
+    P, // engine power at the wheels, W
+    m, // mass, kg
+    L, // wheelbase, m
+    a, // centre of gravity to the front axle, m
+    b, // centre of gravity to the rear axle, m
+    I: m * a * b * 1.15, // moment of inertia for turning
+    /* muA: grip on the stage's tarmac patches relative to its own surface */
     muA: tr.asph ? (SURF.tarmac.mu * tyreBy(su.tyre).g.tarmac) / (SURF[tr.surf].mu * tyreBy(su.tyre).g[tr.surf]) : 1,
     /* the anti-roll bars shift grip between the ends: a stiffer bar takes grip from its own axle and gives it to the other.
      Soft front and stiff rear (1 and 10) is 18% more grip at the front and 18% less at the rear */
-    muF: muB * (1 + ARBK * (su.arbR - su.arbF)) * (o.player ? 1.12 : 1),
-    muR: muB * (1 - ARBK * (su.arbR - su.arbF)) * (o.player ? 1.12 : 1),
+    muF: muB * (1 + ARB_GRIP_SHIFT * (su.arbR - su.arbF)) * (o.player ? 1.12 : 1),
+    muR: muB * (1 - ARB_GRIP_SHIFT * (su.arbR - su.arbF)) * (o.player ? 1.12 : 1),
     /* the player's car corners on the arcade assist: how hard it bends the path (gk) follows the car's own grip, its tires and how well the
      setup suits the road, and how eagerly it turns in (rot) follows the anti-roll bars, so stats, parts and setup are felt in every corner */
     /* the height of the centre of gravity: the old soft family cars pitch more, so a lift or a dab of the brake lightens the tail and it steps out */
-    cg: CGH[def.cls] || 0.5,
-    gk: o.player ? Math.pow((def.grip || 1) * tyreQ(pr), GKX) * F.mech : 1,
-    rot: 1 + ARBR * (su.arbR - su.arbF),
+    cg: CG_HEIGHT_BY_CLASS[def.cls] || 0.5,
+    gk: o.player ? Math.pow((def.grip || 1) * tyreQ(pr), GRIP_ASSIST_EXP) * F.mech : 1,
+    rot: 1 + ARB_TURN_IN * (su.arbR - su.arbF),
     muOff: muOff * (o.player ? 1.15 : 1),
-    betaT: o.player ? 0.7 : 0.3,
-    cs: o.player ? 1 : 0,
-    offK: 1.4 - 0.08 * su.height,
-    betaK: o.player ? 10 : 7,
+    betaT: o.player ? 0.7 : 0.3, // slide angle (rad) past which the car straightens itself
+    cs: o.player ? 1 : 0, // the player's driving aids are on
+    offK: 1.4 - 0.08 * su.height, // how deep a low car digs in beside the road
+    betaK: o.player ? 10 : 7, // how hard it straightens past betaT
+    /* B: the tyres' stiffness, how quickly the side force builds with the slip angle */
     B: 9 + 0.2 * (su.spring - 5) + 0.15 * (su.arbF + su.arbR - 10),
-    vmax: (def.K / su.fd) * Math.cbrt(powerMul(pr)),
-    Fpeak: (P * su.fd) / TQD,
+    vmax: (def.K / su.fd) * Math.cbrt(powerMul(pr)), // top speed on the gearing, m/s
+    Fpeak: (P * su.fd) / TORQUE_DIVISOR, // the most pull the gearing gives, N
+    /* rolling resistance on the road and off it, as a share of the weight (soft tyres roll heavier) */
     rollRoad: 0.012 + 0.006 * Math.max(0, 2 - su.p),
     rollOff: 0.045 * (1.4 - 0.08 * su.height),
-    diff: su.diff / 100,
-    trF: def.drive == 'FWD' ? TRAC2 : 1,
-    trR: def.drive == 'RWD' ? TRAC2 : 1,
+    diff: su.diff / 100, // diff lock, 0 (open) to 1 (locked)
+    /* trF, trR: how much pull each axle takes before it spins (two-wheel drive gets more); split: the share of the push to the rear */
+    trF: def.drive == 'FWD' ? TWO_WD_TRACTION : 1,
+    trR: def.drive == 'RWD' ? TWO_WD_TRACTION : 1,
     split: def.drive == 'AWD' ? su.split / 100 : def.drive == 'RWD' ? 1 : 0,
-    bias: su.bias / 100,
+    bias: su.bias / 100, // the brakes' share at the front
     bottomRisk: Math.max(0, 2 + 4 * tr.bump - (su.height * 0.6 + su.spring * 0.3)) * 0.004 * tr.bump,
+    /* the state on the road: position (world units), heading h (rad), velocity vx, vz (m/s), yaw rate r (rad/s),
+       front wheel angle delta (rad), smoothed forward acceleration ax, and the readouts u (forward speed), vlat (sideways speed)
+       and spd (speed), all in m/s; aF, aR: the front and rear slip angles */
     x: 0,
     z: 0,
     y: 0,
@@ -159,6 +217,7 @@ function mkCar(def, pr, setup, tr, o) {
     stuck: 0,
     rev: 0,
     lost: 0,
+    /* the run data for the setup notes: ticks, on the limiter, wheelspin, off the road, understeer, bottoming out, top speed */
     tele: { n: 0, lim: 0, spin: 0, off: 0, us: 0, usN: 0, bottom: 0, vtop: 0 }
   };
 }
@@ -179,193 +238,324 @@ function placeCar(cr, k0, lat) {
   cr.tl = [null, null];
 }
 
+/* the steering lock at this forward speed (m/s) */
+function maxSteerAngle(forward) {
+  return MAX_STEER / (1 + (forward * forward) / STEER_FALLOFF);
+}
+
+/* one tick of a car's movement: turn the wheels, work out the tyre forces SUBSTEPS times, then the readouts the rest of the game
+   uses, the run data, the height above the ground (jumps and landings), potholes and the body's bounce */
 function physStep(cr, inp, isPlayer) {
-  const off = cr.lat > ROADW + 0.3;
-  cr.off = off;
-  const cs0 = Math.cos(cr.h),
-    sn0 = Math.sin(cr.h),
-    u0 = cr.vx * cs0 + cr.vz * sn0;
-  const maxD = 0.55 / (1 + (u0 * u0) / 600);
-  cr.delta += clamp(inp.steer * maxD - cr.delta, -0.045, 0.045);
+  const offRoad = cr.lat > ROAD_EDGE + OFF_ROAD_MARGIN;
+  cr.off = offRoad;
+  turnWheels(cr, inp);
   if (cr.bumpT > 0) cr.bumpT--;
-  const OD = off ? OFFDRAG[dirtSurf()] || OFFDRAG.snow : null,
-    depth = off ? clamp(0.15 + (cr.lat - ROADW - 0.3) / 2.5, 0, 1) * cr.offK : 0;
-  const am = cr.air ? 0 : 1,
-    gx = cr.air ? 0 : (hAt(cr.x + 0.5, cr.z) - hAt(cr.x - 0.5, cr.z)) * 0.22,
-    gz = cr.air ? 0 : (hAt(cr.x, cr.z + 0.5) - hAt(cr.x, cr.z - 0.5)) * 0.22;
+  const ground = groundUnderCar(cr, offRoad);
   let spinAny = false,
-    limAny = false;
-  for (let s = 0; s < SUB; s++) {
-    const dt = DT / SUB,
-      cs = Math.cos(cr.h),
-      sn = Math.sin(cr.h);
-    const u = cr.vx * cs + cr.vz * sn,
-      v = -cr.vx * sn + cr.vz * cs,
-      au = Math.abs(u),
-      r = cr.r,
-      m = cr.m,
-      a = cr.a,
-      b = cr.b,
-      L = cr.L,
-      dl = cr.delta;
-    const FzF = Math.max(0.2 * m * GR, (m * GR * b) / L - (m * cr.ax * cr.cg) / L),
-      FzR = Math.max(0.2 * m * GR, (m * GR * a) / L + (m * cr.ax * cr.cg) / L);
-    const bm = (cr.bumpT > 0 ? 0.55 : 1) * am,
-      asp = !off && ASPH[cr.idx] ? cr.muA : 1,
-      muF = (off ? cr.muOff : cr.muF * asp) * bm,
-      muR = (off ? cr.muOff : cr.muR * asp) * bm,
-      DF = muF * FzF,
-      DR = muR * FzR;
-    let Fd = 0,
-      rev = false;
-    if (inp.thr > 0) {
-      if (u < cr.vmax) Fd = inp.thr * Math.min(cr.Fpeak, cr.P / Math.max(au, 1));
-      else limAny = true;
-    }
-    if (inp.brk > 0 && u < 1.5 && !inp.stop) {
-      rev = true;
-      if (u > -6) Fd = -inp.brk * cr.Fpeak * 0.3;
-    }
-    const lk = cr.launch > 0 ? (cr.launchK > 0 ? 1.12 : 0.6) : 1;
-    if (cr.launch > 0 && cr.launchK > 0) Fd *= 1.12;
-    let FxR = Fd * cr.split,
-      FxF = Fd * (1 - cr.split);
-    const cf = Math.min(1, Math.abs(r) * 1.5),
-      capF = DF * cr.trF * (1 - 0.3 * (1 - cr.diff) * cf) * lk,
-      capR = DR * cr.trR * (1 - 0.3 * (1 - cr.diff) * cf) * lk;
-    let spF = false,
-      spR = false;
-    const tk = 0.8;
-    /* a spinning tyre still digs: a share (SPE) of the pull past the grip pushes on, up to SPX more, so a stronger engine is quicker on snow too */
-    if (Math.abs(FxF) > capF * tk) {
-      FxF = Math.sign(FxF) * capF * (tk + Math.min(SPX, (Math.abs(FxF) / capF - tk) * SPE));
-      spF = true;
-    }
-    if (Math.abs(FxR) > capR * tk) {
-      FxR = Math.sign(FxR) * capR * (tk + Math.min(SPX, (Math.abs(FxR) / capR - tk) * SPE));
-      spR = true;
-    }
-    if (spF || spR) spinAny = true;
-    let lkF = false,
-      lkR = false;
-    if (inp.brk > 0 && !rev) {
-      const Fb = inp.brk * m * GR * (muF + muR) * 0.5,
-        bF = Fb * cr.bias,
-        bR = Fb * (1 - cr.bias),
-        sg = Math.sign(u);
-      FxF -= sg * Math.min(bF, DF * 0.95);
-      FxR -= sg * Math.min(bR, DR * 0.95);
-      lkF = bF > DF * 0.95;
-      lkR = bR > DR * 0.95;
-    }
-    if (inp.hb) FxR -= Math.sign(u) * Math.min(DR * 0.5, au * m * 2);
-    const uu = Math.max(au, 2.5),
-      aF = Math.atan2(v + a * r, uu) - dl * (u < -0.5 ? -1 : 1),
-      aR = Math.atan2(v - b * r, uu);
-    let FyF = -DF * Math.sin(1.3 * Math.atan(cr.B * aF)),
-      FyR = -DR * Math.sin(1.3 * Math.atan(cr.B * aR));
-    const dri =
-      cr.cs && au > 10 && !off ? DRI * clamp((Math.abs(inp.steer) - 0.5) / 0.5, 0, 1) * clamp(inp.thr * 1.5, 0, 1) : 0;
-    const latF =
-        Math.sqrt(Math.max(0, DF * DF - (FxF / cr.trF) ** 2)) * (spF ? 0.85 : 1) * (lkF ? (cr.cs ? 0.85 : 0.3) : 1),
-      latR =
-        Math.sqrt(Math.max(0, DR * DR - (FxR / cr.trR) ** 2)) *
-        (spR ? 0.8 : 1) *
-        (lkR ? (cr.cs ? 0.85 : 0.3) : 1) *
-        (inp.hb ? 0.3 : 1) *
-        (1 - dri);
-    FyF = clamp(FyF, -latF, latF);
-    FyR = clamp(FyR, -latR, latR);
-    const roll =
-        (off ? cr.rollOff : cr.rollRoad) * m * GR * clamp(u / 0.5, -1, 1) +
-        (OD ? depth * (OD[0] + (OD[1] * au) / 10) * m * GR * clamp(u / 0.5, -1, 1) * am : 0),
-      drag = AERO * u * au,
-      cd = Math.cos(dl),
-      sd = Math.sin(dl);
-    const Fx = FxF * cd - FyF * sd + FxR - drag - roll,
-      Fy = FxF * sd + FyF * cd + FyR;
-    let Mz = a * (FyF * cd + FxF * sd) - b * FyR - cr.diff * 0.25 * Math.abs(Fd) * r * am;
-    if (au > 3 && !cr.air) {
-      const beta = Math.atan2(v, au),
-        ex = Math.abs(beta) - cr.betaT;
-      if (ex > 0) Mz += Math.sign(beta) * cr.I * cr.betaK * ex * (u < 0 ? -1 : 1);
-    }
-    if (cr.cs && u > 4 && !cr.air) {
-      const beta = Math.atan2(v, au),
-        cst = inp.steer * Math.sign(beta);
-      if (cst > 0.05 && Math.abs(beta) > 0.05) {
-        Mz += cr.I * cst * (CSP * Math.sign(beta) * Math.min(0.6, Math.abs(beta)) - CSD * r);
-      }
-    }
-    if (cr.cs && u > 4 && !cr.air && inp.thr > 0.15) {
-      const beta = Math.atan2(v, au),
-        ab = Math.abs(beta);
-      if (ab > 0.05) {
-        const into = inp.steer * Math.sign(r) > 0.3 ? (ab < 0.6 ? 0.15 : 0.6) : 1;
-        Mz += cr.I * inp.thr * into * (TSA * Math.sign(beta) * Math.min(0.5, ab) - TSD * r * Math.min(1, ab * 3));
-      }
-    }
-    /* arcade assist (player only): yaw follows the steering, and the path bends toward where the nose points,
-     so a full-throttle slide carries through the corner and a straight stop stays straight */
-    if (cr.cs && ARC && u > 4 && !cr.air) {
-      const be = Math.atan2(v, au),
-        rT = clamp(
-          (inp.steer * ARA * cr.rot * (1 + ARO * inp.thr * Math.abs(inp.steer))) / Math.max(Math.hypot(u, v), 9),
-          -1.3,
-          1.3
-        ),
-        k =
-          (inp.hb ? 0.25 : 1) *
-          (Math.abs(inp.steer) < 0.15 ? ARD : ARY) *
-          (1 + inp.brk) *
-          (Math.abs(be) > 0.55 && (rT - r) * be < 0 ? 0.3 : 1);
-      Mz += cr.I * k * (rT - r);
-    }
-    let Fxa = Fx;
-    if (cr.cs && ARC && u > 8 && !cr.air) {
-      const ab = Math.abs(Math.atan2(v, au));
-      if (ab > 0.2) Fxa -= m * GR * ASC * Math.min(1, (ab - 0.2) / 0.4);
-    }
-    const ax = Fxa / m,
-      ay = Fy / m;
-    cr.ax += (ax - cr.ax) * 0.1;
-    cr.vx += (cs * ax - sn * ay - GR * gx) * dt;
-    cr.vz += (sn * ax + cs * ay - GR * gz) * dt;
-    if (cr.cs && ARC && u > 4 && !cr.air) {
-      const vv = Math.hypot(cr.vx, cr.vz),
-        be = Math.atan2(v, au);
-      if (Math.abs(be) > 0.01) {
-        const w =
-            Math.min(Math.abs(be), ((AVA * cr.gk * (off ? 0.8 : 1) * GR) / vv) * dt * (0.5 + 0.5 * inp.thr)) *
-            Math.sign(be),
-          c2 = Math.cos(w),
-          s2 = Math.sin(w),
-          x2 = cr.vx * c2 + cr.vz * s2,
-          z2 = -cr.vx * s2 + cr.vz * c2;
-        cr.vx = x2;
-        cr.vz = z2;
-      }
-    }
-    let nr = r + (Mz / cr.I) * dt;
-    /* nearly stopped: the yaw follows the wheels and a slow sideways creep dies away. Counted from the whole speed, not the forward part,
-     so a car swung sideways by the handbrake keeps its slide instead of stopping dead */
-    const spd3 = Math.hypot(u, v);
-    if (spd3 < 3 && !cr.air) {
-      const k = spd3 / 3,
-        kin = (u * Math.tan(dl)) / L;
-      nr = nr * k + kin * (1 - k);
-      const u2 = cr.vx * cs + cr.vz * sn,
-        v2 = (-cr.vx * sn + cr.vz * cs) * (0.9 + 0.1 * k);
-      cr.vx = cs * u2 - sn * v2;
-      cr.vz = sn * u2 + cs * v2;
-    }
-    cr.r = nr;
-    cr.h += nr * dt;
-    cr.x += (cr.vx * dt) / S;
-    cr.z += (cr.vz * dt) / S;
-    cr.aF = aF;
-    cr.aR = aR;
+    limiterAny = false;
+  for (let s = 0; s < SUBSTEPS; s++) {
+    const sub = physSubstep(cr, inp, offRoad, ground);
+    if (sub.limiter) limiterAny = true;
+    if (sub.spinning) spinAny = true;
   }
+  updateReadouts(cr, inp, spinAny, limiterAny);
+  checkBottoming(cr, offRoad, isPlayer);
+  recordTelemetry(cr, inp, limiterAny, offRoad);
+  stepHeight(cr, isPlayer);
+  checkPotholes(cr, isPlayer);
+  cr.bounce = bodyBounce(cr, offRoad);
+}
+
+/* the front wheels turn toward the steering input, at most STEER_RATE per tick and within the lock at this speed */
+function turnWheels(cr, inp) {
+  const forward = cr.vx * Math.cos(cr.h) + cr.vz * Math.sin(cr.h);
+  cr.delta += clamp(inp.steer * maxSteerAngle(forward) - cr.delta, -STEER_RATE, STEER_RATE);
+}
+
+/* the ground under the car for this tick: whether the wheels touch it, its slope (gravity pulls the car down it),
+   and off the road the drag of ploughing through it and how deep the car is in it */
+function groundUnderCar(cr, offRoad) {
+  const slopePull = 0.22;
+  return {
+    onGround: cr.air ? 0 : 1,
+    slopeX: cr.air ? 0 : (hAt(cr.x + 0.5, cr.z) - hAt(cr.x - 0.5, cr.z)) * slopePull,
+    slopeZ: cr.air ? 0 : (hAt(cr.x, cr.z + 0.5) - hAt(cr.x, cr.z - 0.5)) * slopePull,
+    offDrag: offRoad ? OFFROAD_DRAG[dirtSurf()] || OFFROAD_DRAG.snow : null,
+    /* from the verge to full depth over 2.5 world units; a lower car digs in deeper */
+    offDepth: offRoad ? clamp(0.15 + (cr.lat - ROAD_EDGE - OFF_ROAD_MARGIN) / 2.5, 0, 1) * cr.offK : 0
+  };
+}
+
+/* the engine's push on the road: full power is capped by the gearing's pull (Fpeak) at low speed and falls off as power / speed.
+   Holding the brake when (nearly) stopped reverses. Returns the force and whether the car is reversing or on the rev limiter */
+function driveForce(cr, inp, forward, absForward) {
+  let force = 0,
+    reversing = false,
+    limiter = false;
+  if (inp.thr > 0) {
+    if (forward < cr.vmax) force = inp.thr * Math.min(cr.Fpeak, cr.P / Math.max(absForward, 1));
+    else limiter = true;
+  }
+  if (inp.brk > 0 && forward < 1.5 && !inp.stop) {
+    reversing = true;
+    if (forward > -6) force = -inp.brk * cr.Fpeak * 0.3;
+  }
+  if (cr.launch > 0 && cr.launchK > 0) force *= LAUNCH_GRIP_GOOD;
+  return { force, reversing, limiter };
+}
+
+/* a wheel asked to push harder than its grip allows spins: the push is cut to what the tyre can take, plus a little dig */
+function limitWheelspin(push, cap) {
+  if (Math.abs(push) > cap * TRACTION_SLIP_START) {
+    push =
+      Math.sign(push) *
+      cap *
+      (TRACTION_SLIP_START + Math.min(SPIN_PUSH_MAX, (Math.abs(push) / cap - TRACTION_SLIP_START) * SPIN_PUSH_SHARE));
+    return { push, spinning: true };
+  }
+  return { push, spinning: false };
+}
+
+/* the side force a tyre gives at this slip angle (the magic formula), for an axle that can take `grip` newtons */
+function tyreSideForce(grip, stiffness, slipAngle) {
+  return -grip * Math.sin(TYRE_CURVE_SHAPE * Math.atan(stiffness * slipAngle));
+}
+
+/* the player's driving aids, each adding to the yaw moment. slideAngle is the angle between the car's nose and its path */
+function slideStability(cr, yawMoment, forward, absForward, slideAngle) {
+  /* past betaT the car's own stability turns the nose back toward the path */
+  if (absForward > 3 && !cr.air) {
+    const excess = Math.abs(slideAngle) - cr.betaT;
+    if (excess > 0) yawMoment += Math.sign(slideAngle) * cr.I * cr.betaK * excess * (forward < 0 ? -1 : 1);
+  }
+  return yawMoment;
+}
+function countersteerAid(cr, inp, yawMoment, forward, slideAngle, yawRate) {
+  if (cr.cs && forward > 4 && !cr.air) {
+    const against = inp.steer * Math.sign(slideAngle);
+    if (against > 0.05 && Math.abs(slideAngle) > 0.05) {
+      yawMoment +=
+        cr.I *
+        against *
+        (COUNTERSTEER_GAIN * Math.sign(slideAngle) * Math.min(0.6, Math.abs(slideAngle)) - COUNTERSTEER_DAMP * yawRate);
+    }
+  }
+  return yawMoment;
+}
+function throttleSlideAid(cr, inp, yawMoment, forward, slideAngle, yawRate) {
+  if (cr.cs && forward > 4 && !cr.air && inp.thr > 0.15) {
+    const angle = Math.abs(slideAngle);
+    if (angle > 0.05) {
+      /* steering further into the turn lets a small slide grow, but holds a big one */
+      const into = inp.steer * Math.sign(yawRate) > 0.3 ? (angle < 0.6 ? 0.15 : 0.6) : 1;
+      yawMoment +=
+        cr.I *
+        inp.thr *
+        into *
+        (THROTTLE_SLIDE_GAIN * Math.sign(slideAngle) * Math.min(0.5, angle) -
+          THROTTLE_SLIDE_DAMP * yawRate * Math.min(1, angle * 3));
+    }
+  }
+  return yawMoment;
+}
+/* arcade assist: the yaw follows the steering, so a full-throttle slide carries through the corner and a straight stop stays straight */
+function arcadeYawAid(cr, inp, yawMoment, forward, sideways, slideAngle, yawRate) {
+  if (cr.cs && ARCADE_ASSIST && forward > 4 && !cr.air) {
+    const targetYaw = clamp(
+        (inp.steer * ASSIST_YAW_TARGET * cr.rot * (1 + ASSIST_THROTTLE_ROTATION * inp.thr * Math.abs(inp.steer))) /
+          Math.max(Math.hypot(forward, sideways), 9),
+        -1.3,
+        1.3
+      ),
+      gain =
+        (inp.hb ? 0.25 : 1) *
+        (Math.abs(inp.steer) < 0.15 ? ASSIST_STRAIGHT_GAIN : ASSIST_YAW_GAIN) *
+        (1 + inp.brk) *
+        /* a big slide the assist would only make bigger is left to the driver */
+        (Math.abs(slideAngle) > 0.55 && (targetYaw - yawRate) * slideAngle < 0 ? 0.3 : 1);
+    yawMoment += cr.I * gain * (targetYaw - yawRate);
+  }
+  return yawMoment;
+}
+/* arcade assist: the path bends toward where the nose points, as far as the car's grip allows */
+function arcadePathBend(cr, inp, offRoad, forward, absForward, sideways, dt) {
+  if (cr.cs && ARCADE_ASSIST && forward > 4 && !cr.air) {
+    const speed = Math.hypot(cr.vx, cr.vz),
+      slideAngle = Math.atan2(sideways, absForward);
+    if (Math.abs(slideAngle) > 0.01) {
+      const turn =
+          Math.min(
+            Math.abs(slideAngle),
+            ((ASSIST_PATH_BEND * cr.gk * (offRoad ? 0.8 : 1) * GRAVITY) / speed) * dt * (0.5 + 0.5 * inp.thr)
+          ) * Math.sign(slideAngle),
+        c = Math.cos(turn),
+        s = Math.sin(turn),
+        vx = cr.vx * c + cr.vz * s,
+        vz = -cr.vx * s + cr.vz * c;
+      cr.vx = vx;
+      cr.vz = vz;
+    }
+  }
+}
+
+/* one substep of the tyre forces (a bicycle model: one front and one rear wheel), moving the car on by TICK / SUBSTEPS.
+   Returns whether a driven wheel spun and whether the engine hit the rev limiter */
+function physSubstep(cr, inp, offRoad, ground) {
+  const dt = TICK / SUBSTEPS,
+    cs = Math.cos(cr.h),
+    sn = Math.sin(cr.h);
+  /* the velocity in the car's own frame */
+  const forward = cr.vx * cs + cr.vz * sn,
+    sideways = -cr.vx * sn + cr.vz * cs,
+    absForward = Math.abs(forward),
+    yawRate = cr.r,
+    mass = cr.m,
+    toFront = cr.a, // centre of gravity to the front axle
+    toRear = cr.b, // centre of gravity to the rear axle
+    wheelbase = cr.L,
+    steerAngle = cr.delta;
+
+  /* the weight on each axle: braking (negative cr.ax) moves weight forward, the more the higher the centre of gravity */
+  const loadFront = Math.max(
+      MIN_AXLE_LOAD * mass * GRAVITY,
+      (mass * GRAVITY * toRear) / wheelbase - (mass * cr.ax * cr.cg) / wheelbase
+    ),
+    loadRear = Math.max(
+      MIN_AXLE_LOAD * mass * GRAVITY,
+      (mass * GRAVITY * toFront) / wheelbase + (mass * cr.ax * cr.cg) / wheelbase
+    );
+
+  /* the grip each axle has: off the road the loose stuff decides; a bump halves it for a moment; in the air there is none */
+  const bumpGrip = (cr.bumpT > 0 ? 0.55 : 1) * ground.onGround,
+    tarmacGrip = !offRoad && ASPH[cr.idx] ? cr.muA : 1,
+    muFront = (offRoad ? cr.muOff : cr.muF * tarmacGrip) * bumpGrip,
+    muRear = (offRoad ? cr.muOff : cr.muR * tarmacGrip) * bumpGrip,
+    gripFront = muFront * loadFront,
+    gripRear = muRear * loadRear;
+
+  /* the engine's push, split between the axles by the drivetrain, and cut where a wheel spins.
+     An open diff in a corner lets the inside wheel spin earlier */
+  const drive = driveForce(cr, inp, forward, absForward),
+    launchGrip = cr.launch > 0 ? (cr.launchK > 0 ? LAUNCH_GRIP_GOOD : LAUNCH_GRIP_BAD) : 1;
+  let pushRear = drive.force * cr.split,
+    pushFront = drive.force * (1 - cr.split);
+  const cornering = Math.min(1, Math.abs(yawRate) * 1.5),
+    capFront = gripFront * cr.trF * (1 - 0.3 * (1 - cr.diff) * cornering) * launchGrip,
+    capRear = gripRear * cr.trR * (1 - 0.3 * (1 - cr.diff) * cornering) * launchGrip;
+  const spinFront = limitWheelspin(pushFront, capFront),
+    spinRear = limitWheelspin(pushRear, capRear);
+  pushFront = spinFront.push;
+  pushRear = spinRear.push;
+
+  /* the brakes, shared by the brake bias; a wheel braked past its grip locks */
+  let lockFront = false,
+    lockRear = false;
+  if (inp.brk > 0 && !drive.reversing) {
+    const brakeForce = inp.brk * mass * GRAVITY * (muFront + muRear) * 0.5,
+      brakeFront = brakeForce * cr.bias,
+      brakeRear = brakeForce * (1 - cr.bias),
+      direction = Math.sign(forward);
+    pushFront -= direction * Math.min(brakeFront, gripFront * 0.95);
+    pushRear -= direction * Math.min(brakeRear, gripRear * 0.95);
+    lockFront = brakeFront > gripFront * 0.95;
+    lockRear = brakeRear > gripRear * 0.95;
+  }
+  if (inp.hb) pushRear -= Math.sign(forward) * Math.min(gripRear * 0.5, absForward * mass * 2);
+
+  /* the slip angles: how far each wheel's path is from where it points */
+  const slipSpeed = Math.max(absForward, 2.5),
+    slipFront = Math.atan2(sideways + toFront * yawRate, slipSpeed) - steerAngle * (forward < -0.5 ? -1 : 1),
+    slipRear = Math.atan2(sideways - toRear * yawRate, slipSpeed);
+  let sideFront = tyreSideForce(gripFront, cr.B, slipFront),
+    sideRear = tyreSideForce(gripRear, cr.B, slipRear);
+
+  /* the friction circle: grip used to push or brake is not there for cornering. A spinning or locked wheel, the handbrake
+     and power oversteer take more */
+  const powerOversteer =
+    cr.cs && absForward > 10 && !offRoad
+      ? POWER_OVERSTEER * clamp((Math.abs(inp.steer) - 0.5) / 0.5, 0, 1) * clamp(inp.thr * 1.5, 0, 1)
+      : 0;
+  const sideLimitFront =
+      Math.sqrt(Math.max(0, gripFront * gripFront - (pushFront / cr.trF) ** 2)) *
+      (spinFront.spinning ? 0.85 : 1) *
+      (lockFront ? (cr.cs ? 0.85 : 0.3) : 1),
+    sideLimitRear =
+      Math.sqrt(Math.max(0, gripRear * gripRear - (pushRear / cr.trR) ** 2)) *
+      (spinRear.spinning ? 0.8 : 1) *
+      (lockRear ? (cr.cs ? 0.85 : 0.3) : 1) *
+      (inp.hb ? 0.3 : 1) *
+      (1 - powerOversteer);
+  sideFront = clamp(sideFront, -sideLimitFront, sideLimitFront);
+  sideRear = clamp(sideRear, -sideLimitRear, sideLimitRear);
+
+  /* what holds the car back: rolling resistance, ploughing through the ground beside the road, and the air */
+  const rollDirection = clamp(forward / 0.5, -1, 1),
+    rolling =
+      (offRoad ? cr.rollOff : cr.rollRoad) * mass * GRAVITY * rollDirection +
+      (ground.offDrag
+        ? ground.offDepth *
+          (ground.offDrag[0] + (ground.offDrag[1] * absForward) / 10) *
+          mass *
+          GRAVITY *
+          rollDirection *
+          ground.onGround
+        : 0),
+    drag = AIR_DRAG * forward * absForward,
+    cosSteer = Math.cos(steerAngle),
+    sinSteer = Math.sin(steerAngle);
+
+  /* the total force in the car's frame, and the turning moment about its centre of gravity.
+     A locked diff resists turning while it drives */
+  const forceForward = pushFront * cosSteer - sideFront * sinSteer + pushRear - drag - rolling,
+    forceSideways = pushFront * sinSteer + sideFront * cosSteer + sideRear;
+  let yawMoment =
+    toFront * (sideFront * cosSteer + pushFront * sinSteer) -
+    toRear * sideRear -
+    cr.diff * 0.25 * Math.abs(drive.force) * yawRate * ground.onGround;
+  const slideAngle = Math.atan2(sideways, absForward);
+  yawMoment = slideStability(cr, yawMoment, forward, absForward, slideAngle);
+  yawMoment = countersteerAid(cr, inp, yawMoment, forward, slideAngle, yawRate);
+  yawMoment = throttleSlideAid(cr, inp, yawMoment, forward, slideAngle, yawRate);
+  yawMoment = arcadeYawAid(cr, inp, yawMoment, forward, sideways, slideAngle, yawRate);
+
+  /* the arcade assist scrubs speed in a big slide */
+  let forceForwardAided = forceForward;
+  if (cr.cs && ARCADE_ASSIST && forward > 8 && !cr.air) {
+    const angle = Math.abs(slideAngle);
+    if (angle > 0.2) forceForwardAided -= mass * GRAVITY * ASSIST_SLIDE_SCRUB * Math.min(1, (angle - 0.2) / 0.4);
+  }
+
+  /* move the car: accelerate (and slide down slopes), bend the path, turn */
+  const accelForward = forceForwardAided / mass,
+    accelSideways = forceSideways / mass;
+  cr.ax += (accelForward - cr.ax) * 0.1;
+  cr.vx += (cs * accelForward - sn * accelSideways - GRAVITY * ground.slopeX) * dt;
+  cr.vz += (sn * accelForward + cs * accelSideways - GRAVITY * ground.slopeZ) * dt;
+  arcadePathBend(cr, inp, offRoad, forward, absForward, sideways, dt);
+  let newYawRate = yawRate + (yawMoment / cr.I) * dt;
+  /* nearly stopped: the yaw follows the wheels and a slow sideways creep dies away. Counted from the whole speed, not the forward part,
+     so a car swung sideways by the handbrake keeps its slide instead of stopping dead */
+  const speed = Math.hypot(forward, sideways);
+  if (speed < 3 && !cr.air) {
+    const k = speed / 3,
+      wheelYaw = (forward * Math.tan(steerAngle)) / wheelbase;
+    newYawRate = newYawRate * k + wheelYaw * (1 - k);
+    const f2 = cr.vx * cs + cr.vz * sn,
+      s2 = (-cr.vx * sn + cr.vz * cs) * (0.9 + 0.1 * k);
+    cr.vx = cs * f2 - sn * s2;
+    cr.vz = sn * f2 + cs * s2;
+  }
+  cr.r = newYawRate;
+  cr.h += newYawRate * dt;
+  cr.x += (cr.vx * dt) / S;
+  cr.z += (cr.vz * dt) / S;
+  cr.aF = slipFront;
+  cr.aR = slipRear;
+  return { spinning: spinFront.spinning || spinRear.spinning, limiter: drive.limiter };
+}
+
+/* what the rest of the game reads off the car: speed along and across it, whether it spins its wheels, is on the limiter or on the gas */
+function updateReadouts(cr, inp, spinAny, limiterAny) {
   const cs = Math.cos(cr.h),
     sn = Math.sin(cr.h);
   cr.u = cr.vx * cs + cr.vz * sn;
@@ -373,10 +563,14 @@ function physStep(cr, inp, isPlayer) {
   cr.spd = Math.hypot(cr.vx, cr.vz);
   cr.slipAmt = Math.abs(cr.vlat);
   cr.spin = spinAny && inp.thr > 0;
-  cr.lim = limAny;
+  cr.lim = limiterAny;
   cr.thrOn = inp.thr > 0.1;
+}
+
+/* a car set up too low or too soft for a bumpy road bottoms out now and then: a thump and a moment of less grip */
+function checkBottoming(cr, offRoad, isPlayer) {
   if (
-    !off &&
+    !offRoad &&
     cr.bottomRisk > 0 &&
     cr.spd > 5 &&
     (isPlayer ? PRND : ARND)() < cr.bottomRisk * Math.min(1, cr.spd / 20)
@@ -385,78 +579,91 @@ function physStep(cr, inp, isPlayer) {
     cr.tele.bottom++;
     if (isPlayer) sfxThump(0.07);
   }
+}
+
+/* the run data the setup notes are made from */
+function recordTelemetry(cr, inp, limiterAny, offRoad) {
   const t = cr.tele;
   t.n++;
-  if (limAny && inp.thr > 0) t.lim++;
+  if (limiterAny && inp.thr > 0) t.lim++;
   if (cr.spin && cr.spd > 9) t.spin++;
-  if (off) t.off++;
+  if (offRoad) t.off++;
   if (cr.spd > t.vtop) t.vtop = cr.spd;
+  /* understeer: the front slipping more than the rear while turning */
   if (Math.abs(cr.r) > 0.12 && cr.spd > 8) {
     t.us += Math.abs(cr.aF) - Math.abs(cr.aR);
     t.usN++;
   }
-  {
-    const gH = hAt(cr.x, cr.z),
-      GU = GR / S,
-      sp = cr.spd / S;
-    if (cr.yc == null) {
-      cr.yc = gH;
-      cr.vy = 0;
-    }
-    if (isPlayer) {
-      if (cr.air) {
-        cr.airF = (cr.airF || 0) + 1;
-        if (cr.airF == 26 && RS && !RS.airShot) {
-          RS.airShot = 1;
-          photoAsk(TRACKS[RS.ti].n + ' - BIG AIR', 'air');
-        }
-      } else cr.airF = 0;
-    }
+}
+
+/* the car's height: on the ground it follows the road; off a crest it takes off and flies until it lands */
+function stepHeight(cr, isPlayer) {
+  const groundH = hAt(cr.x, cr.z),
+    gravityW = GRAVITY / S, // gravity in world units
+    speedW = cr.spd / S; // speed in world units
+  if (cr.yc == null) {
+    cr.yc = groundH;
+    cr.vy = 0;
+  }
+  if (isPlayer) {
     if (cr.air) {
-      cr.vy -= GU * DT * (cr.airG || 1);
-      cr.yc += cr.vy * DT;
-      if (cr.yc <= gH) {
-        if (cr.vy < -2) {
-          cr.bumpT = 8;
-          if (isPlayer) {
-            sfxThump(Math.min(0.2, -cr.vy * 0.03));
-            RS.shake = Math.min(10, RS.shake - cr.vy * 1.5);
-          }
-        }
-        cr.yc = gH;
-        cr.vy = 0;
-        cr.air = false;
+      cr.airF = (cr.airF || 0) + 1;
+      if (cr.airF == 26 && RS && !RS.airShot) {
+        RS.airShot = 1;
+        photoAsk(TRACKS[RS.ti].n + ' - BIG AIR', 'air');
       }
-    } else {
-      const ux = sp > 0.1 ? cr.vx / S / sp : 0,
-        uz = sp > 0.1 ? cr.vz / S / sp : 0;
-      const hS = d => hAt(cr.x + ux * d, cr.z + uz * d);
-      cr.vy = ((hS(1.5) - hS(-1.5)) / 3) * sp;
-      cr.yc = gH;
-      /* the slope is read over three metres and the ground ahead is averaged, so ripples and potholes cannot launch the car */
-      if (sp > 4) {
-        const tau = 0.16,
-          L = sp * tau,
-          ah = (hS(L - 0.6) + hS(L) + hS(L + 0.6)) / 3,
-          pred = gH + cr.vy * tau - 0.5 * GU * tau * tau,
-          onJ = JUMPS.some(k => {
-            const d = cr.idx - k;
-            return d >= -4 && d <= 10;
-          });
-        if (ah < pred - (onJ ? 0.08 : 0.4)) {
-          cr.air = true;
-          cr.airG = 1;
-          /* off the lip of a real jump the car leaves at the angle of the ramp behind it, with a kick, and floats a little: big air on the jumps only.
-       Elsewhere the ground must fall well away first, so ripples and potholes do not launch the car */
-          if (onJ) {
-            const vb = ((gH - hS(-1.2)) / 1.2) * sp;
-            cr.vy = Math.max(cr.vy, vb) * JKICK;
-            cr.airG = 0.78;
-          }
-        }
+    } else cr.airF = 0;
+  }
+  if (cr.air) {
+    cr.vy -= gravityW * TICK * (cr.airG || 1);
+    cr.yc += cr.vy * TICK;
+    if (cr.yc <= groundH) landCar(cr, groundH, isPlayer);
+  } else followGround(cr, groundH, gravityW, speedW);
+}
+function landCar(cr, groundH, isPlayer) {
+  if (cr.vy < -2) {
+    cr.bumpT = 8;
+    if (isPlayer) {
+      sfxThump(Math.min(0.2, -cr.vy * 0.03));
+      RS.shake = Math.min(10, RS.shake - cr.vy * 1.5);
+    }
+  }
+  cr.yc = groundH;
+  cr.vy = 0;
+  cr.air = false;
+}
+function followGround(cr, groundH, gravityW, speedW) {
+  const dirX = speedW > 0.1 ? cr.vx / S / speedW : 0,
+    dirZ = speedW > 0.1 ? cr.vz / S / speedW : 0;
+  const heightAhead = d => hAt(cr.x + dirX * d, cr.z + dirZ * d);
+  cr.vy = ((heightAhead(1.5) - heightAhead(-1.5)) / 3) * speedW;
+  cr.yc = groundH;
+  /* the slope is read over three metres and the ground ahead is averaged, so ripples and potholes cannot launch the car */
+  if (speedW > 4) {
+    const tau = 0.16, // how far ahead in time the car looks for the ground falling away
+      lookAhead = speedW * tau,
+      groundAhead = (heightAhead(lookAhead - 0.6) + heightAhead(lookAhead) + heightAhead(lookAhead + 0.6)) / 3,
+      flightH = groundH + cr.vy * tau - 0.5 * gravityW * tau * tau,
+      onJump = JUMPS.some(k => {
+        const d = cr.idx - k;
+        return d >= -4 && d <= 10;
+      });
+    if (groundAhead < flightH - (onJump ? 0.08 : 0.4)) {
+      cr.air = true;
+      cr.airG = 1;
+      /* off the lip of a real jump the car leaves at the angle of the ramp behind it, with a kick, and floats a little: big air on the jumps only.
+         Elsewhere the ground must fall well away first, so ripples and potholes do not launch the car */
+      if (onJump) {
+        const rampVy = ((groundH - heightAhead(-1.2)) / 1.2) * speedW;
+        cr.vy = Math.max(cr.vy, rampVy) * JUMP_KICK;
+        cr.airG = 0.78;
       }
     }
   }
+}
+
+/* a pothole: a jolt and a moment of less grip, then the car cannot hit another for a while */
+function checkPotholes(cr, isPlayer) {
   if (cr.holeT > 0) cr.holeT--;
   else if (!cr.air && cr.spd > 7 && HOLE[Math.round(cr.x) * M + Math.round(cr.z)]) {
     cr.bumpT = 6;
@@ -466,11 +673,15 @@ function physStep(cr, inp, isPlayer) {
       RS.shake = Math.min(10, RS.shake + 3);
     }
   }
-  cr.bounce = cr.air
+}
+
+/* how much the body shakes on its springs, for the picture: more off the road and over bumps, more with speed */
+function bodyBounce(cr, offRoad) {
+  return cr.air
     ? 0
-    : ((off ? 0.05 : 0.012) + (cr.bumpT > 0 ? 0.06 : 0)) *
-      Math.abs(Math.sin(fr * 0.9 + cr.ph)) *
-      Math.min(1, cr.spd / 10);
+    : ((offRoad ? 0.05 : 0.012) + (cr.bumpT > 0 ? 0.06 : 0)) *
+        Math.abs(Math.sin(fr * 0.9 + cr.ph)) *
+        Math.min(1, cr.spd / 10);
 }
 
 function playerInput(cr) {
@@ -639,13 +850,13 @@ function hazWarn(p, R) {
    as physStep does it (the ramp's kick and the floaty gravity) at falling speeds, and the fastest one that lands close to the line
    and nearly straight becomes the speed limit at the lip. aiInput brakes for it like for a corner. */
 /* the kick off a jump's lip, on the ramp's own climb: 1.04 (was 1.3) makes the flight about 20% shorter */
-const JKICK = 1.04;
-let JUMPV = null,
-  JUMPT = null;
+const JUMP_KICK = 1.04;
+let JUMP_SPEED_LIMIT = null,
+  JUMP_SPEED_TRACK = null;
 function jumpSpeeds() {
-  JUMPT = T;
-  JUMPV = new Float32Array(PN).fill(99);
-  const GU = GR / S;
+  JUMP_SPEED_TRACK = T;
+  JUMP_SPEED_LIMIT = new Float32Array(PN).fill(99);
+  const GU = GRAVITY / S;
   for (const k0 of JUMPS) {
     /* the car leaves where the ramp is steepest, a few points before the crest; the ramp is not even across
    the road, so the steepest line anywhere on it counts */ let ks = k0,
@@ -673,14 +884,14 @@ function jumpSpeeds() {
       let x = lx,
         z = lz,
         y = h0,
-        vy = slope * sp * JKICK,
+        vy = slope * sp * JUMP_KICK,
         t = 0;
       while (t < 4) {
-        t += DT;
-        x += dx * sp * DT;
-        z += dz * sp * DT;
-        vy -= GU * 0.78 * DT;
-        y += vy * DT;
+        t += TICK;
+        x += dx * sp * TICK;
+        z += dz * sp * TICK;
+        vy -= GU * 0.78 * TICK;
+        y += vy * TICK;
         if (t > 0.05 && y <= hAt(x, z)) break;
       }
       let bi = k0,
@@ -699,69 +910,94 @@ function jumpSpeeds() {
         break;
       }
     }
-    for (let j = -14; j <= 2; j++) JUMPV[pi(k0 + j)] = Math.min(JUMPV[pi(k0 + j)], vOk);
+    for (let j = -14; j <= 2; j++) JUMP_SPEED_LIMIT[pi(k0 + j)] = Math.min(JUMP_SPEED_LIMIT[pi(k0 + j)], vOk);
   }
 }
+/* ---------- the rivals' driving ---------- */
+/* a rival drives by looking down the road: it brakes for the slowest corner (or jump) it can still reach, steers for a point ahead
+   on its racing line, and eases off the throttle when its tyres slip (its own traction control, cr.tc) */
 function aiInput(cr) {
   const ai = cr.ai,
-    segM = (pathLen / PN) * S,
-    u = cr.u,
-    au = Math.abs(u);
-  if (JUMPT !== T) jumpSpeeds();
-  if (cr.dnf) return { thr: 0, brk: au > 1 ? 0.35 : 1, steer: 0, hb: false, stop: true };
-  const E = cr.err;
-  const muE = Math.min(cr.muF, cr.muR) * (ai.mu || 0.78) * ai.skill;
-  let tgt = 99,
-    dist = 0;
-  const need = (u * u) / (2 * muE * GR * 0.5) + 12;
-  const late = E && E.t == 'late' ? 1.4 : 1;
-  for (let j = 0; j < 200 && dist < need; j++) {
-    const k = pi(cr.idx + j),
-      vl = Math.min(Math.sqrt((muE * GR) / (CURV[k] + 1e-4)), JUMPV[k]),
-      allow = Math.sqrt(vl * vl + 2 * muE * GR * 0.5 * Math.max(0, dist - 3)) * late;
-    if (allow < tgt) tgt = allow;
-    dist += SEGL[k];
-  }
-  const ahead = Math.max(3, Math.round((6 + au * 0.5) / segM)),
-    k = pi(cr.idx + ahead),
-    lo = hazLo(cr.idx, ai.line * Math.sin(cr.idx * 0.02 + ai.ph) * 0.5 + (E && E.t == 'wide' ? E.side * 3.2 : 0));
-  const tx = PX[k] - TZ[k] * lo,
-    tz = PZ[k] + TX[k] * lo,
-    Ld = Math.max(3, Math.hypot(tx - cr.x, tz - cr.z) * S),
-    errH = wrapA(Math.atan2(tz - cr.z, tx - cr.x) - cr.h);
-  const beta = au > 3 ? Math.atan2(cr.vlat, au) : 0,
-    maxD = 0.55 / (1 + (u * u) / 600);
-  const i0 = cr.idx,
-    side = (cr.x - PX[i0]) * -TZ[i0] + (cr.z - PZ[i0]) * TX[i0] - lo,
-    kS = Math.sign(KV[pi(i0 + 3)]) * CURV[pi(i0 + 3)];
-  let dl =
-    Math.atan((cr.L * 2 * Math.sin(errH)) / Ld) + beta * 0.6 + 0.3 * (u * kS - cr.r) - clamp(side * 0.05, -0.12, 0.12);
-  if (u < -0.5) dl = -dl;
-  const steer = clamp(dl / maxD, -1, 1);
+    forward = cr.u,
+    absForward = Math.abs(forward);
+  if (JUMP_SPEED_TRACK !== T) jumpSpeeds();
+  if (cr.dnf) return { thr: 0, brk: absForward > 1 ? 0.35 : 1, steer: 0, hb: false, stop: true };
+  const mistake = cr.err,
+    /* the grip the rival dares to use */
+    grip = Math.min(cr.muF, cr.muR) * (ai.mu || 0.78) * ai.skill;
+  const targetSpeed = aiTargetSpeed(cr, forward, grip, mistake && mistake.t == 'late' ? 1.4 : 1),
+    line = hazLo(
+      cr.idx,
+      ai.line * Math.sin(cr.idx * 0.02 + ai.ph) * 0.5 + (mistake && mistake.t == 'wide' ? mistake.side * 3.2 : 0)
+    ),
+    steer = aiSteer(cr, forward, absForward, line);
   let thr = 0,
     brk = 0;
-  const slide = Math.abs(cr.aR);
-  if (u < tgt - 0.5) thr = 1;
-  else if (u > tgt + 0.8) brk = clamp((u - tgt) * 0.5, 0, 0.85);
+  if (forward < targetSpeed - 0.5) thr = 1;
+  else if (forward > targetSpeed + 0.8) brk = clamp((forward - targetSpeed) * 0.5, 0, 0.85);
   else thr = 0.45;
-  cr.tc = cr.tc == null ? 1 : cr.tc;
-  if (au > 6 && (cr.spin || slide > 0.22 || Math.abs(cr.aF) > 0.17)) cr.tc = Math.max(0.05, cr.tc * 0.85);
-  else cr.tc = Math.min(1, cr.tc + 0.025);
-  if (au < 8) cr.tc = Math.max(cr.tc, 0.75);
+  aiTractionControl(cr, absForward);
   const corner = clamp(CURV[cr.idx] * 40, 0, 1);
   thr *= cr.tc * (1 - 0.35 * corner);
-  if (E && E.t == 'spin' && RS.time < E.t0 + 0.45) return { thr: 1, brk: 0, steer: E.side, hb: true };
+  if (mistake && mistake.t == 'spin' && RS.time < mistake.t0 + 0.45)
+    return { thr: 1, brk: 0, steer: mistake.side, hb: true };
+  /* stuck against something: back out for a moment with the wheels turned the other way */
   if (cr.rev > 0) {
     cr.rev--;
     return { thr: 0, brk: 1, steer: -steer, hb: false };
   }
-  if (au < 1 && thr > 0) cr.stuck++;
+  if (absForward < 1 && thr > 0) cr.stuck++;
   else cr.stuck = Math.max(0, cr.stuck - 2);
   if (cr.stuck > 90) {
     cr.rev = 50;
     cr.stuck = 0;
   }
   return { thr, brk, steer, hb: false };
+}
+/* the speed to drive at now: the lowest of what every corner and jump within braking distance allows, given that the car can
+   still brake (with half its grip) over the road between. A rival late on the brakes (lateFactor) overestimates it */
+function aiTargetSpeed(cr, forward, grip, lateFactor) {
+  let target = 99,
+    dist = 0;
+  const brakingDist = (forward * forward) / (2 * grip * GRAVITY * 0.5) + 12;
+  for (let j = 0; j < 200 && dist < brakingDist; j++) {
+    const k = pi(cr.idx + j),
+      cornerSpeed = Math.min(Math.sqrt((grip * GRAVITY) / (CURV[k] + 1e-4)), JUMP_SPEED_LIMIT[k]),
+      allowed = Math.sqrt(cornerSpeed * cornerSpeed + 2 * grip * GRAVITY * 0.5 * Math.max(0, dist - 3)) * lateFactor;
+    if (allowed < target) target = allowed;
+    dist += SEGL[k];
+  }
+  return target;
+}
+/* steering: aim at a point ahead on the line (pure pursuit), catch a slide, follow the road's bend and keep near the line.
+   Returns the steering input, -1 to 1 */
+function aiSteer(cr, forward, absForward, line) {
+  const segMetres = (pathLen / PN) * S,
+    ahead = Math.max(3, Math.round((6 + absForward * 0.5) / segMetres)),
+    k = pi(cr.idx + ahead);
+  const aimX = PX[k] - TZ[k] * line,
+    aimZ = PZ[k] + TX[k] * line,
+    aimDist = Math.max(3, Math.hypot(aimX - cr.x, aimZ - cr.z) * S),
+    headingError = wrapA(Math.atan2(aimZ - cr.z, aimX - cr.x) - cr.h);
+  const slideAngle = absForward > 3 ? Math.atan2(cr.vlat, absForward) : 0;
+  const i0 = cr.idx,
+    offLine = (cr.x - PX[i0]) * -TZ[i0] + (cr.z - PZ[i0]) * TX[i0] - line,
+    roadBend = Math.sign(KV[pi(i0 + 3)]) * CURV[pi(i0 + 3)];
+  let wheelAngle =
+    Math.atan((cr.L * 2 * Math.sin(headingError)) / aimDist) +
+    slideAngle * 0.6 +
+    0.3 * (forward * roadBend - cr.r) -
+    clamp(offLine * 0.05, -0.12, 0.12);
+  if (forward < -0.5) wheelAngle = -wheelAngle;
+  return clamp(wheelAngle / maxSteerAngle(forward), -1, 1);
+}
+/* the rival's traction control: slipping tyres cut the throttle fast, grip brings it back slowly; at low speed it never cuts much */
+function aiTractionControl(cr, absForward) {
+  cr.tc = cr.tc == null ? 1 : cr.tc;
+  if (absForward > 6 && (cr.spin || Math.abs(cr.aR) > 0.22 || Math.abs(cr.aF) > 0.17))
+    cr.tc = Math.max(0.05, cr.tc * 0.85);
+  else cr.tc = Math.min(1, cr.tc + 0.025);
+  if (absForward < 8) cr.tc = Math.max(cr.tc, 0.75);
 }
 
 function aiErrors(cr, R) {
@@ -804,7 +1040,7 @@ function aiAssist(cr) {
     side = (cr.x - PX[i]) * nx + (cr.z - PZ[i]) * nz,
     ex = Math.abs(side) - 0.6;
   if (ex > 0) {
-    const pull = Math.min(6, ex * 5) * DT * Math.sign(side);
+    const pull = Math.min(6, ex * 5) * TICK * Math.sign(side);
     cr.vx -= nx * pull;
     cr.vz -= nz * pull;
     const vs = cr.vx * nx + cr.vz * nz;
@@ -1263,7 +1499,7 @@ function mkProfile(ti) {
   for (let k = 0; k < PN; k++) {
     const c = CURV[k],
       mk = ASPH[k] ? Math.max(mu, SURF.tarmac.mu) : mu;
-    v[k] = Math.min(vt, c > 1e-4 ? Math.sqrt((mk * GR * 1.2) / c) : vt);
+    v[k] = Math.min(vt, c > 1e-4 ? Math.sqrt((mk * GRAVITY * 1.2) / c) : vt);
   }
   v[SIDX] = 0;
   for (let k = SIDX + 1; k < PN; k++) v[k] = Math.min(v[k], Math.sqrt(v[k - 1] * v[k - 1] + 2 * 4.5 * SEGL[k - 1]));
@@ -1502,20 +1738,9 @@ function addTracks(cr) {
 }
 
 /* ---------- sessions ---------- */
+/* RS: the session being driven (null outside a race); LAST: the last finished run, for the run data screen */
 let RS = null,
-  LAST = null,
-  CSP = 8,
-  CSD = 4,
-  TSA = 4.5,
-  TSD = 1.6,
-  DRI = 0.14,
-  ARC = 1,
-  ARA = 20,
-  ARY = 2.5,
-  ARD = 4,
-  AVA = 1.1,
-  ARO = 1,
-  ASC = 0.3;
+  LAST = null;
 function aiSetup(cls, tr) {
   const C = CLASSES[cls],
     F = {
@@ -1662,67 +1887,22 @@ function natFlag(L, nm, R) {
   return L;
 }
 
+/* one tick of a session: the countdown, every car (input, physics, laps, mishaps), the cars touching, the recording, the splits,
+   the smoke and sparks, and the camera */
 function stepRace() {
   const R = RS;
   if (R.phase == 'pause') return;
   R.t++;
-  if (R.phase == 'count') {
-    if (R.t == 1 || R.t == 60 || R.t == 120) blip(440, 0.3, 0.07);
-    if (R.t >= 180) {
-      R.phase = 'go';
-      blip(880, 0.5, 0.08);
-      const p = R.player,
-        rv = p.lrpm || 0;
-      if (rv >= 0.5 && rv <= 0.82) {
-        p.launch = 90;
-        p.launchK = 1;
-        R.msg = 'PERFECT LAUNCH';
-        R.msg2 = '';
-        R.msgT = 80;
-      } else if (rv > 0.9) {
-        p.launch = 75;
-        p.launchK = -1;
-        R.msg = 'TOO MANY REVS';
-        R.msg2 = 'WHEELSPIN!';
-        R.msgT = 80;
-      }
-    }
-  } else R.time += 1 / 60;
+  if (R.phase == 'count') stepCountdown(R);
+  else R.time += 1 / 60;
   for (const cr of R.cars) {
     const isP = cr === R.player;
-    let inp;
     exFx(cr, R);
     if (R.phase == 'count') {
-      if (isP) {
-        const up = R.vin ? vinGet(R).up : !!(K.ArrowUp || K.KeyW || (PAD && PAD.thr > 0.4) || (TCH && TCH.thr > 0.4));
-        vinPut(R, { steer: 0, thr: 0, brk: 0, hb: false }, up);
-        cr.lrpm = clamp((cr.lrpm || 0) + (up ? 0.028 : -0.045), 0, 1);
-        cr.thrOn = !!up;
-        cr.lim = cr.lrpm >= 1;
-      }
-      cr.vx = cr.vz = cr.r = 0;
-      trackProg(cr);
+      holdOnStartLine(cr, R, isP);
       continue;
     }
-    if (isP)
-      inp =
-        cr.fin != null
-          ? {
-              thr: 0,
-              brk: R.doneT < 40 ? 0.35 : 1,
-              steer: R.vin ? 0 : playerInput(cr).steer * 0.6,
-              hb: false,
-              stop: true
-            }
-          : plIn(cr);
-    else {
-      inp = aiInput(cr);
-      if (cr.fin != null) {
-        inp.thr = 0;
-        inp.brk = 0.8;
-        inp.stop = true;
-      }
-    }
+    const inp = carInput(cr, R, isP);
     /* a test area session is recorded for its first VIN_MAX ticks; laps after that cannot be checked and stay off the world leaderboard */
     if (isP && R.vrec && R.vrec.length > VIN_MAX * 4) R.vrec = null;
     /* the test area starts without a countdown: the car waits on the parking brake until you touch the throttle or the brake */
@@ -1751,151 +1931,9 @@ function stepRace() {
       R.offRun = 0;
       blip(880, 0.2, 0.06);
     }
-    const ld = R.test ? Math.max(0, Math.floor(cr.prog / R.finP)) : cr.prog >= R.finP ? 1 : 0;
-    if (ld > cr.laps) {
-      const lt = R.time - cr.lapStart;
-      cr.lapT.push(lt);
-      cr.lapStart = R.time;
-      cr.laps = ld;
-      if (isP) onPlayerLap(lt);
-      if (cr.laps >= R.laps && cr.fin == null && R.mode != 'test') {
-        cr.fin = R.time;
-        if (
-          isP &&
-          !R.vin &&
-          R.vrec &&
-          (save.best[R.ti] == null || cr.fin < save.best[R.ti]) &&
-          typeof lbQueue == 'function'
-        ) {
-          /* a new personal best goes for validation at once, while the finish is still on screen */
-          R.lbQ = 1;
-          lbQueue(R.ti, cr.fin, save.car, R.spl && R.spl.length == SPLITS.length ? R.spl.slice() : null, runPack(R));
-        }
-        if (isP) {
-          R.phase = 'done';
-          blip(523, 0.3, 0.07);
-          setTimeout(() => blip(784, 0.5, 0.07), 200);
-          const tr = TRACKS[R.ti];
-          photoAsk(
-            R.mode == 'race' && !R.cars.some(c => c !== cr && c.fin != null)
-              ? tr.n + ' - STAGE WIN'
-              : save.best[R.ti] == null || cr.fin < save.best[R.ti]
-                ? tr.n + ' - NEW PERSONAL BEST'
-                : null,
-            'fin'
-          );
-        }
-      }
-    }
-    if (isP && R.phase == 'go' && cr.fin == null && !fade) {
-      cr.offT = cr.lat > 6 ? (cr.offT || 0) + 1 : 0;
-      if (cr.crashT > 0) cr.crashT--;
-      if (cr.offT > 75 || (cr.crashT == 1 && (cr.spd < 4 || cr.lat > 3.5)) || cr.stuckT > 170) {
-        cr.offT = 0;
-        cr.crashT = 0;
-        cr.stuckT = 0;
-        fadeTo(() => {
-          resetCar(cr);
-          R.camP = null;
-          R.msg = 'BACK ON THE ROAD';
-          R.msg2 = '';
-          R.msgT = 90;
-        });
-      }
-    }
-
-    if (isP) {
-      const vd = cr.vx * TX[cr.idx] + cr.vz * TZ[cr.idx];
-      cr.wrong = vd < -1 ? cr.wrong + 1 : Math.max(0, cr.wrong - 2);
-    }
-    if (isP && R.test && R.phase == 'go') {
-      /* the lap only stops counting after a long time well away from the road: cutting a corner or a wide slide is fine */ R.offRun =
-        cr.lat > 8 ? (R.offRun || 0) + 1 : 0;
-      if (R.offRun > 150) R.lapOff = true;
-      /* drive up to the garage to call it a day */
-      if (GARAGE_XZ && !fade && !R.leaving && Math.hypot(cr.x - GARAGE_XZ.x, cr.z - GARAGE_XZ.z) < 2.6) {
-        R.leaving = 1;
-        R.msg = 'BACK TO THE GARAGE';
-        R.msg2 = '';
-        R.msgT = 90;
-        fadeTo(() => finishSession(false));
-      }
-    }
-    if (isP) {
-      cr.stuckT = cr.spd < 1.5 && cr.thrIn > 0.5 ? cr.stuckT + 1 : 0;
-      if (R.phase == 'go' && cr.fin == null) {
-        hazWarn(cr, R);
-        paceNotes(cr, R);
-      }
-    }
-    /* old rally cars are fragile: now and then a rival's engine lets go on its own and starts smoking or burning */
-    if (!isP && !cr.wreck && R.phase == 'go' && cr.fin == null && R.time > 10 && ARND() < 1.5e-5) wreckCar(cr, false);
-    if (cr.sabo && !cr.wreck && !cr.dnf && R.phase == 'go' && cr.fin == null && R.time > cr.sabo.at) {
-      wreckCar(cr, false, cr.sabo.fire);
-      cr.sabo = null;
-    }
-    if (cr.wreck) {
-      if (!isP && cr.wreck.fire && !cr.dnf && R.time > cr.wreck.t0 + 4) {
-        cr.dnf = true;
-        cr.err = null;
-      }
-      const ch = Math.cos(cr.h),
-        sh = Math.sin(cr.h),
-        hx = cr.x + ch * 0.55,
-        hz = cr.z + sh * 0.55,
-        wv = (-cr.vx / S / 60) * 0.4,
-        wz = (-cr.vz / S / 60) * 0.4;
-      for (let i = 0; i < 2; i++)
-        addFx({
-          x: hx + (Math.random() - 0.5) * 0.3,
-          y: cr.y + 0.5,
-          z: hz + (Math.random() - 0.5) * 0.3,
-          vx: wv + 0.006 + (Math.random() - 0.5) * 0.01,
-          vy: 0.012 + Math.random() * 0.014,
-          vz: wz + 0.004 + (Math.random() - 0.5) * 0.01,
-          l: 140 + Math.random() * 90,
-          s: 0.18 + Math.random() * 0.12,
-          grow: 0.006,
-          c: cr.wreck.fire ? [38, 38, 42] : [88, 88, 92],
-          smoke: 1
-        });
-      if (cr.wreck.fire)
-        for (let i = 0; i < 3; i++) {
-          const cc = [
-            [255, 170, 40],
-            [255, 96, 24],
-            [255, 224, 90]
-          ][(Math.random() * 3) | 0];
-          addFx({
-            x: hx + (Math.random() - 0.5) * 0.5,
-            y: cr.y + 0.45,
-            z: hz + (Math.random() - 0.5) * 0.5,
-            vx: wv + (Math.random() - 0.5) * 0.01,
-            vy: 0.02 + Math.random() * 0.03,
-            vz: wz + (Math.random() - 0.5) * 0.01,
-            l: 14 + Math.random() * 14,
-            s: 0.14 + Math.random() * 0.12,
-            c: cc,
-            smoke: 1,
-            hot: 1
-          });
-        }
-    } else if (cr.dmg >= 4 && Math.random() < cr.dmg * 0.025) {
-      const ch = Math.cos(cr.h),
-        sh = Math.sin(cr.h);
-      addFx({
-        x: cr.x + ch * 0.6,
-        y: cr.y + 0.5,
-        z: cr.z + sh * 0.6,
-        vx: (Math.random() - 0.5) * 0.01 - (cr.vx / S / 60) * 0.5,
-        vy: 0.012 + Math.random() * 0.01,
-        vz: (Math.random() - 0.5) * 0.01 - (cr.vz / S / 60) * 0.5,
-        l: 40 + Math.random() * 30,
-        s: 0.12 + Math.random() * 0.12,
-        c: [96, 96, 100],
-        smoke: 1
-      });
-    }
+    checkLap(cr, R, isP);
+    if (isP) playerChecks(cr, R);
+    carMishaps(cr, R, isP);
     spawnSnow(cr);
     addTracks(cr);
     dirtStep(cr);
@@ -1904,6 +1942,217 @@ function stepRace() {
   recFrame(R);
   splitStep(R);
   if (R.msgT > 0) R.msgT--;
+  stepParticles();
+  for (const s of segs) s.a++;
+  wsStep(R.player);
+  stepCamera(R);
+}
+
+/* the countdown: three beeps a second apart, then GO. The revs held at GO decide the launch */
+function stepCountdown(R) {
+  if (R.t == 1 || R.t == 60 || R.t == 120) blip(440, 0.3, 0.07);
+  if (R.t < 180) return;
+  R.phase = 'go';
+  blip(880, 0.5, 0.08);
+  const p = R.player,
+    revs = p.lrpm || 0;
+  if (revs >= 0.5 && revs <= 0.82) {
+    p.launch = 90;
+    p.launchK = 1;
+    R.msg = 'PERFECT LAUNCH';
+    R.msg2 = '';
+    R.msgT = 80;
+  } else if (revs > 0.9) {
+    p.launch = 75;
+    p.launchK = -1;
+    R.msg = 'TOO MANY REVS';
+    R.msg2 = 'WHEELSPIN!';
+    R.msgT = 80;
+  }
+}
+/* during the countdown the cars stand still; the player revs the engine (lrpm) on the throttle */
+function holdOnStartLine(cr, R, isP) {
+  if (isP) {
+    const up = R.vin ? vinGet(R).up : !!(K.ArrowUp || K.KeyW || (PAD && PAD.thr > 0.4) || (TCH && TCH.thr > 0.4));
+    vinPut(R, { steer: 0, thr: 0, brk: 0, hb: false }, up);
+    cr.lrpm = clamp((cr.lrpm || 0) + (up ? 0.028 : -0.045), 0, 1);
+    cr.thrOn = !!up;
+    cr.lim = cr.lrpm >= 1;
+  }
+  cr.vx = cr.vz = cr.r = 0;
+  trackProg(cr);
+}
+/* this tick's controls: the player's (live or recorded), or the rival's own; past the finish every car slows to a stop */
+function carInput(cr, R, isP) {
+  if (isP)
+    return cr.fin != null
+      ? { thr: 0, brk: R.doneT < 40 ? 0.35 : 1, steer: R.vin ? 0 : playerInput(cr).steer * 0.6, hb: false, stop: true }
+      : plIn(cr);
+  const inp = aiInput(cr);
+  if (cr.fin != null) {
+    inp.thr = 0;
+    inp.brk = 0.8;
+    inp.stop = true;
+  }
+  return inp;
+}
+/* a lap done, or the stage: the time goes down, and for the player a finish ends the run (and a personal best goes off for validation) */
+function checkLap(cr, R, isP) {
+  const lapsDone = R.test ? Math.max(0, Math.floor(cr.prog / R.finP)) : cr.prog >= R.finP ? 1 : 0;
+  if (lapsDone <= cr.laps) return;
+  const lapTime = R.time - cr.lapStart;
+  cr.lapT.push(lapTime);
+  cr.lapStart = R.time;
+  cr.laps = lapsDone;
+  if (isP) onPlayerLap(lapTime);
+  if (cr.laps < R.laps || cr.fin != null || R.mode == 'test') return;
+  cr.fin = R.time;
+  if (
+    isP &&
+    !R.vin &&
+    R.vrec &&
+    (save.best[R.ti] == null || cr.fin < save.best[R.ti]) &&
+    typeof lbQueue == 'function'
+  ) {
+    /* a new personal best goes for validation at once, while the finish is still on screen */
+    R.lbQ = 1;
+    lbQueue(R.ti, cr.fin, save.car, R.spl && R.spl.length == SPLITS.length ? R.spl.slice() : null, runPack(R));
+  }
+  if (isP) {
+    R.phase = 'done';
+    blip(523, 0.3, 0.07);
+    setTimeout(() => blip(784, 0.5, 0.07), 200);
+    const tr = TRACKS[R.ti];
+    photoAsk(
+      R.mode == 'race' && !R.cars.some(c => c !== cr && c.fin != null)
+        ? tr.n + ' - STAGE WIN'
+        : save.best[R.ti] == null || cr.fin < save.best[R.ti]
+          ? tr.n + ' - NEW PERSONAL BEST'
+          : null,
+      'fin'
+    );
+  }
+}
+/* the player's car: put back on the road after a crash, a long time off it or being stuck; the wrong-way warning; the test area's
+   lap that stops counting far off the road, and the garage to drive back to; hazard warnings and pacenotes */
+function playerChecks(cr, R) {
+  if (R.phase == 'go' && cr.fin == null && !fade) {
+    cr.offT = cr.lat > 6 ? (cr.offT || 0) + 1 : 0;
+    if (cr.crashT > 0) cr.crashT--;
+    if (cr.offT > 75 || (cr.crashT == 1 && (cr.spd < 4 || cr.lat > 3.5)) || cr.stuckT > 170) {
+      cr.offT = 0;
+      cr.crashT = 0;
+      cr.stuckT = 0;
+      fadeTo(() => {
+        resetCar(cr);
+        R.camP = null;
+        R.msg = 'BACK ON THE ROAD';
+        R.msg2 = '';
+        R.msgT = 90;
+      });
+    }
+  }
+  const alongRoad = cr.vx * TX[cr.idx] + cr.vz * TZ[cr.idx];
+  cr.wrong = alongRoad < -1 ? cr.wrong + 1 : Math.max(0, cr.wrong - 2);
+  if (R.test && R.phase == 'go') {
+    /* the lap only stops counting after a long time well away from the road: cutting a corner or a wide slide is fine */
+    R.offRun = cr.lat > 8 ? (R.offRun || 0) + 1 : 0;
+    if (R.offRun > 150) R.lapOff = true;
+    /* drive up to the garage to call it a day */
+    if (GARAGE_XZ && !fade && !R.leaving && Math.hypot(cr.x - GARAGE_XZ.x, cr.z - GARAGE_XZ.z) < 2.6) {
+      R.leaving = 1;
+      R.msg = 'BACK TO THE GARAGE';
+      R.msg2 = '';
+      R.msgT = 90;
+      fadeTo(() => finishSession(false));
+    }
+  }
+  cr.stuckT = cr.spd < 1.5 && cr.thrIn > 0.5 ? cr.stuckT + 1 : 0;
+  if (R.phase == 'go' && cr.fin == null) {
+    hazWarn(cr, R);
+    paceNotes(cr, R);
+  }
+}
+/* engines that let go (on their own, or sabotaged), and the smoke and fire from a wrecked or badly damaged car */
+function carMishaps(cr, R, isP) {
+  /* old rally cars are fragile: now and then a rival's engine lets go on its own and starts smoking or burning */
+  if (!isP && !cr.wreck && R.phase == 'go' && cr.fin == null && R.time > 10 && ARND() < 1.5e-5) wreckCar(cr, false);
+  if (cr.sabo && !cr.wreck && !cr.dnf && R.phase == 'go' && cr.fin == null && R.time > cr.sabo.at) {
+    wreckCar(cr, false, cr.sabo.fire);
+    cr.sabo = null;
+  }
+  if (cr.wreck) {
+    /* a burning rival retires a few seconds later */
+    if (!isP && cr.wreck.fire && !cr.dnf && R.time > cr.wreck.t0 + 4) {
+      cr.dnf = true;
+      cr.err = null;
+    }
+    wreckSmoke(cr);
+  } else if (cr.dmg >= 4 && Math.random() < cr.dmg * 0.025) damageSmoke(cr);
+}
+/* smoke (and flames, if it burns) from under the bonnet of a wrecked car, blown back by its speed */
+function wreckSmoke(cr) {
+  const ch = Math.cos(cr.h),
+    sh = Math.sin(cr.h),
+    hoodX = cr.x + ch * 0.55,
+    hoodZ = cr.z + sh * 0.55,
+    windX = (-cr.vx / S / 60) * 0.4,
+    windZ = (-cr.vz / S / 60) * 0.4;
+  for (let i = 0; i < 2; i++)
+    addFx({
+      x: hoodX + (Math.random() - 0.5) * 0.3,
+      y: cr.y + 0.5,
+      z: hoodZ + (Math.random() - 0.5) * 0.3,
+      vx: windX + 0.006 + (Math.random() - 0.5) * 0.01,
+      vy: 0.012 + Math.random() * 0.014,
+      vz: windZ + 0.004 + (Math.random() - 0.5) * 0.01,
+      l: 140 + Math.random() * 90,
+      s: 0.18 + Math.random() * 0.12,
+      grow: 0.006,
+      c: cr.wreck.fire ? [38, 38, 42] : [88, 88, 92],
+      smoke: 1
+    });
+  if (cr.wreck.fire)
+    for (let i = 0; i < 3; i++) {
+      const flame = [
+        [255, 170, 40],
+        [255, 96, 24],
+        [255, 224, 90]
+      ][(Math.random() * 3) | 0];
+      addFx({
+        x: hoodX + (Math.random() - 0.5) * 0.5,
+        y: cr.y + 0.45,
+        z: hoodZ + (Math.random() - 0.5) * 0.5,
+        vx: windX + (Math.random() - 0.5) * 0.01,
+        vy: 0.02 + Math.random() * 0.03,
+        vz: windZ + (Math.random() - 0.5) * 0.01,
+        l: 14 + Math.random() * 14,
+        s: 0.14 + Math.random() * 0.12,
+        c: flame,
+        smoke: 1,
+        hot: 1
+      });
+    }
+}
+/* a puff of grey smoke from a badly damaged engine */
+function damageSmoke(cr) {
+  const ch = Math.cos(cr.h),
+    sh = Math.sin(cr.h);
+  addFx({
+    x: cr.x + ch * 0.6,
+    y: cr.y + 0.5,
+    z: cr.z + sh * 0.6,
+    vx: (Math.random() - 0.5) * 0.01 - (cr.vx / S / 60) * 0.5,
+    vy: 0.012 + Math.random() * 0.01,
+    vz: (Math.random() - 0.5) * 0.01 - (cr.vz / S / 60) * 0.5,
+    l: 40 + Math.random() * 30,
+    s: 0.12 + Math.random() * 0.12,
+    c: [96, 96, 100],
+    smoke: 1
+  });
+}
+/* smoke rises and spreads, sparks and stones fall; whatever hits the ground stops and fades faster */
+function stepParticles() {
   for (let k = fx.length - 1; k >= 0; k--) {
     const q = fx[k];
     q.x += q.vx;
@@ -1913,16 +2162,18 @@ function stepRace() {
     if (q.grow) q.s += q.grow;
     q.vx *= 0.97;
     q.vz *= 0.97;
-    const gh = hAt(q.x, q.z);
-    if (q.y < gh) {
-      q.y = gh + 0.01;
+    const groundH = hAt(q.x, q.z);
+    if (q.y < groundH) {
+      q.y = groundH + 0.01;
       q.vx = q.vy = q.vz = 0;
       q.l -= 2;
     }
     if (--q.l <= 0) killFx(k);
   }
-  for (const s of segs) s.a++;
-  wsStep(R.player);
+}
+/* the camera: after the finish it circles the car; in the cockpit view it sits in the driver's seat (with the rear-view mirror);
+   otherwise it follows behind, high up (camMode 0) or close (camMode 1). The session ends a few seconds after the finish */
+function stepCamera(R) {
   const p = R.player,
     velH = p.spd > 2 ? Math.atan2(p.vz, p.vx) : p.h;
   R.camHd += wrapA(velH - R.camHd) * (camMode ? 0.08 : 0.022);
@@ -1947,50 +2198,42 @@ function stepRace() {
   if (camMode == 2) {
     const ch = Math.cos(p.h),
       sh = Math.sin(p.h),
-      pt = (hAt(p.x + ch * 0.8, p.z + sh * 0.8) - hAt(p.x - ch * 0.8, p.z - sh * 0.8)) / 1.6,
-      ey = carY(p) + p.bounce + 0.64,
-      ex = p.x - ch * 0.05 + sh * 0.17,
-      ez = p.z - sh * 0.05 - ch * 0.17;
-    R.camP = [ex, ey, ez];
-    R.camT = [ex + ch * 10, ey - 0.22 + pt * 10, ez + sh * 10];
-    R.rearP = [ex, ey + 0.12, ez];
-    R.rearT = [ex - ch * 10, ey - 0.1 - pt * 10, ez - sh * 10];
+      pitch = (hAt(p.x + ch * 0.8, p.z + sh * 0.8) - hAt(p.x - ch * 0.8, p.z - sh * 0.8)) / 1.6,
+      eyeY = carY(p) + p.bounce + 0.64,
+      eyeX = p.x - ch * 0.05 + sh * 0.17,
+      eyeZ = p.z - sh * 0.05 - ch * 0.17;
+    R.camP = [eyeX, eyeY, eyeZ];
+    R.camT = [eyeX + ch * 10, eyeY - 0.22 + pitch * 10, eyeZ + sh * 10];
+    R.rearP = [eyeX, eyeY + 0.12, eyeZ];
+    R.rearT = [eyeX - ch * 10, eyeY - 0.1 - pitch * 10, eyeZ - sh * 10];
     R.shake *= 0.9;
-    if (R.phase == 'done') {
-      R.doneT++;
-      if (R.doneT > 320) finishSession(false);
-    }
     return;
   }
-  let ang, dist, hg;
+  let ang, dist, height;
   if (camMode == 0) {
     ang = R.camHd + Math.PI + 0.55 + Math.sin(fr * 0.003) * 0.35;
     dist = 9.5;
-    hg = 9;
+    height = 9;
   } else {
     ang = R.camHd + Math.PI;
     dist = 5.5;
-    hg = 3.2;
+    height = 3.2;
   }
-  const vu = (1 / S / 60) * 10,
-    want = [p.x + Math.cos(ang) * dist, carY(p) + hg + Math.sin(fr * 0.0025) * 0.6, p.z + Math.sin(ang) * dist],
-    wantT = [p.x + p.vx * vu, carY(p) + 0.4, p.z + p.vz * vu];
+  const lead = (1 / S / 60) * 10,
+    want = [p.x + Math.cos(ang) * dist, carY(p) + height + Math.sin(fr * 0.0025) * 0.6, p.z + Math.sin(ang) * dist],
+    wantT = [p.x + p.vx * lead, carY(p) + 0.4, p.z + p.vz * lead];
   if (!R.camP) {
     R.camP = want.slice();
     R.camT = wantT.slice();
   }
-  const lp = camMode ? 0.15 : 0.07,
-    lt2 = camMode ? 0.25 : 0.12;
+  const easeP = camMode ? 0.15 : 0.07,
+    easeT = camMode ? 0.25 : 0.12;
   for (let k = 0; k < 3; k++) {
-    R.camP[k] += (want[k] - R.camP[k]) * lp;
-    R.camT[k] += (wantT[k] - R.camT[k]) * lt2;
+    R.camP[k] += (want[k] - R.camP[k]) * easeP;
+    R.camT[k] += (wantT[k] - R.camT[k]) * easeT;
   }
   R.camP[1] = Math.max(R.camP[1], hAt(R.camP[0], R.camP[2]) + 3);
   R.shake *= 0.9;
-  if (R.phase == 'done') {
-    R.doneT++;
-    if (R.doneT > 320) finishSession(false);
-  }
 }
 
 function onPlayerLap(lt) {
