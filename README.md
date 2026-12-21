@@ -8,7 +8,9 @@ The game is plain HTML and JavaScript with no build step: serve the folder with 
 
 The world leaderboard is a Cloudflare Worker with a D1 database (`worker/index.js`, `worker/schema.sql`, `wrangler.jsonc`). A copy of the game needs its own D1 database: put its id in `wrangler.jsonc` before deploying. Without the worker the game plays normally and says the leaderboard is offline.
 
-Every time on the world leaderboard comes with the run's recorded inputs. The worker drives the run again with the game's own scripts before the time goes on the board, so a time cannot be made up. The replay runs in a Durable Object (`Verifier`), and `wrangler deploy` first builds the game's scripts into it (`node tools/build-sim.js`, which writes `worker/sim.mjs`).
+Every time on the world leaderboard comes with the run's recorded inputs. The worker checks that the run fits the time and that the car, setup and version are ones the game allows. With `VERIFY` set to `"1"` in `wrangler.jsonc` it also drives the run again with the game's own scripts before the time goes on the board, so a time cannot be made up. That replay is off for now (`"0"`), because it turned down some honest runs. The replay runs in a Durable Object (`Verifier`), and `wrangler deploy` first builds the game's scripts into it (`node tools/build-sim.js`, which writes `worker/sim.mjs`).
+
+A time that does not pass the checks is not thrown away: it is kept in the `rejects` table, and the game tells the player that the admins will check it.
 
 ## Code style
 The code is formatted with [Prettier](https://prettier.io/) (settings in `.prettierrc.json`). To format it after a change:

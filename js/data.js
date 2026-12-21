@@ -4,9 +4,17 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.46';
+const VERSION='0.4.47';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.47',
+    date: '2026-12-21',
+    d: [
+      'World leaderboard times are no longer driven again on the server, which turned down some honest runs. A time still needs its recorded run, and the run has to fit the time.',
+      'A time that does not pass the checks is not rejected: it goes to the admins, who check it and can still put it on the board. Times turned down earlier are being checked too.'
+    ]
+  },
   {
     v: '0.4.46',
     date: '2026-12-20',
