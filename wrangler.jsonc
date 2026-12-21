@@ -10,8 +10,10 @@
   "build": { "command": "node tools/build-sim.js" },
   // "1": every time is driven again from its recorded run before it goes on the board.
   // The replay (0.3-2 s of CPU) runs in the Verifier Durable Object: a SQLite-backed object has 30 s of CPU a request
-  // on the free plan too, where a plain worker request has 10 ms. "0": only the cheap checks
-  "vars": { "VERIFY": "1" },
+  // on the free plan too, where a plain worker request has 10 ms. "0": only the cheap checks (a recorded run whose length
+  // fits the time, a car and setup the game allows, the current version).
+  // "0" for now (issue #63): the replay turned down some honest runs. Back to "1" if cheating becomes a problem.
+  "vars": { "VERIFY": "0" },
   "durable_objects": { "bindings": [{ "name": "VERIFIER", "class_name": "Verifier" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Verifier"] }],
   "assets": {

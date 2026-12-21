@@ -75,9 +75,11 @@ function lbMine(ti) {
   return (c && c.d && c.d.me) || null;
 }
 /* every time goes with its recorded run (runPack in physics.js): the server drives the run again before the time goes on the board.
-   LBV holds each board's validation as it goes: send, run (step 0-3, p = how far the replay is), ok, fail or wait */
+   LBV holds each board's validation as it goes: send, run (step 0-3, p = how far the replay is), ok, review, fail or wait.
+   review: the time did not pass the checks, but it is not thrown away: the admins look at it and can still approve it */
 const LBV = {},
-  LBV_STEPS = ['CHECKING THE RUN', 'CHECKING THE CAR', 'REPLAYING THE RUN', 'CHECKING THE FINISH TIME'];
+  LBV_STEPS = ['CHECKING THE RUN', 'CHECKING THE CAR', 'REPLAYING THE RUN', 'CHECKING THE FINISH TIME'],
+  LBV_REVIEW_TEXT = 'NOT REJECTED: THE ADMINS WILL CHECK THIS TIME';
 function lbQueue(ti, t, car, s, run) {
   save.lbQ = save.lbQ || {};
   const q = save.lbQ[ti];
@@ -123,7 +125,8 @@ async function lbPack(run) {
   for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
   return { cfg: run.cfg, lap: run.lap || 0, z, d: btoa(s) };
 }
-/* the server answers line by line as it checks the run: {step}, {p} while it replays, then {done, ok, t, wr, top} or {done, ok:false, why} */
+/* the server answers line by line as it checks the run: {step}, {p} while it replays,
+   then {done, ok, t, wr, top} or {done, ok:false, review, why} */
 async function lbSend(body, V) {
   const r = await fetch('/api/time', {
     method: 'POST',
@@ -202,7 +205,7 @@ async function lbFlush() {
           LB.sent = true;
           lbCelebrate(ti, m);
         } else {
-          V.st = 'fail';
+          V.st = m.review ? 'review' : 'fail';
           V.why = m.why || '';
           lbCelebrate(ti, m);
         }
@@ -241,6 +244,9 @@ function lbCelebrate(ti, m) {
     R.msg = 'LAP ' + fmt(m.t);
     R.msg2 = 'LAP VALIDATED';
     R.msgT = 120;
+  } else if (m.review) {
+    R.msg2 = LBV_REVIEW_TEXT;
+    R.msgT = 150;
   } else {
     R.msg2 = 'THE LAP COULD NOT BE VERIFIED' + lbWhy(m.why);
     R.msgT = 150;
@@ -265,6 +271,7 @@ function lbvText(V, wr) {
       (LBV_STEPS[V.step] || '') +
       (V.step == 2 ? ' ' + Math.round((V.p || 0) * 100) + '%' : '')
     );
+  if (V.st == 'review') return LBV_REVIEW_TEXT;
   if (V.st == 'fail')
     return V.why == 'version' ? 'UPDATE THE GAME TO SEND THIS TIME' : 'THE RUN COULD NOT BE VERIFIED' + lbWhy(V.why);
   if (V.st == 'wait') return 'NO CONNECTION: THE TIME IS SENT LATER';
@@ -278,7 +285,15 @@ function drawLbv(V, cx, y, wr, sz) {
     lbvText(V, wr),
     cx,
     y,
-    V.st == 'fail' ? PAL.red : V.st == 'ok' ? PAL.grn : V.st == 'wait' ? PAL.dim : wr ? '#f6d050' : PAL.warm,
+    V.st == 'fail'
+      ? PAL.red
+      : V.st == 'ok'
+        ? PAL.grn
+        : V.st == 'wait' || V.st == 'review'
+          ? PAL.dim
+          : wr
+            ? '#f6d050'
+            : PAL.warm,
     sz,
     'center'
   );
