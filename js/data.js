@@ -4,9 +4,14 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.47';
+const VERSION='0.4.48';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.48',
+    date: '2026-12-21',
+    d: ['A time that does not pass the checks now says YOUR TIME IS UNDER ADMIN REVIEW.']
+  },
   {
     v: '0.4.47',
     date: '2026-12-21',

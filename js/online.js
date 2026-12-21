@@ -79,7 +79,7 @@ function lbMine(ti) {
    review: the time did not pass the checks, but it is not thrown away: the admins look at it and can still approve it */
 const LBV = {},
   LBV_STEPS = ['CHECKING THE RUN', 'CHECKING THE CAR', 'REPLAYING THE RUN', 'CHECKING THE FINISH TIME'],
-  LBV_REVIEW_TEXT = 'NOT REJECTED: THE ADMINS WILL CHECK THIS TIME';
+  LBV_REVIEW_TEXT = 'YOUR TIME IS UNDER ADMIN REVIEW';
 function lbQueue(ti, t, car, s, run) {
   save.lbQ = save.lbQ || {};
   const q = save.lbQ[ti];
