@@ -406,13 +406,17 @@ async function logReject(env, b, why, rt) {
   } catch (e) {}
 }
 
+/* A time that does not pass is not thrown away: it is kept in rejects for the admins to look at and approve
+   (sisurally-admin: sisu-admin.js approve), and the game is told so with review. */
+async function sendToReview(env, b, send, why, rt) {
+  await logReject(env, b, why, rt);
+  await send({ done: 1, ok: false, review: true, why });
+}
+
 /* the checks, told to the game line by line as they go: {step}, {p} during the replay, then {done, ...}.
    replay: drive the run again (only in the Verifier below, where there is CPU time for it) */
 async function verifyTime(env, b, send, replay) {
-  const fail = async (why, rt) => {
-    await logReject(env, b, why, rt);
-    await send({ done: 1, ok: false, why });
-  };
+  const fail = (why, rt) => sendToReview(env, b, send, why, rt);
   const tt = Math.round(b.t * 1000) / 1000,
     test = b.ti === META.stages;
   await send({ step: 0 });
@@ -577,7 +581,7 @@ async function api(req, env, url, ctx) {
         if (!done) await verifyTime(env, b, send, false);
       } catch (e) {
         try {
-          await send({ done: 1, ok: false, why: 'server' });
+          await sendToReview(env, b, send, 'server');
         } catch (e2) {}
       } finally {
         try {
@@ -621,7 +625,7 @@ export class Verifier {
         await verifyTime(this.env, b, send, true);
       } catch (e) {
         try {
-          await send({ done: 1, ok: false, why: 'server' });
+          await sendToReview(this.env, b, send, 'server');
         } catch (e2) {}
       } finally {
         try {
