@@ -3,7 +3,7 @@ A free, open source browser rally game by JP Hakoluoto, built on its own engine,
 
 Play: https://sisurally.net/
 
-More games by me: [Jiidu Games](https://jiidu.github.io/games/).
+More games by me: [jiidusoft](https://jiidu.github.io/games/).
 
 ## Running it yourself
 The game is plain HTML and JavaScript with no build step: serve the folder with any static web server and open `index.html`.
