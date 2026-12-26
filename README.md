@@ -1,5 +1,5 @@
 # Sisu Rally
-A browser rally game by JP Hakoluoto, built on its own engine, SisuEngine.
+A free, open source browser rally game by JP Hakoluoto, built on its own engine, SisuEngine.
 
 Play: https://sisurally.net/
 
