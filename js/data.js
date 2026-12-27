@@ -11,7 +11,7 @@ const PATCH = [
     v: '0.4.49',
     date: '2026-12-27',
     d: [
-      'New music by JP Hakoluoto: LYREBIRD-HOUSERALLY-1 plays when you choose a stage, and LYREBIRD-DNB-1 in the replays.',
+      'New music by JP Hakoluoto: Lyrebird-houserally-1 plays when you choose a stage, and Lyrebird-dnb-1 in the replays.',
       'Both songs are on PASIRADIO in the garage too.',
       'They are made with Lyrebird, a music generator by JP Hakoluoto. The credits have its address.'
     ]
