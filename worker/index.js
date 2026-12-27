@@ -9,7 +9,8 @@ import { makeSim, META } from './sim.mjs';
 /* the boards: every stage in TRACKS (js/data.js), then the test area lap.
    A time goes on a board only with its recorded run. With VERIFY = "1" (wrangler.jsonc) the run is driven again in the
    Verifier (a Durable Object, free plan included) and the time the replay gets is the one that counts.
-   The run's car, setup, version and length are checked in any case. */
+   With CHECKS = "1" the run's car, setup and length are checked. With CHECKS = "0" nothing is: every time a
+   named player sends goes straight on the board. */
 const BOARDS = META.stages + 1;
 const RUN_BODY = 640 * 1024; /* a recorded run, packed: a test area session of 15 minutes fits */
 const TIME_TOL = 0.05; /* the replay's time may differ this much from the game's (other browsers' maths); the replay's own time is kept */
@@ -373,7 +374,6 @@ function checkCfg(c, ti, car) {
     return 'weather';
   /* a solo run at the record is always driven in clear daylight */
   if (c.mode === 'attack' && (c.wx !== 'clear' || c.night)) return 'weather';
-  if (c.v !== META.version) return 'version';
   c.pr = pr;
   c.su = su;
   return null;
@@ -420,7 +420,6 @@ async function verifyTime(env, b, send, replay) {
   const tt = Math.round(b.t * 1000) / 1000,
     test = b.ti === META.stages;
   await send({ step: 0 });
-  if (b.v !== META.version) return fail('version');
   const run = await readRun(b.run);
   if (run.why) return fail(run.why);
   if (!ticksFit(run.bytes.length / 4, b.t, test)) return fail('ticks');
@@ -430,7 +429,10 @@ async function verifyTime(env, b, send, replay) {
   if (bad) return fail(bad);
   let t = tt,
     s = cleanSplits(b.s, tt);
-  if (replay) {
+  const kept = { cfg: run.cfg, lap: run.lap, z: b.run.z, d: b.run.d };
+  /* a time from an older version (a page opened before an update) counts too. It is not driven again: the game may have
+     changed since, and an honest run would get another time */
+  if (replay && b.v === META.version) {
     await send({ step: 2, p: 0 });
     const r = await makeSim().replay(run, p => send({ p: Math.round(p * 100) / 100 }));
     await send({ step: 3 });
@@ -442,6 +444,11 @@ async function verifyTime(env, b, send, replay) {
     await send({ step: 2, p: 1 });
     await send({ step: 3 });
   }
+  await saveTime(env, b, send, t, s, kept);
+}
+
+/* puts the time on the board, if it beats the player's old one, and tells the game. run: the recorded run, or null */
+async function saveTime(env, b, send, t, s, run) {
   const now = Date.now();
   await env.DB.prepare(
     'INSERT INTO times (pid, ti, t, car, v, ts, s) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ' +
@@ -450,12 +457,13 @@ async function verifyTime(env, b, send, replay) {
     .bind(b.pid, b.ti, t, b.car, b.v, now, s)
     .run();
   /* the run of the time on the board is kept with it */
-  await env.DB.prepare(
-    'INSERT INTO runs (pid, ti, t, run, v, ts) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM times WHERE pid = ?1 AND ti = ?2 AND t = ?3) ' +
-      'ON CONFLICT(pid, ti) DO UPDATE SET t = excluded.t, run = excluded.run, v = excluded.v, ts = excluded.ts'
-  )
-    .bind(b.pid, b.ti, t, JSON.stringify({ cfg: run.cfg, lap: run.lap, z: b.run.z, d: b.run.d }), b.v, now)
-    .run();
+  if (run)
+    await env.DB.prepare(
+      'INSERT INTO runs (pid, ti, t, run, v, ts) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM times WHERE pid = ?1 AND ti = ?2 AND t = ?3) ' +
+        'ON CONFLICT(pid, ti) DO UPDATE SET t = excluded.t, run = excluded.run, v = excluded.v, ts = excluded.ts'
+    )
+      .bind(b.pid, b.ti, t, JSON.stringify(run), b.v, now)
+      .run();
   const board = await top(env, b.ti, b.pid);
   const r0 = board.rows[0];
   await send({ done: 1, ok: true, t, wr: !!(r0 && r0.me && r0.t === t), top: board });
@@ -538,8 +546,9 @@ async function api(req, env, url, ctx) {
     if (!CAR_RE.test(b.car || '') || !VER_RE.test(b.v || '')) return bad('car');
     const named = await env.DB.prepare('SELECT 1 FROM names WHERE pid = ?1').bind(b.pid).first();
     if (!named) return bad('no name', 409);
+    const checks = env.CHECKS === '1';
     /* a time without its run is from a game too old to send one */
-    if (!b.run) return bad('run');
+    if (checks && !b.run) return bad('run');
     /* the answer streams, one JSON line per step, so the game can show how the check goes */
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter(),
@@ -547,6 +556,11 @@ async function api(req, env, url, ctx) {
     const send = o => w.write(enc.encode(JSON.stringify(o) + '\n'));
     const job = (async () => {
       try {
+        if (!checks) {
+          const rounded = Math.round(t * 1000) / 1000;
+          await saveTime(env, b, send, rounded, cleanSplits(b.s, rounded), b.run || null);
+          return;
+        }
         /* the replay runs in the Verifier, a Durable Object: a plain request has 10 ms of CPU on the free plan, an object 30 s.
            Its lines are passed on as they come. Should it fail before it is done (it never should), the time still gets the
            cheap checks below, and the miss is logged as 'noreplay' */
