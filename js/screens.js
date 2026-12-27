@@ -3455,6 +3455,13 @@ function setRows() {
         f: () => {
           OPT.mph = OPT.mph ? 0 : 1;
         }
+      },
+      {
+        l: 'HINTS IN THE GARAGE',
+        v: onOff(OPT.hint),
+        f: () => {
+          OPT.hint = OPT.hint ? 0 : 1;
+        }
       }
     ]
   ][setTab];
@@ -4684,13 +4691,15 @@ function penaTip() {
   if (!save.coffee && tipIdx % 3 == 0) return 'No coffee yet. My eyes feel heavy.';
   return '';
 }
-/* hints about the game, shown in the garage when nobody has anything else to say */
-const HINT_FRAMES = 60 * 12;
+/* hints about the game, shown in the garage when nobody has anything else to say: one now and then, for a short while */
+const HINT_EVERY = 60 * 90,
+  HINT_SHOWN = 60 * 12;
 const hintStart = (Math.random() * HINTS.length) | 0;
 function garageHint() {
+  if (!OPT.hint || fr % HINT_EVERY >= HINT_SHOWN) return '';
   /* on a touch screen the hints about keys are of no use */
   const list = touchUI ? HINTS : HINTS.concat(KEY_HINTS),
-    i = hintStart + tipIdx + Math.floor(fr / HINT_FRAMES);
+    i = hintStart + Math.floor(fr / HINT_EVERY);
   return 'HINT: ' + list[i % list.length];
 }
 function penaBox(s) {
@@ -7837,11 +7846,11 @@ const MAG = { files: null },
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
 const MAG_FILES = [
   /*MAGSTATS*/ ['index.html', 236, 20807],
-  ['core.js', 191, 6478],
-  ['data.js', 2436, 81613],
+  ['core.js', 191, 6508],
+  ['data.js', 2444, 81855],
   ['world.js', 5019, 166036],
   ['physics.js', 2637, 94625],
-  ['screens.js', 10492, 328729],
+  ['screens.js', 10501, 328987],
   ['online.js', 1129, 34557],
   ['main.js', 5821, 152177],
   ['favicon.svg', 24, 1171]

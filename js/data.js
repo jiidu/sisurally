@@ -4,7 +4,7 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.50';
+const VERSION='0.4.51';
 /* hints shown in the garage, two lines at most. KEY_HINTS are left out on a touch screen */
 const HINTS = [
   'Resolution, draw distance, volumes and much more can be changed in SETTINGS on the bookshelf.',
@@ -28,6 +28,14 @@ const KEY_HINTS = [
 ];
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.51',
+    date: '2026-12-27',
+    d: [
+      'The hints in the garage come up less often: one every minute and a half, for a short while.',
+      'HINTS IN THE GARAGE in SETTINGS, on the OTHER page, turns them off.'
+    ]
+  },
   {
     v: '0.4.50',
     date: '2026-12-27',
