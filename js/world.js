@@ -2089,10 +2089,7 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       SD(-A + 0.04, A - 0.04, sd, 0.255, 0.265, c2, 0.012);
       SD(-A + 0.04, A - 0.04, sd, 0.365, 0.375, c2, 0.012);
     }
-  if (!look.rust) {
-    B(-0.16, 0.16, Wd, Wd + 0.015, 0.14, 0.28, [226, 228, 232]);
-    B(-0.16, 0.16, -Wd - 0.015, -Wd, 0.14, 0.28, [226, 228, 232]);
-  } else {
+  if (look.rust) {
     for (let i = 0; i < 5; i++) {
       const sd = R() < 0.5 ? -1 : 1,
         a = -0.7 + R() * 1.2;

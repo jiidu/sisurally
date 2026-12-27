@@ -4,7 +4,7 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.52';
+const VERSION='0.4.53';
 /* hints shown in the garage, two lines at most. KEY_HINTS are left out on a touch screen */
 const HINTS = [
   'Resolution, draw distance, volumes and much more can be changed in SETTINGS on the bookshelf.',
@@ -28,6 +28,11 @@ const KEY_HINTS = [
 ];
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.53',
+    date: '2026-12-27',
+    d: ['The empty white plate is gone from the doors, so the rally number stands clear on its round.']
+  },
   {
     v: '0.4.52',
     date: '2026-12-27',
