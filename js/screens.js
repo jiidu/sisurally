@@ -2828,10 +2828,15 @@ function drawWash() {
 }
 let shelfRet = false,
   picked = false;
+/* the mirrors' own picture, as sharp as the game's */
 const MC = document.createElement('canvas');
-MC.width = W;
-MC.height = H;
 const MIR = { ok: 0 };
+function fitMirror() {
+  if (MC.width == c.width) return;
+  MC.width = c.width;
+  MC.height = c.height;
+  MIR.ok = 0;
+}
 function back(si, gi) {
   if (shelfRet) go('shelf', si);
   else go('garage', gi);
@@ -3346,6 +3351,14 @@ function setRows() {
   return [
     [
       {
+        l: 'RESOLUTION',
+        v: resolution().n,
+        f: d => {
+          OPT.res = (OPT.res + d + RESOLUTIONS.length) % RESOLUTIONS.length;
+          applyResolution();
+        }
+      },
+      {
         l: 'DRAW DISTANCE',
         v: ['SHORT', 'NORMAL', 'FAR', 'VERY FAR'][OPT.dist],
         f: d => {
@@ -3450,6 +3463,7 @@ function setRows() {
 function setReset() {
   Object.assign(OPT, OPT_DEF);
   optSave();
+  applyResolution();
   muted = false;
   applyMute();
   musicOn = true;
@@ -4670,6 +4684,15 @@ function penaTip() {
   if (!save.coffee && tipIdx % 3 == 0) return 'No coffee yet. My eyes feel heavy.';
   return '';
 }
+/* hints about the game, shown in the garage when nobody has anything else to say */
+const HINT_FRAMES = 60 * 12;
+const hintStart = (Math.random() * HINTS.length) | 0;
+function garageHint() {
+  /* on a touch screen the hints about keys are of no use */
+  const list = touchUI ? HINTS : HINTS.concat(KEY_HINTS),
+    i = hintStart + tipIdx + Math.floor(fr / HINT_FRAMES);
+  return 'HINT: ' + list[i % list.length];
+}
 function penaBox(s) {
   g.fillStyle = 'rgba(6,8,14,.9)';
   g.fillRect(6, 172, 262, 25);
@@ -5222,7 +5245,8 @@ const SCREENS = {
         0
       );
       {
-        const pt = msgBox || penaTip();
+        const quiet = !callOpen && !visitOpen && driveIn >= 1,
+          pt = msgBox || penaTip() || (quiet && garageHint());
         if (pt) penaBox(pt);
       }
       if (!callOpen && !visitOpen && driveIn >= 1) {
@@ -6635,6 +6659,7 @@ const SCREENS = {
       const R = RS,
         cp = camMode == 2 && R.phase != 'done';
       HIDECAR = cp ? R.player : null;
+      fitMirror();
       if (cp && OPT.mir && R.rearP && (fr % (DET < 0.6 ? 8 : 4) == 0 || !MIR.ok)) {
         const g0 = g;
         g = MC.getContext('2d');
@@ -7812,11 +7837,11 @@ const MAG = { files: null },
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
 const MAG_FILES = [
   /*MAGSTATS*/ ['index.html', 236, 20807],
-  ['core.js', 163, 5263],
-  ['data.js', 2407, 79881],
-  ['world.js', 5021, 166004],
+  ['core.js', 191, 6478],
+  ['data.js', 2436, 81613],
+  ['world.js', 5019, 166036],
   ['physics.js', 2637, 94625],
-  ['screens.js', 10467, 327828],
+  ['screens.js', 10492, 328729],
   ['online.js', 1129, 34557],
   ['main.js', 5821, 152177],
   ['favicon.svg', 24, 1171]
@@ -9513,8 +9538,8 @@ function drawMirror(x, y, w, h, sx, sy, sw, sh, side) {
   if (MIR.ok) {
     g.translate(x + w, y);
     g.scale(-1, 1);
-    g.drawImage(MC, sx, sy, sw, sh, 0, 0, w, h);
-    g.setTransform(US, 0, 0, US, 0, 0);
+    g.drawImage(MC, sx * pxScale, sy * pxScale, sw * pxScale, sh * pxScale, 0, 0, w, h);
+    uiT();
   } else {
     g.fillStyle = rgbs(...T.fog);
     g.fillRect(x, y, w, h);

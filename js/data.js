@@ -4,9 +4,38 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.49';
+const VERSION='0.4.50';
+/* hints shown in the garage, two lines at most. KEY_HINTS are left out on a touch screen */
+const HINTS = [
+  'Resolution, draw distance, volumes and much more can be changed in SETTINGS on the bookshelf.',
+  'Is the game running slowly? Try a lower DETAIL or a shorter DRAW DISTANCE in SETTINGS.',
+  'Would you like a sharper picture? Set RESOLUTION to SHARP or ULTRA in SETTINGS.',
+  'Click the radio for the next song, but not too many times in a row.',
+  'Sponsors pay less for a dirty car. Wash it with the bucket on the floor.',
+  'The garage door takes you to the test area. It is a good place to try a new setup.',
+  'A softer front or a stiffer rear anti-roll bar makes the car turn in more eagerly.',
+  'ADD TO ALL on the tuning screen copies the setup to every stage.',
+  'LAST RUN DATA on the wall shows what the car did, and what to change in the setup.',
+  'The tax man takes his share every five races. The FINANCE BOOK shows what is coming.',
+  'Deep snow, mud and grass slow the car down a lot. Stay on the road.',
+  'You can watch the whole stage again: choose REPLAY after the finish.',
+  'Not everything in this garage is easy to spot. Look on top of things too.'
+];
+const KEY_HINTS = [
+  'Press C while driving to change the camera: helicopter, chase or cockpit.',
+  'Stuck in the trees? Press R to get back on the road.',
+  'Tap SPACE, the handbrake, to swing the tail round in a tight corner.'
+];
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.50',
+    date: '2026-12-27',
+    d: [
+      'RESOLUTION in SETTINGS, on the GRAPHICS page: RETRO as before, SHARP with twice or ULTRA with four times the pixels each way.',
+      'Hints in the garage: how to drive, how to look after the car, and what can be changed in the settings.'
+    ]
+  },
   {
     v: '0.4.49',
     date: '2026-12-27',

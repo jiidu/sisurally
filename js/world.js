@@ -3585,7 +3585,7 @@ function drawBirch(it) {
       g.lineTo(x + dx * wd, y - hg * (oy + dy));
     }
     g.stroke();
-    g.lineWidth = 0.6;
+    g.lineWidth = seamWidth();
     return;
   }
   g.fillStyle = it.c1;
@@ -3708,7 +3708,7 @@ function drawFence(it) {
     g.lineTo(b[0], b[1] - hb * f);
   }
   g.stroke();
-  g.lineWidth = 0.6;
+  g.lineWidth = seamWidth();
 }
 function drawPole(it) {
   const a = it.a,
@@ -3730,7 +3730,7 @@ function drawPole(it) {
       g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + Math.abs(x1 - x0) * 0.06 + 1, x1, y1);
     }
     g.stroke();
-    g.lineWidth = 0.6;
+    g.lineWidth = seamWidth();
   }
 }
 function woodItems(t, items) {
@@ -4338,8 +4338,6 @@ function drawBolt(x, y0, y1, w, a) {
 function wxFlash(run) {
   const f = run ? ltnTick() : LTN.f;
   if (f < 0.02) return;
-  const W = c.width,
-    H = c.height;
   if (f > 0.55) drawBolt(LTN.x * W, 0, H * (0.18 + LTN.d * 0.1), (W / 320) * (1.4 - LTN.d * 0.8), Math.min(1, f));
   g.fillStyle = 'rgba(225,232,255,' + (f * (0.45 - LTN.d * 0.3)).toFixed(3) + ')';
   g.fillRect(0, 0, W, H);
@@ -4803,7 +4801,7 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
     });
   }
   items.sort((a, b) => b.d - a.d);
-  g.lineWidth = 0.6;
+  g.lineWidth = seamWidth();
   g.lineJoin = 'miter';
   /* lc: the colour the last ground quad set; neighbouring quads often share it (fog, flat snow), so it is not set again */
   let lc = null;
@@ -4847,9 +4845,9 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
         break;
       case 4:
         if (it.al != null) g.globalAlpha = it.al;
-        g.lineWidth = 0.5;
+        g.lineWidth = seamWidth(0.5);
         for (const f of it.f) poly(f[1], f[2]);
-        g.lineWidth = 0.6;
+        g.lineWidth = seamWidth();
         g.globalAlpha = 1;
         break;
       case 22: {
@@ -4956,7 +4954,7 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
         g.moveTo(mx, my);
         g.lineTo(it.q[0], it.q[1]);
         g.stroke();
-        g.lineWidth = 0.6;
+        g.lineWidth = seamWidth();
         break;
       }
       case 9:
@@ -4996,8 +4994,8 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
     if (WX.hv) {
       const x = (((f.x * 1.5 - fr * (2 + f.z * 4)) % W) + W) % W,
         y = (f.y * 1.5 + fr * (1.5 + f.z * 2.5)) % H;
-      g.fillRect(x | 0, y | 0, f.z > 0.8 ? 4 : f.z > 0.45 ? 3 : 2, f.z > 0.8 ? 3 : 2);
-    } else g.fillRect((f.x * 1.5) | 0, (f.y * 1.5) | 0, s, s);
+      g.fillRect(snapPx(x), snapPx(y), f.z > 0.8 ? 4 : f.z > 0.45 ? 3 : 2, f.z > 0.8 ? 3 : 2);
+    } else g.fillRect(snapPx(f.x * 1.5), snapPx(f.y * 1.5), s, s);
   }
   if (WX.k == 'rain') {
     g.strokeStyle = WX.hv ? 'rgba(200,210,226,.5)' : 'rgba(196,206,222,.42)';

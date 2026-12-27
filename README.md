@@ -14,6 +14,20 @@ Every time on the world leaderboard comes with the run's recorded inputs. The wo
 
 A time that does not pass the checks is not thrown away: it is kept in the `rejects` table, and the game tells the player that the admins will check it.
 
+## Resolution
+RESOLUTION in the game's settings has three choices: RETRO (480x300, the default), SHARP (960x600, 2x) and ULTRA (1920x1200, 4x).
+
+Time to draw one frame while driving, in milliseconds (less is better, 60 frames a second needs less than 16.7 ms):
+
+| | RETRO | SHARP (2x) | ULTRA (4x) |
+|---|---|---|---|
+| Graphics card, winter stage from the cockpit | 7.3 | 8.0 | 8.1 |
+| Graphics card, summer stage from the helicopter | 11.3 | 11.9 | 10.9 |
+| Processor only, winter stage from the cockpit | 14.2 | 18.6 | 30.4 |
+| Processor only, summer stage from the helicopter | 17.4 | 26.2 | 50.8 |
+
+Measured in headless Chromium in a 1920x1200 window with DETAIL on HIGH, on an Intel Core i7-6700 with an NVIDIA GeForce GTX 1080. The figures are medians of about 150 frames from a prototype of the setting; the finished one came within 2.5 ms of them, so small differences are only noise. With a graphics card the resolution makes hardly any difference; without one it does.
+
 ## Music
 Almost all the music is synthesised as you play. Some of the songs are made with [Lyrebird](https://github.com/jiidu/lyrebird), my own music generator: they are the two recordings in `audio/`, listed in `RECORDINGS` in `js/main.js`. If they cannot be loaded, the game plays its synthesised music instead.
 
