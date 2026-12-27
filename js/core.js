@@ -148,8 +148,8 @@ function selRow(x, y, w, h, on) {
   g.strokeStyle = pulseCol();
   g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 }
-/* the player's own settings, kept in this browser: resolution, draw distance, detail, snow and rain, rear mirror, volumes (0-10), camera shake, speed units */
-const OPT_DEF = { res: 0, dist: 1, det: 0, wx: 1, mir: 1, vM: 10, vMu: 10, vFx: 10, shake: 1, mph: 0 };
+/* the player's own settings, kept in this browser: resolution, draw distance, detail, snow and rain, rear mirror, volumes (0-10), camera shake, speed units, hints in the garage */
+const OPT_DEF = { res: 0, dist: 1, det: 0, wx: 1, mir: 1, vM: 10, vMu: 10, vFx: 10, shake: 1, mph: 0, hint: 1 };
 const OPT = (() => {
   let o = {};
   try {
