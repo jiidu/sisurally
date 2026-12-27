@@ -4,9 +4,18 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.48';
+const VERSION='0.4.49';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.49',
+    date: '2026-12-27',
+    d: [
+      'New music by JP Hakoluoto: LYREBIRD-LYRE-2.380088.1 plays on the start screen and in the replays.',
+      'LYREBIRD-LYRE-6.978446.2 is a new song on PASIRADIO. The old theme is still on the radio too.',
+      'Both are made with Lyrebird, a music generator by JP Hakoluoto. The credits have its address.'
+    ]
+  },
   {
     v: '0.4.48',
     date: '2026-12-21',

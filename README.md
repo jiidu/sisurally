@@ -14,6 +14,9 @@ Every time on the world leaderboard comes with the run's recorded inputs. The wo
 
 A time that does not pass the checks is not thrown away: it is kept in the `rejects` table, and the game tells the player that the admins will check it.
 
+## Music
+Almost all the music is synthesised as you play. Some of the songs are made with [Lyrebird](https://github.com/jiidu/lyrebird), my own music generator: they are the two recordings in `audio/`, listed in `RECORDINGS` in `js/main.js`. If they cannot be loaded, the game plays its synthesised music instead.
+
 ## Code style
 The code is formatted with [Prettier](https://prettier.io/) (settings in `.prettierrc.json`). To format it after a change:
 

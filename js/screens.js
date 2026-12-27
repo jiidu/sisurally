@@ -6300,7 +6300,7 @@ const SCREENS = {
       txt('SISU RALLY', LW / 2, y, PAL.warm, 11, 'center');
       y += 8;
       txt('VERSION ' + VERSION + '  -  BUILT ON SISUENGINE', LW / 2, y, PAL.lab, 5.5, 'center');
-      y += 11;
+      y += 10;
       txt('A GAME BY', LW / 2, y, PAL.lab, 5.5, 'center');
       y += 12;
       /* the maker's name rides a wave: each letter rises and falls in turn, and the colour runs from gold to pale with it */
@@ -6326,7 +6326,9 @@ const SCREENS = {
       }
       y += 13;
       txt('TESTING & IDEAS: JOONA "MUNANKEITIN" HAKOLUOTO', LW / 2, y, PAL.txt, 6.2, 'center');
-      y += 12;
+      y += 8;
+      txt('SOME SONGS MADE WITH LYREBIRD: GITHUB.COM/JIIDU/LYREBIRD', LW / 2, y, PAL.txt, 5.4, 'center');
+      y += 11;
       /* the games and films that made this one */
       txt('INSPIRED BY', LW / 2, y, PAL.lab, 5.5, 'center');
       y += 8;
@@ -6335,9 +6337,9 @@ const SCREENS = {
         y += 7;
       }
       txt("AND TIMO MÄKINEN'S WILD MINI RALLY FILMS", LW / 2, y, PAL.warm, 6.2, 'center');
-      y += 13;
+      y += 11;
       txt('FOUND A BUG OR HAVE AN IDEA? EVERY MESSAGE IS READ.', LW / 2, y, PAL.txt, 5.4, 'center');
-      y += 14;
+      y += 12;
       {
         const w = 120,
           x = LW / 2 - w / 2,
@@ -7809,14 +7811,14 @@ const MAG = { files: null },
   MAG_N = 5;
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
 const MAG_FILES = [
-  /*MAGSTATS*/ ['index.html', 236, 20534],
+  /*MAGSTATS*/ ['index.html', 236, 20807],
   ['core.js', 163, 5263],
-  ['data.js', 2385, 78966],
+  ['data.js', 2407, 79911],
   ['world.js', 5021, 166004],
   ['physics.js', 2637, 94625],
-  ['screens.js', 10460, 327619],
-  ['online.js', 1114, 34128],
-  ['main.js', 5717, 147859],
+  ['screens.js', 10467, 327807],
+  ['online.js', 1129, 34557],
+  ['main.js', 5812, 151713],
   ['favicon.svg', 24, 1171]
 ];
 function magLoad() {
@@ -8002,7 +8004,7 @@ function magCover() {
   for (const [i, t] of [
     'HOW BIG IS IT? WE COUNTED!',
     'HOW 3D WORKS ON 320 X 200',
-    PD.length + ' SONGS AND NOT ONE MP3',
+    PD.length + ' SONGS AND ONLY ONE MP3',
     'BIG AIR: HOW JUMPS WORK'
   ].entries())
     txt('> ' + t, X + 6, 146 + i * 7.5, '#fff', 4.6, 'left', 0);
@@ -8100,10 +8102,15 @@ function magNumbers() {
     Bt = F.reduce((a, f) => a + f.b, 0),
     fl = 1474560,
     le = 368640;
-  magDrop('THE WHOLE GAME LOADS IN ONE GO: ROADS, CARS, WEATHER AND ALL THE MUSIC. SO HOW MUCH IS THERE?', 24, 54, 126);
+  magDrop(
+    'ROADS, CARS, WEATHER AND THE SYNTH MUSIC LOAD IN ONE GO. LEAVE OUT THE TWO RECORDED SONGS: HOW MUCH IS THERE?',
+    24,
+    54,
+    126
+  );
   /* two big numbers */ for (const [i, [v, l]] of [
     [bigN(L), 'LINES OF CODE'],
-    [kb(Bt), 'THE WHOLE GAME']
+    [kb(Bt), 'WITHOUT RECORDINGS']
   ].entries()) {
     const x = 24 + i * 66;
     g.fillStyle = '#fff';
@@ -8264,7 +8271,7 @@ function magFrame() {
 /* pages 6-7: the physics and the radio */
 function magGuts() {
   magSpread();
-  magTop('UNDER THE BONNET', 'WHY YOUR CAR SLIDES', 'AND A RADIO WITH NO RECORDS. BY VEIKKO VOIMA', 6);
+  magTop('UNDER THE BONNET', 'WHY YOUR CAR SLIDES', 'AND A RADIO WITH ONE RECORD. BY VEIKKO VOIMA', 6);
   /* the grip circle: a tyre can brake, accelerate or corner, but the total stays inside the circle */
   magSub('THE GRIP CIRCLE', 24, 56);
   const cx = 60,
@@ -8324,7 +8331,7 @@ function magGuts() {
   /* the radio: made by the computer as you play */
   g.fillStyle = '#e8e0cc';
   g.fillRect(172, 106, 126, 70);
-  magSub('NO MP3S!', 176, 114);
+  magSub('ONE MP3!', 176, 114);
   /* a little keyboard */ for (let i = 0; i < 8; i++) {
     g.fillStyle = '#fff';
     g.fillRect(238 + i * 7, 108, 6.4, 14);
@@ -8332,9 +8339,9 @@ function magGuts() {
   g.fillStyle = INKM;
   for (const i of [0, 1, 3, 4, 5]) g.fillRect(242.5 + i * 7, 108, 3.8, 8);
   para(
-    'ALL ' +
-      PD.length +
-      ' SONGS ON PASIRADIO ARE PLAYED NOTE BY NOTE AS YOU LISTEN: OSCILLATORS, FILTERS AND NOISE. NOT ONE SOUND FILE - EVEN PASI THE HOST IS A SYNTH. THE TUNES ARE OLD ENOUGH TO BE FREE: BACH, MOZART, GRIEG AND FRIENDS.',
+    'LYREBIRD-LYRE-6.978446.2 IS A RECORDING. THE OTHER ' +
+      (PD.length - 1) +
+      ' SONGS ON PASIRADIO ARE PLAYED NOTE BY NOTE AS YOU LISTEN: OSCILLATORS, FILTERS AND NOISE. EVEN PASI IS A SYNTH. THE TUNES ARE OLD ENOUGH TO BE FREE: BACH, MOZART, GRIEG AND FRIENDS.',
     176,
     128,
     118,
@@ -10135,7 +10142,7 @@ function cockpit(p) {
 }
 /* PS1-style 'now playing' tag, slides in for a few seconds when a song starts */
 function nowPlaying(x, y) {
-  if (!psNow || !musicOn || (mGenre != 'ps1' && mGenre != 'theme')) return;
+  if (!psNow || !musicOn || !['ps1', 'theme', 'menu'].includes(mGenre)) return;
   const a = fr - psNow.f;
   if (a > 330) return;
   const k = Math.min(1, a / 20, (330 - a) / 30),

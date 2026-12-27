@@ -1655,6 +1655,8 @@ const PD = [
   },
   { n: 'SISU RALLY THEME', s: 'SISU RALLY', own: 'theme', bpm: TH_BPM, per: 16, len: 24 * 16 },
   { n: 'HOPPIPÄÄ', own: 'rap', bpm: 94, per: 16, len: 512 },
+  /* a recording (RECORDINGS.garage): 62.1 s is 538 steps at 130 BPM, rounded up to whole bars so that the ending rings out */
+  { n: 'LYREBIRD-LYRE-6.978446.2', by: 'JP HAKOLUOTO', own: 'track', track: 'garage', bpm: 130, per: 16, len: 34 * 16 },
   {
     n: 'AVE MARIA',
     by: 'J. S. BACH 1722 / C. GOUNOD 1859',
@@ -2440,6 +2442,7 @@ const pdS = () => PD[pdSong],
   };
 function pdStart(i) {
   pdInit();
+  trackStop();
   pdSong = ((i % PD.length) + PD.length) % PD.length;
   const S = PD[pdSong];
   if (acDly) acDly.delayTime.setValueAtTime((60 / S.bpm) * 0.75, AC.currentTime);
@@ -3127,6 +3130,7 @@ function pdStep(st, t0, sd) {
   if (S.own == 'ave') return aveStep(st, t0, sd);
   if (S.own == 'rap') return rapStep(st, t0, sd);
   if (S.own == 'theme') return themeStep(st, t0, sd);
+  if (S.own == 'track') return trackPlay(RECORDINGS[S.track], t0, st * sd);
   const per = S.per,
     n = (st / per) | 0,
     e = st % per,
@@ -3197,10 +3201,82 @@ const LD3 = {
     humppa: 'clar'
   },
   NOPAD = { hymn: 1, pipes: 1, techno: 1, piano: 1, rag: 1, ballad: 1 };
-/* the radio plays every song in random order, never the same twice in a row */
+/* ---- recorded songs: the only music that comes from files. They are loaded when first needed, and until then
+   (or if the file cannot be had at all) the game plays its own synthesised music instead ---- */
+const RECORDINGS = {
+  /* gain: brings the recording to the level of the synthesised songs around it */
+  menu: { n: 'LYREBIRD-LYRE-2.380088.1', file: 'audio/lyrebird-lyre-2.380088.1.mp3', gain: 0.3, loop: true },
+  garage: { n: 'LYREBIRD-LYRE-6.978446.2', file: 'audio/lyrebird-lyre-6.978446.2.mp3', gain: 0.4, loop: false }
+};
+/* the recording playing now: { T, src, out, at }, where at is the audio clock's time at the start of the song */
+let trackNow = null;
+async function trackLoad(T) {
+  if (T.state) return;
+  T.state = 'loading';
+  try {
+    const r = await fetch(T.file);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    T.buf = await AC.decodeAudioData(await r.arrayBuffer());
+    T.state = 'ready';
+  } catch (e) {
+    T.state = 'failed';
+    console.warn('Could not load ' + T.file, e);
+  }
+}
+/* plays T from pos seconds into the song at time t0; does nothing when it is playing already */
+function trackPlay(T, t0, pos) {
+  if (trackNow || T.state != 'ready') return;
+  /* late, for example after the tab was hidden: join the song where it would be by now */
+  const start = Math.max(t0, AC.currentTime),
+    late = pos + start - t0,
+    offset = T.loop ? late % T.buf.duration : late;
+  if (offset >= T.buf.duration) return;
+  const src = AC.createBufferSource(),
+    out = AC.createGain();
+  src.buffer = T.buf;
+  src.loop = T.loop;
+  out.gain.value = T.gain;
+  src.connect(out);
+  out.connect(acG);
+  src.start(start, offset);
+  const playing = { T, src, out, at: start - offset };
+  src.onended = () => {
+    out.disconnect();
+    if (trackNow == playing) trackNow = null;
+  };
+  trackNow = playing;
+}
+/* a short fade instead of a click; returns how far into the song it was */
+function trackStop() {
+  if (!trackNow) return 0;
+  const { src, out, at } = trackNow,
+    t = AC.currentTime;
+  out.gain.setTargetAtTime(0, t, 0.06);
+  src.stop(t + 0.4);
+  trackNow = null;
+  return Math.max(0, t - at);
+}
+/* where the menu song goes on from after a break */
+let menuPos = 0;
+function menuTick(t) {
+  if (!trackNow) trackPlay(RECORDINGS.menu, t, menuPos);
+}
+/* the menu song waits while something else is heard; a radio song keeps its place in its own steps */
+function trackPause() {
+  if (!trackNow) return;
+  const T = trackNow.T,
+    pos = trackStop();
+  if (T == RECORDINGS.menu) menuPos = pos;
+}
+/* the game's clock stands still in a hidden tab, so nothing else would stop a recording there */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) trackPause();
+});
+/* the radio plays every song in random order, never the same twice in a row, and skips a recording not loaded yet */
 function pdNext() {
+  const skip = i => i == pdSong || (PD[i].own == 'track' && RECORDINGS[PD[i].track].state != 'ready');
   let j = shufNext(pdQ.i, PD.length);
-  if (j == pdSong) j = shufNext(j, PD.length);
+  while (skip(j)) j = shufNext(j, PD.length);
   pdQ.i = j;
   pdStart(j);
 }
@@ -3530,6 +3606,13 @@ function adMaybe(t, k) {
   }
 }
 let wasInG = false;
+/* the title screen and the replay share a recorded song. Without it the title has its synthesised theme, and the
+   replay follows the race music setting */
+function menuGenre() {
+  if (RECORDINGS.menu.state != 'failed') return 'menu';
+  if (scr == 'title') return 'theme';
+  return raceMusic ? 'ps1' : 'none';
+}
 /* every visit to the garage starts with the radio on, on a random music station: never on the talk station and never
    switched off - those happen only when the player tunes there by hand during the visit */
 function garageRadioIn() {
@@ -3568,14 +3651,14 @@ function musicTick() {
     genre =
       !musicOn || scr == 'lbname'
         ? 'none'
-        : scr == 'race' || scr == 'replay'
-          ? raceMusic
-            ? 'ps1'
-            : 'none'
-          : scr == 'results'
-            ? 'win'
-            : scr == 'title'
-              ? 'theme'
+        : scr == 'title' || scr == 'replay'
+          ? menuGenre()
+          : scr == 'race'
+            ? raceMusic
+              ? 'ps1'
+              : 'none'
+            : scr == 'results'
+              ? 'win'
               : inG
                 ? radioOn
                   ? 'radio'
@@ -3597,7 +3680,17 @@ function musicTick() {
   rTalk = 0;
   if (genre != mGenre) {
     adStop();
-    if (genre == 'radio') radioTune();
+    trackStop();
+    if (genre == 'radio') {
+      trackLoad(RECORDINGS.garage);
+      radioTune();
+    }
+    if (genre == 'menu') {
+      if (!acG) initAcid();
+      trackLoad(RECORDINGS.menu);
+      menuPos = 0;
+      psNow = { n: RECORDINGS.menu.n, f: fr };
+    }
     mGenre = genre;
     mNext = t + 0.15;
     mStep = 0;
@@ -3619,6 +3712,7 @@ function musicTick() {
     hush = typeof fanUntil != 'undefined' && t < fanUntil ? fanUntil : phone ? t + 0.1 : 0;
   if (hush) {
     for (const b of [acG, rapG, talkBus, adBus, musG]) if (b) b.gain.setTargetAtTime(0, t, 0.06);
+    trackPause();
     mNext = Math.max(mNext, hush);
     nextChord = Math.max(nextChord, hush);
     return;
@@ -3636,9 +3730,9 @@ function musicTick() {
   if (genre == 'ps1' && !acG) raceNext();
   if (acG) {
     const rad = !!rk && rk != 'talk' && !own,
-      on = genre == 'ps1' || genre == 'theme' || genre == 'win' || rad;
+      on = genre == 'ps1' || genre == 'theme' || genre == 'menu' || genre == 'win' || rad;
     acG.gain.setTargetAtTime(
-      genre == 'ps1' || genre == 'win' ? 0.6 : rad ? 0.14 : genre == 'theme' ? 0.85 : on ? 0.45 : 0,
+      genre == 'ps1' || genre == 'win' ? 0.6 : rad ? 0.14 : genre == 'theme' || genre == 'menu' ? 0.85 : on ? 0.45 : 0,
       t,
       on ? 0.3 : 0.15
     );
@@ -3646,6 +3740,7 @@ function musicTick() {
     acRad.gain.setTargetAtTime(rad ? 1 : 0, t, 0.05);
   }
   if (genre == 'calm') return calmTick();
+  if (genre == 'menu') return menuTick(t);
   if (genre == 'none') return;
   while (mNext < t + 0.25) {
     if (rk && adEnd > mNext) {
