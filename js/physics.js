@@ -1564,57 +1564,86 @@ function hitFx(force, tr) {
         c: T.summer ? [52, 86, 48] : [236, 240, 248]
       });
 }
+/* the end of the exhaust pipe from the middle of the car: back, to the side and up from the ground */
+function exhaustEnd(def) {
+  const sc = def.sc || 1;
+  return { back: (def.sh.len + 0.1) * sc, side: (def.sh.wid * 0.42 + 0.035) * sc, up: 0.1 * sc };
+}
+const FLAME_COLORS = [
+  [255, 170, 40],
+  [255, 110, 30],
+  [255, 230, 120]
+];
+/* how high the rivals rev while they wait for the start (0-1) */
+const RIVAL_START_REVS = 0.45;
+/* exhaust smoke, thicker with the revs on the start line, and flames when the exhaust bangs */
 function exFx(cr, R) {
   if (cr.dnf || cr.wreck) return;
   const dx = cr.x - cam[0],
     dz = cr.z - cam[2];
   if (dx * dx + dz * dz > 900) return;
-  const sc_ = cr.def.sc || 1,
-    A = (cr.def.sh.len + 0.1) * sc_,
-    b = (cr.def.sh.wid * 0.42 + 0.035) * sc_,
+  const end = exhaustEnd(cr.def),
     ch = Math.cos(cr.h),
     sh = Math.sin(cr.h),
-    ex = cr.x - ch * A - sh * b,
-    ez = cr.z - sh * A + ch * b,
-    ey = carY(cr) + 0.12 * sc_,
-    vx = cr.vx / S / 60,
-    vz = cr.vz / S / 60,
-    cold = !T.summer;
-  const rate = R.phase == 'count' ? 0.22 : cr.thrOn ? 0.45 : 0.14;
-  if (Math.random() < rate)
-    addFx({
-      x: ex,
-      y: ey,
-      z: ez,
-      vx: vx * 0.35 - ch * 0.012 + (Math.random() - 0.5) * 0.006,
-      vy: 0.001 + Math.random() * 0.003,
-      vz: vz * 0.35 - sh * 0.012 + (Math.random() - 0.5) * 0.006,
-      l: (cold ? 40 : 26) + Math.random() * 18,
-      s: 0.035 + Math.random() * 0.03,
-      grow: cold ? 0.004 : 0.003,
-      c: cold ? [228, 232, 240] : [150, 152, 158],
-      smoke: 2
-    });
-  if (cr.thr0 && !cr.thrOn && cr.spd > 15 && Math.random() < 0.3)
-    for (let i = 0; i < 4; i++)
-      addFx({
-        x: ex - ch * 0.05,
-        y: ey,
-        z: ez - sh * 0.05,
-        vx: vx * 0.8 - ch * 0.02 * Math.random(),
-        vy: 0.003,
-        vz: vz * 0.8 - sh * 0.02 * Math.random(),
-        l: 5 + Math.random() * 5,
-        s: 0.05 + Math.random() * 0.05,
-        c: [
-          [255, 170, 40],
-          [255, 110, 30],
-          [255, 230, 120]
-        ][i % 3],
-        smoke: 1,
-        hot: 1
-      });
+    pipe = {
+      x: cr.x - ch * end.back - sh * end.side,
+      y: carY(cr) + end.up,
+      z: cr.z - sh * end.back + ch * end.side,
+      ch,
+      sh,
+      vx: cr.vx / S / 60,
+      vz: cr.vz / S / 60
+    },
+    waiting = R.phase == 'count',
+    isPlayer = cr === R.player,
+    revs = !waiting ? 0 : isPlayer ? cr.lrpm || 0 : RIVAL_START_REVS,
+    rate = waiting ? 0.25 + 0.65 * revs : cr.thrOn ? 0.45 : 0.14;
+  if (Math.random() < rate) exhaustSmoke(pipe, revs);
+  /* the player's flames come with the bangs that are heard (carBang); the rivals make no sound, so theirs come at random */
+  const lifted = cr.thr0 && !cr.thrOn && cr.spd > 15;
+  if (cr.bang) exhaustFlame(pipe, cr.bang);
+  else if (lifted && !(isPlayer && AC) && Math.random() < 0.3) exhaustFlame(pipe, 0.5);
+  cr.bang = 0;
   cr.thr0 = cr.thrOn;
+}
+function exhaustSmoke(pipe, revs) {
+  const cold = !T.summer,
+    /* uneven, so that a waiting car leaves a drifting trail and not one lump */
+    push = 0.012 + revs * 0.022 * Math.random();
+  addFx({
+    x: pipe.x,
+    y: pipe.y,
+    z: pipe.z,
+    vx: pipe.vx * 0.35 - pipe.ch * push + (Math.random() - 0.5) * 0.006,
+    vy: 0.001 + Math.random() * (0.003 + revs * 0.008),
+    vz: pipe.vz * 0.35 - pipe.sh * push + (Math.random() - 0.5) * 0.006,
+    l: (cold ? 40 : 26) + Math.random() * 18 + revs * 22,
+    s: 0.045 + Math.random() * 0.035 + revs * 0.05,
+    grow: (cold ? 0.004 : 0.003) + revs * 0.002,
+    c: cold ? [228, 232, 240] : [150, 152, 158],
+    smoke: 2
+  });
+}
+/* power 0-1: from a small spit to an anti-lag bang */
+function exhaustFlame(pipe, power) {
+  const n = 3 + Math.round(power * 6);
+  for (let i = 0; i < n; i++) {
+    const back = 0.04 + Math.random() * 0.22 * power;
+    addFx({
+      x: pipe.x - pipe.ch * back,
+      y: pipe.y + 0.04 + Math.random() * 0.05,
+      z: pipe.z - pipe.sh * back,
+      vx: pipe.vx * 0.9 - pipe.ch * 0.025 * Math.random(),
+      vy: 0.003,
+      vz: pipe.vz * 0.9 - pipe.sh * 0.025 * Math.random(),
+      l: 5 + Math.random() * 6,
+      /* large, because a particle is drawn smaller the less life it has left (renderWorld) */
+      s: 0.16 + Math.random() * 0.12 + power * 0.22,
+      c: FLAME_COLORS[i % FLAME_COLORS.length],
+      smoke: 1,
+      hot: 1
+    });
+  }
 }
 /* what the wheels throw up depends on the ground: tyre smoke on tarmac, sand and dust on summer gravel,
    stones on winter gravel, grass and soil on a summer verge, snow on snow, ice crystals on ice */

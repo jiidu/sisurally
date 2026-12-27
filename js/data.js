@@ -4,7 +4,7 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.53';
+const VERSION='0.4.54';
 /* hints shown in the garage, two lines at most. KEY_HINTS are left out on a touch screen */
 const HINTS = [
   'Resolution, draw distance, volumes and much more can be changed in SETTINGS on the bookshelf.',
@@ -24,10 +24,21 @@ const HINTS = [
 const KEY_HINTS = [
   'Press C while driving to change the camera: helicopter, chase or cockpit.',
   'Stuck in the trees? Press R to get back on the road.',
-  'Tap SPACE, the handbrake, to swing the tail round in a tight corner.'
+  'Tap SPACE, the handbrake, to swing the tail round in a tight corner.',
+  'Hold G in the garage to rev the engine. Let go at high revs and watch the exhaust.'
 ];
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.54',
+    date: '2026-12-27',
+    d: [
+      'Exhaust smoke in the garage when you start and rev the car, and flames and bangs when you let go at high revs.',
+      'On the start line the exhaust smokes by the revs, and thicker in the cold.',
+      'The flames from the exhaust are bigger, come at the same moment as the bangs, and are in the replay too. Every car has an exhaust pipe.',
+      'A world record driven on a page opened before an update goes on the leaderboard too.'
+    ]
+  },
   {
     v: '0.4.53',
     date: '2026-12-27',

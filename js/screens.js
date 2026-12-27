@@ -1344,6 +1344,90 @@ let garageWC = {},
 /* the car drives in along a straight line from the left edge (world +x is screen left) and backs out the same way */
 const GARAGE_IN = [8.5, 0.2],
   GARAGE_PARK = [1.05, 0.2];
+/* ---- exhaust smoke and flames of the car in the garage, while its engine runs (GREV) ---- */
+const garageFx = [];
+function garagePipe() {
+  const end = exhaustEnd(curDef()),
+    th = Math.PI + carRot,
+    co = Math.cos(th),
+    si = Math.sin(th);
+  return {
+    co,
+    si,
+    x: GARAGE_PARK[0] - end.back * co - end.side * si,
+    y: end.up,
+    z: GARAGE_PARK[1] - end.back * si + end.side * co
+  };
+}
+function stepGarageExhaust() {
+  if (scr != 'garage') {
+    garageFx.length = 0;
+    return;
+  }
+  if (GREV.on) emitGarageExhaust();
+  for (let k = garageFx.length - 1; k >= 0; k--) {
+    const q = garageFx[k];
+    q.x += q.vx;
+    q.y += q.vy;
+    q.z += q.vz;
+    q.vx *= 0.96;
+    q.vz *= 0.96;
+    q.s += q.grow;
+    if (--q.l <= 0) garageFx.splice(k, 1);
+  }
+}
+function emitGarageExhaust() {
+  const pipe = garagePipe(),
+    revs = GREV.rpm,
+    spread = () => (Math.random() - 0.5) * 0.006;
+  if (Math.random() < 0.2 + 0.7 * revs) {
+    const push = 0.008 + revs * 0.02;
+    garageFx.push({
+      x: pipe.x,
+      y: pipe.y,
+      z: pipe.z,
+      vx: -pipe.co * push + spread(),
+      vy: 0.002 + Math.random() * 0.003,
+      vz: -pipe.si * push + spread(),
+      l: 40 + Math.random() * 30 + revs * 20,
+      s: 0.04 + Math.random() * 0.03 + revs * 0.04,
+      grow: 0.002 + revs * 0.001,
+      c: '168,170,178'
+    });
+  }
+  if (GREV.bang) {
+    for (let i = 0; i < 4 + GREV.bang * 6; i++) {
+      const back = 0.03 + Math.random() * 0.25 * GREV.bang;
+      garageFx.push({
+        x: pipe.x - pipe.co * back,
+        y: pipe.y + (Math.random() - 0.5) * 0.05,
+        z: pipe.z - pipe.si * back,
+        vx: -pipe.co * 0.02 * Math.random(),
+        vy: 0.002,
+        vz: -pipe.si * 0.02 * Math.random(),
+        l: 4 + Math.random() * 6,
+        s: 0.04 + Math.random() * 0.04 + GREV.bang * 0.05,
+        grow: 0,
+        c: FLAME_COLORS[i % FLAME_COLORS.length].join(),
+        hot: true
+      });
+    }
+    GREV.bang = 0;
+  }
+}
+/* true when the tail of the car points away, so that the car hides the pipe */
+function garageExhaustBehind(pj) {
+  const pipe = garagePipe();
+  return pj([pipe.x, pipe.y, pipe.z])[2] > pj([GARAGE_PARK[0], pipe.y, GARAGE_PARK[1]])[2];
+}
+function drawGarageExhaust(pj, scale) {
+  for (const q of garageFx) {
+    const [x, y, depth] = pj([q.x, q.y, q.z]),
+      size = (q.s * scale) / depth;
+    g.fillStyle = 'rgba(' + q.c + ',' + (q.hot ? 0.95 : Math.min(0.32, q.l / 90)).toFixed(2) + ')';
+    g.fillRect(x - size / 2, y - size / 2, size, size);
+  }
+}
 /* paint shop preview: the car floats in the air and slowly turns; drag to turn it by hand */
 let paintRot = 2.6,
   paintHold = -999;
@@ -1779,7 +1863,10 @@ function drawGarage(lookOv) {
     } else if (scr != 'paint') {
       /* the engine running shakes the car a little */ const sk = typeof GREV != 'undefined' ? GREV.shake : 0,
         jt = () => (sk ? (Math.random() - 0.5) * 0.007 * sk : 0);
+      const behind = garageExhaustBehind(pj);
+      if (behind) drawGarageExhaust(pj, SC);
       drawShowCar(CX, CY, SC, th + jt(), garageOpen || gp, 1, 0, ox + jt(), oz + jt());
+      if (!behind) drawGarageExhaust(pj, SC);
     }
   }
   /* the bucket stands in front of the car, on top of the snow tracks */ drawBucket();
@@ -7847,12 +7934,12 @@ const MAG = { files: null },
 const MAG_FILES = [
   /*MAGSTATS*/ ['index.html', 236, 20807],
   ['core.js', 191, 6508],
-  ['data.js', 2456, 82253],
-  ['world.js', 5016, 165892],
-  ['physics.js', 2637, 94625],
-  ['screens.js', 10501, 328987],
-  ['online.js', 1129, 34557],
-  ['main.js', 5821, 152177],
+  ['data.js', 2467, 82848],
+  ['world.js', 5018, 166042],
+  ['physics.js', 2666, 96088],
+  ['screens.js', 10592, 331694],
+  ['online.js', 1128, 34494],
+  ['main.js', 5839, 152943],
   ['favicon.svg', 24, 1171]
 ];
 function magLoad() {
@@ -9351,7 +9438,11 @@ function stepReplay() {
       }
   }
   Rp.lf = fi;
-  if (Rp.spd <= 1 || fr & 1) for (const c of Rp.cars) spawnSnow(c);
+  if (Rp.spd <= 1 || fr & 1)
+    for (const c of Rp.cars) {
+      spawnSnow(c);
+      exFx(c, { phase: 'go', player: Rp.player });
+    }
   for (let k = fx.length - 1; k >= 0; k--) {
     const q = fx[k];
     q.x += q.vx;
