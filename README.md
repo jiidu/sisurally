@@ -15,7 +15,7 @@ Every time on the world leaderboard comes with the run's recorded inputs. The wo
 A time that does not pass the checks is not thrown away: it is kept in the `rejects` table, and the game tells the player that the admins will check it.
 
 ## Resolution
-RESOLUTION in the game's settings has three choices: RETRO (480x300, the default), SHARP (960x600, 2x) and ULTRA (1920x1200, 4x).
+RESOLUTION in the game's settings has three choices: RETRO (480x300), SHARP (960x600, 2x, the default) and ULTRA (1920x1200, 4x).
 
 Time to draw one frame while driving, in milliseconds (less is better, 60 frames a second needs less than 16.7 ms):
 
