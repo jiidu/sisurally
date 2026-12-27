@@ -7813,12 +7813,12 @@ const MAG = { files: null },
 const MAG_FILES = [
   /*MAGSTATS*/ ['index.html', 236, 20807],
   ['core.js', 163, 5263],
-  ['data.js', 2407, 79911],
+  ['data.js', 2407, 79894],
   ['world.js', 5021, 166004],
   ['physics.js', 2637, 94625],
-  ['screens.js', 10467, 327807],
+  ['screens.js', 10467, 327828],
   ['online.js', 1129, 34557],
-  ['main.js', 5812, 151713],
+  ['main.js', 5821, 152203],
   ['favicon.svg', 24, 1171]
 ];
 function magLoad() {
@@ -8004,7 +8004,7 @@ function magCover() {
   for (const [i, t] of [
     'HOW BIG IS IT? WE COUNTED!',
     'HOW 3D WORKS ON 320 X 200',
-    PD.length + ' SONGS AND ONLY ONE MP3',
+    PD.length + ' SONGS AND ONLY TWO MP3S',
     'BIG AIR: HOW JUMPS WORK'
   ].entries())
     txt('> ' + t, X + 6, 146 + i * 7.5, '#fff', 4.6, 'left', 0);
@@ -8271,7 +8271,7 @@ function magFrame() {
 /* pages 6-7: the physics and the radio */
 function magGuts() {
   magSpread();
-  magTop('UNDER THE BONNET', 'WHY YOUR CAR SLIDES', 'AND A RADIO WITH ONE RECORD. BY VEIKKO VOIMA', 6);
+  magTop('UNDER THE BONNET', 'WHY YOUR CAR SLIDES', 'AND A RADIO WITH TWO RECORDS. BY VEIKKO VOIMA', 6);
   /* the grip circle: a tyre can brake, accelerate or corner, but the total stays inside the circle */
   magSub('THE GRIP CIRCLE', 24, 56);
   const cx = 60,
@@ -8331,7 +8331,7 @@ function magGuts() {
   /* the radio: made by the computer as you play */
   g.fillStyle = '#e8e0cc';
   g.fillRect(172, 106, 126, 70);
-  magSub('ONE MP3!', 176, 114);
+  magSub('TWO MP3S!', 176, 114);
   /* a little keyboard */ for (let i = 0; i < 8; i++) {
     g.fillStyle = '#fff';
     g.fillRect(238 + i * 7, 108, 6.4, 14);
@@ -8339,8 +8339,8 @@ function magGuts() {
   g.fillStyle = INKM;
   for (const i of [0, 1, 3, 4, 5]) g.fillRect(242.5 + i * 7, 108, 3.8, 8);
   para(
-    'LYREBIRD-LYRE-6.978446.2 IS A RECORDING. THE OTHER ' +
-      (PD.length - 1) +
+    'THE TWO LYREBIRD SONGS ARE RECORDINGS. THE OTHER ' +
+      PD.filter(S => S.own != 'track').length +
       ' SONGS ON PASIRADIO ARE PLAYED NOTE BY NOTE AS YOU LISTEN: OSCILLATORS, FILTERS AND NOISE. EVEN PASI IS A SYNTH. THE TUNES ARE OLD ENOUGH TO BE FREE: BACH, MOZART, GRIEG AND FRIENDS.',
     176,
     128,
@@ -10142,7 +10142,7 @@ function cockpit(p) {
 }
 /* PS1-style 'now playing' tag, slides in for a few seconds when a song starts */
 function nowPlaying(x, y) {
-  if (!psNow || !musicOn || !['ps1', 'theme', 'menu'].includes(mGenre)) return;
+  if (!psNow || !musicOn || (mGenre != 'ps1' && mGenre != 'theme')) return;
   const a = fr - psNow.f;
   if (a > 330) return;
   const k = Math.min(1, a / 20, (330 - a) / 30),

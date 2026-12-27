@@ -11,9 +11,9 @@ const PATCH = [
     v: '0.4.49',
     date: '2026-12-27',
     d: [
-      'New music by JP Hakoluoto: LYREBIRD-LYRE-2.380088.1 plays on the start screen and in the replays.',
-      'LYREBIRD-LYRE-6.978446.2 is a new song on PASIRADIO. The old theme is still on the radio too.',
-      'Both are made with Lyrebird, a music generator by JP Hakoluoto. The credits have its address.'
+      'New music by JP Hakoluoto: LYREBIRD-LYRE-6.978446.2 plays when you choose a stage, and LYREBIRD-LYRE-2.380088.1 in the replays.',
+      'Both songs are on PASIRADIO in the garage too.',
+      'They are made with Lyrebird, a music generator by JP Hakoluoto. The credits have its address.'
     ]
   },
   {
