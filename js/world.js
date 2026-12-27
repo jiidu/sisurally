@@ -2160,6 +2160,8 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
     B(A, A + 0.04, -Wd, Wd, 0.14, 0.2, [40, 40, 44]);
     B(-A - 0.04, -A, -Wd, Wd, 0.14, 0.2, [40, 40, 44]);
   }
+  /* the exhaust pipe, where exhaustEnd says the smoke comes out */
+  B(-A - 0.09, -A + 0.05, Wd * 0.42, Wd * 0.42 + 0.07, 0.07, 0.13, [84, 84, 90]);
   if (bu == 2) {
     const Z = 0.22;
     for (const b of [-0.3, 0.26]) B(A + 0.06, A + 0.1, b, b + 0.04, 0.12, 0.46, chrome, 0, 0, null, 0, Z);

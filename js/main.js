@@ -5264,7 +5264,16 @@ function sfxTurbo(v, big) {
   o.stop(t + dur * 1.4 + 0.05);
 }
 /* the car in the garage, bonnet up: hold the mouse still on the car (or hold G, or the pad's gas) to start it and rev it */
-const GREV = { on: 0, rpm: 0, idle: 0, thr0: false, boost: 0, downX: -99, shake: 0 };
+const GREV = { on: 0, rpm: 0, idle: 0, thr0: false, boost: 0, downX: -99, shake: 0, bang: 0 };
+/* the garage is a small room: the bangs are quieter there */
+const GARAGE_BANG_VOL = 0.5;
+/* let go at high revs and the exhaust bangs, then crackles while the revs fall */
+function garageBangs(G, lifted) {
+  const ag = AGG[curDef().cls | 0] || 0.6;
+  if (lifted && G.rpm > 0.45) carBang(G, 0.3 + 0.5 * ag, GARAGE_BANG_VOL);
+  else if (!G.thr0 && G.rpm > 0.3 && Math.random() < 0.09 * ag)
+    carBang(G, (0.15 + 0.35 * Math.random()) * ag, GARAGE_BANG_VOL);
+}
 function garageRev(t) {
   const G = GREV,
     ok = scr == 'garage' && driveIn >= 1 && !callOpen && !visitOpen && !!save;
@@ -5273,6 +5282,7 @@ function garageRev(t) {
     G.rpm = 0;
     G.idle = 0;
     G.boost = 0;
+    G.bang = 0;
     G.thr0 = false;
     return false;
   }
@@ -5294,7 +5304,9 @@ function garageRev(t) {
     }
     G.boost = Math.max(0, G.boost - 0.08);
   }
+  const lifted = G.thr0 && !thr;
   G.thr0 = thr;
+  garageBangs(G, lifted);
   G.shake = G.on ? 0.3 + G.rpm : 0;
   return G.on > 0;
 }
@@ -5317,6 +5329,11 @@ function sfxBang(v) {
   kick(t, 0.45 * v, master);
   nzb(t, 0.08, 0.32 * v, 'lowpass', 900, master);
   nzb(t, 0.025, 0.16 * v, 'highpass', 2600, master);
+}
+/* a bang from a car's exhaust: the flame (exFx) is as big as the bang, however far away it is heard (vol) */
+function carBang(car, power, vol) {
+  car.bang = power;
+  sfxBang(power * vol);
 }
 let scrO = null,
   scrF = null,
@@ -5403,7 +5420,7 @@ function audioUpdate() {
       const cut = (fr >> 2) & 1;
       ef -= cut * (cnt ? 18 : 10);
       if (cut) eg *= 0.45;
-      if (live && (fr & 15) == 4 && Math.random() < 0.55 * ag) sfxBang((0.2 + 0.35 * ag) * vol);
+      if (live && (fr & 15) == 4 && Math.random() < 0.55 * ag) carBang(p, 0.2 + 0.35 * ag, vol);
     }
     ef *= 1.3 + 0.09 * cls;
     engF.frequency.setTargetAtTime((520 + w * 1300 + (p.thrOn ? 520 : 0)) * (1 + 0.3 * ag), t, 0.05);
@@ -5421,13 +5438,13 @@ function audioUpdate() {
     eg *= [1, 1.12, 1.3, 1.5][cls] || 1;
     /* pops and crackles: lift off at high revs and the exhaust spits; the A class adds anti-lag bangs on every upshift */
     if (cnt) {
-      if (bigOn && !p.thrOn && lr > 0.4) sfxBang((0.3 + 0.5 * ag) * vol);
-      else if (!p.thrOn && lr > 0.25 && Math.random() < 0.09 * ag) sfxBang((0.15 + 0.35 * Math.random()) * ag * vol);
+      if (bigOn && !p.thrOn && lr > 0.4) carBang(p, 0.3 + 0.5 * ag, vol);
+      else if (!p.thrOn && lr > 0.25 && Math.random() < 0.09 * ag) carBang(p, (0.15 + 0.35 * Math.random()) * ag, vol);
     } else if (go) {
-      if (cls == 3 && engCut == 5) sfxBang(0.9 * vol);
-      if (bigOn && !p.thrOn && ratio > 0.3) sfxBang((cls == 3 ? 0.8 : 0.25 + 0.35 * ag) * vol);
+      if (cls == 3 && engCut == 5) carBang(p, 0.9, vol);
+      if (bigOn && !p.thrOn && ratio > 0.3) carBang(p, cls == 3 ? 0.8 : 0.25 + 0.35 * ag, vol);
       else if (!p.thrOn && ratio > 0.35 && Math.random() < (cls == 3 ? 0.06 : 0.025 * ag) * ratio)
-        sfxBang((0.2 + 0.45 * Math.random()) * ag * vol);
+        carBang(p, (0.2 + 0.45 * Math.random()) * ag, vol);
     }
     bigOn = p.thrOn && (cnt ? lr > 0.5 : ratio > 0.25);
     sk = !live ? 0 : clamp(Math.abs(p.vlat) * 0.03 + (p.off ? p.spd * 0.004 : 0), 0, 0.22);
@@ -5685,6 +5702,7 @@ function step() {
     }
   } else if (driveIn < 1) driveIn = Math.min(1, driveIn + 1 / 230);
   audioUpdate();
+  stepGarageExhaust();
 }
 function draw() {
   HOT = [];

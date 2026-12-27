@@ -272,8 +272,7 @@ function lbvText(V, wr) {
       (V.step == 2 ? ' ' + Math.round((V.p || 0) * 100) + '%' : '')
     );
   if (V.st == 'review') return LBV_REVIEW_TEXT;
-  if (V.st == 'fail')
-    return V.why == 'version' ? 'UPDATE THE GAME TO SEND THIS TIME' : 'THE RUN COULD NOT BE VERIFIED' + lbWhy(V.why);
+  if (V.st == 'fail') return 'THE RUN COULD NOT BE VERIFIED' + lbWhy(V.why);
   if (V.st == 'wait') return 'NO CONNECTION: THE TIME IS SENT LATER';
   if (V.st == 'ok') return 'RECORD VALIDATED';
   return (wr ? 'WORLD RECORD? ' : '') + (save.lbName ? 'SENDING YOUR TIME...' : 'SET YOUR NAME TO SEND YOUR TIME');
