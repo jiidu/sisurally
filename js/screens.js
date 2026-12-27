@@ -7847,7 +7847,7 @@ const MAG = { files: null },
 const MAG_FILES = [
   /*MAGSTATS*/ ['index.html', 236, 20807],
   ['core.js', 191, 6508],
-  ['data.js', 2444, 81855],
+  ['data.js', 2451, 82099],
   ['world.js', 5019, 166036],
   ['physics.js', 2637, 94625],
   ['screens.js', 10501, 328987],

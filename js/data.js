@@ -4,12 +4,12 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.51';
+const VERSION='0.4.52';
 /* hints shown in the garage, two lines at most. KEY_HINTS are left out on a touch screen */
 const HINTS = [
   'Resolution, draw distance, volumes and much more can be changed in SETTINGS on the bookshelf.',
-  'Is the game running slowly? Try a lower DETAIL or a shorter DRAW DISTANCE in SETTINGS.',
-  'Would you like a sharper picture? Set RESOLUTION to SHARP or ULTRA in SETTINGS.',
+  'Is the game running slowly? Try RESOLUTION on RETRO or a lower DETAIL in SETTINGS.',
+  'RESOLUTION in SETTINGS: ULTRA is the sharpest, RETRO has the big pixels of the old days.',
   'Click the radio for the next song, but not too many times in a row.',
   'Sponsors pay less for a dirty car. Wash it with the bucket on the floor.',
   'The garage door takes you to the test area. It is a good place to try a new setup.',
@@ -28,6 +28,13 @@ const KEY_HINTS = [
 ];
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.52',
+    date: '2026-12-27',
+    d: [
+      'The picture is sharper: RESOLUTION is now SHARP to start with. RETRO, with the big pixels, is still in SETTINGS, and it is the one to choose if the game runs slowly.'
+    ]
+  },
   {
     v: '0.4.51',
     date: '2026-12-27',
