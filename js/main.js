@@ -1657,8 +1657,8 @@ const PD = [
   { n: 'HOPPIPÄÄ', own: 'rap', bpm: 94, per: 16, len: 512 },
   /* recordings (RECORDINGS): len is the file's length in steps, rounded up to whole bars so that the ending rings out
      (69.2 s is 402 steps at 87 BPM, 62.1 s is 538 steps at 130 BPM). gain: the level of the other songs on the radio */
-  { n: 'LYREBIRD-LYRE-2.380088.1', own: 'track', track: 'replay', gain: 0.45, bpm: 87, per: 16, len: 26 * 16 },
-  { n: 'LYREBIRD-LYRE-6.978446.2', own: 'track', track: 'stage', gain: 0.4, bpm: 130, per: 16, len: 34 * 16 },
+  { n: 'LYREBIRD-DNB-1', own: 'track', track: 'replay', gain: 0.45, bpm: 87, per: 16, len: 26 * 16 },
+  { n: 'LYREBIRD-HOUSERALLY-1', own: 'track', track: 'stage', gain: 0.4, bpm: 130, per: 16, len: 34 * 16 },
   {
     n: 'AVE MARIA',
     by: 'J. S. BACH 1722 / C. GOUNOD 1859',
@@ -3207,8 +3207,8 @@ const LD3 = {
    (or if the file cannot be had at all) the game plays its own synthesised music instead ---- */
 const RECORDINGS = {
   /* gain: the level outside the radio. The stage list is quieter: it opens from the garage, where the radio is quiet */
-  replay: { file: 'audio/lyrebird-lyre-2.380088.1.mp3', gain: 0.3 },
-  stage: { file: 'audio/lyrebird-lyre-6.978446.2.mp3', gain: 0.13 }
+  replay: { file: 'audio/lyrebird-dnb-1.mp3', gain: 0.3 },
+  stage: { file: 'audio/lyrebird-houserally-1.mp3', gain: 0.13 }
 };
 /* the recording playing now: { src, out, at }, where at is the audio clock's time at the start of the song */
 let trackNow = null;

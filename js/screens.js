@@ -7813,12 +7813,12 @@ const MAG = { files: null },
 const MAG_FILES = [
   /*MAGSTATS*/ ['index.html', 236, 20807],
   ['core.js', 163, 5263],
-  ['data.js', 2407, 79894],
+  ['data.js', 2407, 79881],
   ['world.js', 5021, 166004],
   ['physics.js', 2637, 94625],
   ['screens.js', 10467, 327828],
   ['online.js', 1129, 34557],
-  ['main.js', 5821, 152203],
+  ['main.js', 5821, 152177],
   ['favicon.svg', 24, 1171]
 ];
 function magLoad() {
