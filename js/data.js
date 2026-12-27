@@ -4,9 +4,18 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.48';
+const VERSION='0.4.49';
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.49',
+    date: '2026-12-27',
+    d: [
+      'New music by JP Hakoluoto: Lyrebird-houserally-1 plays when you choose a stage, and Lyrebird-dnb-1 in the replays.',
+      'Both songs are on PASIRADIO in the garage too.',
+      'They are made with Lyrebird, a music generator by JP Hakoluoto. The credits have its address.'
+    ]
+  },
   {
     v: '0.4.48',
     date: '2026-12-21',
