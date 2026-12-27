@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only. Sisu Rally, Copyright (C) 2026 JP Hakoluoto.
    Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 'use strict';
-/* Sisu Rally - core helpers. 3D renders at 480x300, UI is laid out in 320x200 logical units scaled 1.5x. */
+/* Sisu Rally - core helpers. 3D is laid out in 480x300 units, UI in 320x200 units scaled 1.5x. The RESOLUTION setting
+   only gives the canvas more pixels per unit, so nothing that is drawn needs to know about it. */
 const c = document.getElementById('c');
 let g = c.getContext('2d', { alpha: false });
 const W = 480,
@@ -51,8 +52,15 @@ function fmt(s) {
 }
 const mk = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' MK';
 let fr = 0;
-const uiT = () => g.setTransform(US, 0, 0, US, 0, 0),
-  rawT = () => g.setTransform(1, 0, 0, 1, 0, 0);
+/* canvas pixels per 3D unit: 1 in the RETRO resolution */
+let pxScale = 1;
+const uiT = () => g.setTransform(US * pxScale, 0, 0, US * pxScale, 0, 0),
+  rawT = () => g.setTransform(pxScale, 0, 0, pxScale, 0, 0),
+  /* the line round a 3D shape that hides the gap to its neighbour: under one canvas pixel, because thicker ones are
+     much slower to draw */
+  seamWidth = (w = 0.6) => w / pxScale,
+  /* down to a whole canvas pixel */
+  snapPx = v => Math.floor(v * pxScale) / pxScale;
 const PAL = {
   txt: '#e4eaf4',
   dim: '#8a98b4',
@@ -140,8 +148,8 @@ function selRow(x, y, w, h, on) {
   g.strokeStyle = pulseCol();
   g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 }
-/* the player's own settings, kept in this browser: draw distance, detail, snow and rain, rear mirror, volumes (0-10), camera shake, speed units */
-const OPT_DEF = { dist: 1, det: 0, wx: 1, mir: 1, vM: 10, vMu: 10, vFx: 10, shake: 1, mph: 0 };
+/* the player's own settings, kept in this browser: resolution, draw distance, detail, snow and rain, rear mirror, volumes (0-10), camera shake, speed units */
+const OPT_DEF = { res: 0, dist: 1, det: 0, wx: 1, mir: 1, vM: 10, vMu: 10, vFx: 10, shake: 1, mph: 0 };
 const OPT = (() => {
   let o = {};
   try {
@@ -154,6 +162,26 @@ function optSave() {
     localStorage.setItem('sisurally_opt', JSON.stringify(OPT));
   } catch (e) {}
 }
+/* the RESOLUTION setting: 480x300, 960x600 or 1920x1200 */
+const RESOLUTIONS = [
+  { n: 'RETRO', scale: 1 },
+  { n: 'SHARP', scale: 2 },
+  { n: 'ULTRA', scale: 4 }
+];
+const resolution = () => RESOLUTIONS[OPT.res] || RESOLUTIONS[0];
+/* the page shows the canvas with hard pixels, which looks rough when a big canvas is squeezed into a smaller window */
+function smoothIfShrunk() {
+  const shrunk = c.width > c.clientWidth * devicePixelRatio;
+  c.style.imageRendering = pxScale > 1 && shrunk ? 'auto' : '';
+}
+function applyResolution() {
+  pxScale = resolution().scale;
+  c.width = W * pxScale;
+  c.height = H * pxScale;
+  smoothIfShrunk();
+}
+applyResolution();
+addEventListener('resize', smoothIfShrunk);
 /* draw distance: how far the ground reaches and how far the clear-weather fog starts */
 const DDM = () => [0.75, 1, 1.3, 1.6][OPT.dist] || 1;
 /* fixed detail levels; 0 is AUTO, where the game lowers the detail itself when the frame rate drops */
