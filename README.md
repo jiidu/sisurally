@@ -42,6 +42,10 @@ Before a release, `node tools/mag-stats.js` counts the game's files again for th
 
 The line `const VERSION='...'` in `js/data.js` stays on one line exactly as it is: older copies of the game read it from the file to see that an update is out.
 
+## Contributing
+
+Ideas, code and media are all welcome! I make my projects in the hope that others will enjoy them and find them useful too, so feel free to join in. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
 ## License
 Sisu Rally is Copyright (C) 2026 JP Hakoluoto and is released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
 
