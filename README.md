@@ -3,6 +3,8 @@ A free, open source browser rally game by JP Hakoluoto, built on its own engine,
 
 Play: https://sisurally.net/
 
+![Driving through a snowy forest stage, seen from behind the car](img/chase.png)
+
 More games by me: [jiidusoft](https://jiidu.github.io/games/).
 
 ## Running it yourself
