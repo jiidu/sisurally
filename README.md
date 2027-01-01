@@ -1,5 +1,5 @@
 # Sisu Rally
-A free, open source browser rally game by JP Hakoluoto, built on its own engine, SisuEngine.
+A free, open source browser rally game, built on its own engine, SisuEngine.
 
 Play: https://sisurally.net/
 
@@ -49,7 +49,7 @@ The line `const VERSION='...'` in `js/data.js` stays on one line exactly as it i
 Ideas, code and media are all welcome! I make my projects in the hope that others will enjoy them and find them useful too, so feel free to join in. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ## License
-Sisu Rally is Copyright (C) 2026 JP Hakoluoto and is released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
+Sisu Rally is Copyright (C) 2026 [JP Hakoluoto](https://github.com/jiidu) and is released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
 
 In short, if you share a copy or a modified version:
 - keep the notice **"Based on Sisu Rally by JP Hakoluoto."** with a link to the original project, https://github.com/jiidu/sisurally, in the source, in the README or credits, and in the game where players can see it (for example the credits screen);
