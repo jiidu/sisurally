@@ -10,19 +10,19 @@ const FOC = 248,
 let GARAGE_XZ = null,
   GAR_K = 48;
 let HOLE = new Uint8Array(1),
-  ASPH = new Uint8Array(PN),
-  TUN = new Uint8Array(PN),
-  TUNS = [],
+  isAsphaltAt = new Uint8Array(ROAD_POINTS),
+  isTunnelAt = new Uint8Array(ROAD_POINTS),
+  tunnels = [],
   HIDECAR = null,
   FOGOV = null,
   LAMPI = 0;
 function startLights() {
-  if (typeof RS == 'undefined' || !RS || RS.test) return [0, 0];
-  if (RS.phase == 'count') return [Math.min(3, Math.floor(RS.t / 60) + 1), 0];
-  return RS.time < 1.2 ? [0, 1] : [0, 0];
+  if (typeof session == 'undefined' || !session || session.test) return [0, 0];
+  if (session.phase == 'count') return [Math.min(3, Math.floor(session.t / 60) + 1), 0];
+  return session.time < 1.2 ? [0, 1] : [0, 0];
 }
-let T,
-  TI = 0,
+let currentTrack,
+  currentTrackIndex = 0,
   hm,
   qs,
   qBase,
@@ -30,24 +30,24 @@ let T,
   trees,
   tgrid,
   poles,
-  PX,
-  PZ,
-  TX,
-  TZ,
-  KV,
+  roadX,
+  roadZ,
+  roadDirX,
+  roadDirZ,
+  roadTurn,
   pathLen,
   archParts,
-  SEGL,
-  CURV;
-const KV2 = new Float32Array(PN);
-let HAZ = [];
-let MMAP = null,
-  NOTES = [],
-  CUM = null,
+  roadSegmentLengths,
+  roadCurvature;
+const smoothedCurvature = new Float32Array(ROAD_POINTS);
+let roadHazards = [];
+let minimap = null,
+  paceNoteList = [],
+  roadDistances = null,
   fx = [],
-  OPEN = 0,
-  SIDX = 0,
-  FIDX = PN;
+  isOpenRoad = 0,
+  startIndex = 0,
+  finishIndex = ROAD_POINTS;
 const FXFREE = [],
   segs = [];
 let segHead = 0;
@@ -107,7 +107,14 @@ function addSeg(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) {
   s.a = 0;
   s.on = true;
 }
-const pi = k => (OPEN ? (k < 0 ? 0 : k > PN - 1 ? PN - 1 : k) : ((k % PN) + PN) % PN);
+const roadIndex = k =>
+  isOpenRoad
+    ? k < 0
+      ? 0
+      : k > ROAD_POINTS - 1
+        ? ROAD_POINTS - 1
+        : k
+    : ((k % ROAD_POINTS) + ROAD_POINTS) % ROAD_POINTS;
 
 function hAt(x, z) {
   x = clamp(x, 0, N - 0.001);
@@ -121,120 +128,123 @@ function hAt(x, z) {
     hm[a] * (1 - fx_) * (1 - fz) + hm[a + M] * fx_ * (1 - fz) + hm[a + 1] * (1 - fx_) * fz + hm[a + M + 1] * fx_ * fz
   );
 }
-const lakeD = (x, z) => (T.lake ? Math.hypot((x - N / 2) / T.lake[0], (z - N / 2) / T.lake[1]) : 9);
+const lakeD = (x, z) =>
+  currentTrack.lake ? Math.hypot((x - N / 2) / currentTrack.lake[0], (z - N / 2) / currentTrack.lake[1]) : 9;
 
 function build(ti) {
-  TI = ti;
-  T = TRACKS[ti];
+  currentTrackIndex = ti;
+  currentTrack = TRACKS[ti];
   GARAGE_XZ = null;
-  const R = rng(T.seed);
-  OPEN = T.open ? 1 : 0;
-  SIDX = OPEN ? 24 : 0;
-  FIDX = OPEN ? PN - 90 : PN;
-  PX = new Float32Array(PN);
-  PZ = new Float32Array(PN);
-  TX = new Float32Array(PN);
-  TZ = new Float32Array(PN);
-  KV = new Float32Array(PN);
-  for (let k = 0; k < PN; k++) {
-    const p = OPEN ? T.path(k / (PN - 1)) : T.path((k / PN) * TAU);
-    PX[k] = p[0];
-    PZ[k] = p[1];
+  const R = rng(currentTrack.seed);
+  isOpenRoad = currentTrack.open ? 1 : 0;
+  startIndex = isOpenRoad ? 24 : 0;
+  finishIndex = isOpenRoad ? ROAD_POINTS - 90 : ROAD_POINTS;
+  roadX = new Float32Array(ROAD_POINTS);
+  roadZ = new Float32Array(ROAD_POINTS);
+  roadDirX = new Float32Array(ROAD_POINTS);
+  roadDirZ = new Float32Array(ROAD_POINTS);
+  roadTurn = new Float32Array(ROAD_POINTS);
+  for (let k = 0; k < ROAD_POINTS; k++) {
+    const p = isOpenRoad ? currentTrack.path(k / (ROAD_POINTS - 1)) : currentTrack.path((k / ROAD_POINTS) * TAU);
+    roadX[k] = p[0];
+    roadZ[k] = p[1];
   }
   pathLen = 0;
-  for (let k = 0; k < PN; k++) {
-    const n = pi(k + 1),
-      pv = pi(k - 1),
-      dx = PX[n] - PX[pv],
-      dz = PZ[n] - PZ[pv],
+  for (let k = 0; k < ROAD_POINTS; k++) {
+    const n = roadIndex(k + 1),
+      pv = roadIndex(k - 1),
+      dx = roadX[n] - roadX[pv],
+      dz = roadZ[n] - roadZ[pv],
       l = Math.hypot(dx, dz) || 1;
-    TX[k] = dx / l;
-    TZ[k] = dz / l;
-    pathLen += Math.hypot(PX[n] - PX[k], PZ[n] - PZ[k]);
+    roadDirX[k] = dx / l;
+    roadDirZ[k] = dz / l;
+    pathLen += Math.hypot(roadX[n] - roadX[k], roadZ[n] - roadZ[k]);
   }
-  for (let k = 0; k < PN; k++) {
-    const n = pi(k + 6);
-    KV[k] = wrapA(Math.atan2(TZ[n], TX[n]) - Math.atan2(TZ[k], TX[k]));
+  for (let k = 0; k < ROAD_POINTS; k++) {
+    const n = roadIndex(k + 6);
+    roadTurn[k] = wrapA(Math.atan2(roadDirZ[n], roadDirX[n]) - Math.atan2(roadDirZ[k], roadDirX[k]));
   }
-  SEGL = new Float32Array(PN);
-  CURV = new Float32Array(PN);
-  for (let k = 0; k < PN; k++) {
-    const n = pi(k + 1);
-    SEGL[k] = Math.hypot(PX[n] - PX[k], PZ[n] - PZ[k]) * 2.3;
+  roadSegmentLengths = new Float32Array(ROAD_POINTS);
+  roadCurvature = new Float32Array(ROAD_POINTS);
+  for (let k = 0; k < ROAD_POINTS; k++) {
+    const n = roadIndex(k + 1);
+    roadSegmentLengths[k] = Math.hypot(roadX[n] - roadX[k], roadZ[n] - roadZ[k]) * 2.3;
   }
-  for (let k = 0; k < PN; k++) {
+  for (let k = 0; k < ROAD_POINTS; k++) {
     let s = 0;
-    for (let j = 0; j < 6; j++) s += SEGL[pi(k + j)];
-    CURV[k] = s > 0.01 ? Math.abs(KV[k]) / s : 0;
+    for (let j = 0; j < 6; j++) s += roadSegmentLengths[roadIndex(k + j)];
+    roadCurvature[k] = s > 0.01 ? Math.abs(roadTurn[k]) / s : 0;
   }
-  for (let k = 0; k < PN; k++) {
+  for (let k = 0; k < ROAD_POINTS; k++) {
     let m = 0;
-    for (let j = -2; j <= 2; j++) m = Math.max(m, CURV[pi(k + j)]);
-    KV2[k] = m;
+    for (let j = -2; j <= 2; j++) m = Math.max(m, roadCurvature[roadIndex(k + j)]);
+    smoothedCurvature[k] = m;
   }
-  CURV.set(KV2.subarray(0, PN));
+  roadCurvature.set(smoothedCurvature.subarray(0, ROAD_POINTS));
   /* tarmac stretches on a loose-surface stage: path fractions [from,to] */
-  ASPH = new Uint8Array(PN);
-  if (T.asph)
-    for (const [a0, a1] of T.asph)
-      for (let k = Math.floor(a0 * PN); k < Math.min(PN, Math.ceil(a1 * PN)); k++) ASPH[k] = 1;
+  isAsphaltAt = new Uint8Array(ROAD_POINTS);
+  if (currentTrack.asph)
+    for (const [a0, a1] of currentTrack.asph)
+      for (let k = Math.floor(a0 * ROAD_POINTS); k < Math.min(ROAD_POINTS, Math.ceil(a1 * ROAD_POINTS)); k++)
+        isAsphaltAt[k] = 1;
   /* tunnels: gentle, level stretches well away from the start, the finish and every other bit of road */
-  TUN = new Uint8Array(PN);
-  TUNS = [];
-  if (T.tunnel) {
-    const RT = rng(T.seed * 7 + 11),
-      len = T.tunLen || 26,
-      lo = SIDX + 60,
-      span = FIDX - SIDX - len - 120;
-    for (let n = 0; n < 400 && span > 0 && TUNS.length < T.tunnel; n++) {
+  isTunnelAt = new Uint8Array(ROAD_POINTS);
+  tunnels = [];
+  if (currentTrack.tunnel) {
+    const RT = rng(currentTrack.seed * 7 + 11),
+      len = currentTrack.tunLen || 26,
+      lo = startIndex + 60,
+      span = finishIndex - startIndex - len - 120;
+    for (let n = 0; n < 400 && span > 0 && tunnels.length < currentTrack.tunnel; n++) {
       const k0 = lo + ((RT() * span) | 0);
-      let ok = !TUNS.some(t => Math.abs(t.s - k0) < len + 90);
-      for (let j = -6; j < len + 6 && ok; j++) if (CURV[pi(k0 + j)] > 1 / 32) ok = false;
+      let ok = !tunnels.some(t => Math.abs(t.s - k0) < len + 90);
+      for (let j = -6; j < len + 6 && ok; j++) if (roadCurvature[roadIndex(k0 + j)] > 1 / 32) ok = false;
       if (ok) {
         let h0 = 1e9,
           h1 = -1e9;
         for (let j = 0; j < len; j++) {
-          const k = pi(k0 + j),
-            h = T.h(PX[k], PZ[k]);
+          const k = roadIndex(k0 + j),
+            h = currentTrack.h(roadX[k], roadZ[k]);
           h0 = Math.min(h0, h);
           h1 = Math.max(h1, h);
         }
         if (h1 - h0 > 1.4) ok = false;
       }
       for (let j = 0; j <= len && ok; j += 2) {
-        const k = pi(k0 + j);
-        for (let q = 0; q < PN; q += 2) {
+        const k = roadIndex(k0 + j);
+        for (let q = 0; q < ROAD_POINTS; q += 2) {
           let dq = Math.abs(q - k);
-          if (!OPEN) dq = Math.min(dq, PN - dq);
+          if (!isOpenRoad) dq = Math.min(dq, ROAD_POINTS - dq);
           if (dq < 40) continue;
-          if (Math.hypot(PX[q] - PX[k], PZ[q] - PZ[k]) < 9) {
+          if (Math.hypot(roadX[q] - roadX[k], roadZ[q] - roadZ[k]) < 9) {
             ok = false;
             break;
           }
         }
       }
-      if (T.lake && ok)
+      if (currentTrack.lake && ok)
         for (let j = 0; j <= len; j += 3) {
-          const k = pi(k0 + j);
-          if (lakeD(PX[k], PZ[k]) < 1.15) {
+          const k = roadIndex(k0 + j);
+          if (lakeD(roadX[k], roadZ[k]) < 1.15) {
             ok = false;
             break;
           }
         }
       if (ok) {
-        TUNS.push({ s: k0, e: k0 + len });
-        for (let j = 0; j < len; j++) TUN[pi(k0 + j)] = 1;
+        tunnels.push({ s: k0, e: k0 + len });
+        for (let j = 0; j < len; j++) isTunnelAt[roadIndex(k0 + j)] = 1;
       }
     }
   }
   /* how sharp the road gets just ahead: the run-in to a corner is kept smooth so a ripple cannot throw the car off line */
   /* jumps: a ramp up to a crest with a sharp lip, built only where the road runs straight well before and long after */
-  const JH = new Float32Array(PN);
+  const JH = new Float32Array(ROAD_POINTS);
   {
-    const want = T.jumps != null ? T.jumps : 1,
-      cum = new Float32Array(PN);
-    for (let k = 1; k < PN; k++) cum[k] = cum[k - 1] + Math.hypot(PX[k] - PX[k - 1], PZ[k] - PZ[k - 1]);
-    const RJ = rng(T.seed * 5 + 9),
+    const want = currentTrack.jumps != null ? currentTrack.jumps : 1,
+      cum = new Float32Array(ROAD_POINTS);
+    for (let k = 1; k < ROAD_POINTS; k++)
+      cum[k] = cum[k - 1] + Math.hypot(roadX[k] - roadX[k - 1], roadZ[k] - roadZ[k - 1]);
+    const RJ = rng(currentTrack.seed * 5 + 9),
       used = [];
     /* a ramp up to the crest k0 over 'up' metres of road, then a sharp lip */ const ramp = (k0, H, up) => {
       let ka = k0;
@@ -243,7 +253,7 @@ function build(ti) {
         const s = (cum[k] - cum[ka]) / (cum[k0] - cum[ka] || 1);
         JH[k] = Math.max(JH[k], H * Math.pow(s, 1.5));
       }
-      for (let k = k0 + 1; k < PN; k++) {
+      for (let k = k0 + 1; k < ROAD_POINTS; k++) {
         const u = (cum[k] - cum[k0]) / 2.5;
         if (u >= 1) break;
         JH[k] = Math.max(JH[k], H * (1 - u));
@@ -251,13 +261,13 @@ function build(ti) {
       used.push(k0);
     };
     /* the test area: a big jump into the crossing of the figure of eight, so the car flies over the other road */
-    if (T.test) {
+    if (currentTrack.test) {
       let bd = 1e9,
         ca = -1;
-      for (let a = 0; a < PN; a += 1)
-        for (let b = (a + PN / 4) | 0; b < a + (PN * 3) / 4; b += 2) {
-          const q = pi(b),
-            d = Math.hypot(PX[a] - PX[q], PZ[a] - PZ[q]);
+      for (let a = 0; a < ROAD_POINTS; a += 1)
+        for (let b = (a + ROAD_POINTS / 4) | 0; b < a + (ROAD_POINTS * 3) / 4; b += 2) {
+          const q = roadIndex(b),
+            d = Math.hypot(roadX[a] - roadX[q], roadZ[a] - roadZ[q]);
           if (d < bd) {
             bd = d;
             ca = a;
@@ -269,41 +279,45 @@ function build(ti) {
         ramp(k0, 1.75, 16);
       }
     }
-    for (let n = 0; n < 400 && used.length < want + (T.test ? 1 : 0); n++) {
-      const k0 = Math.max(SIDX, 40) + 50 + ((RJ() * (Math.min(FIDX, PN - 60) - Math.max(SIDX, 40) - 200)) | 0);
-      if (k0 < 60 || k0 > PN - 160) continue;
+    for (let n = 0; n < 400 && used.length < want + (currentTrack.test ? 1 : 0); n++) {
+      const k0 =
+        Math.max(startIndex, 40) +
+        50 +
+        ((RJ() * (Math.min(finishIndex, ROAD_POINTS - 60) - Math.max(startIndex, 40) - 200)) | 0);
+      if (k0 < 60 || k0 > ROAD_POINTS - 160) continue;
       let ka = k0,
         kb = k0;
       while (ka > 1 && cum[k0] - cum[ka] < 10) ka--;
-      while (kb < PN - 2 && cum[kb] - cum[k0] < 44) kb++;
+      while (kb < ROAD_POINTS - 2 && cum[kb] - cum[k0] < 44) kb++;
       let ok = used.every(u => Math.abs(u - k0) > 120);
       for (let k = ka - 6; k <= kb && ok; k++) {
-        const q = pi(k);
-        if (CURV[q] > 1 / 80 || TUN[q] || (T.lake && lakeD(PX[q], PZ[q]) < 1.2)) ok = false;
+        const q = roadIndex(k);
+        if (roadCurvature[q] > 1 / 80 || isTunnelAt[q] || (currentTrack.lake && lakeD(roadX[q], roadZ[q]) < 1.2))
+          ok = false;
       }
       if (!ok) continue;
       ramp(k0, 1.05, 10);
     }
-    JUMPS = used;
+    jumpIndexes = used;
   }
-  const CA = new Float32Array(PN);
-  for (let k = 0; k < PN; k++) {
+  const CA = new Float32Array(ROAD_POINTS);
+  for (let k = 0; k < ROAD_POINTS; k++) {
     let m = 0;
-    for (let j = -4; j <= 30; j += 2) m = Math.max(m, CURV[pi(k + j)]);
+    for (let j = -4; j <= 30; j += 2) m = Math.max(m, roadCurvature[roadIndex(k + j)]);
     CA[k] = m;
   }
   const td = new Float32Array(M * M);
   hm = new Float32Array(M * M);
   HOLE = new Uint8Array(M * M);
   const KBV = new Uint16Array(M * M),
-    RH = rng(T.seed * 17 + 3);
+    RH = rng(currentTrack.seed * 17 + 3);
   for (let i = 0; i < M; i++)
     for (let j = 0; j < M; j++) {
       let d = 1e9,
         kb = 0;
-      for (let k = 0; k < PN; k += 2) {
-        const dx = PX[k] - i,
-          dz = PZ[k] - j,
+      for (let k = 0; k < ROAD_POINTS; k += 2) {
+        const dx = roadX[k] - i,
+          dz = roadZ[k] - j,
           dd = dx * dx + dz * dz;
         if (dd < d) {
           d = dd;
@@ -312,38 +326,38 @@ function build(ti) {
       }
       d = Math.sqrt(d);
       td[i * M + j] = d;
-      let h = T.h(i, j);
+      let h = currentTrack.h(i, j);
       {
         for (let k = kb - 2; k <= kb + 2; k++) {
-          const q = pi(k),
-            dx = PX[q] - i,
-            dz = PZ[q] - j,
+          const q = roadIndex(k),
+            dx = roadX[q] - i,
+            dz = roadZ[q] - j,
             dd = dx * dx + dz * dz;
           if (dd <= d * d) {
             d = Math.sqrt(dd);
             kb = q;
           }
         }
-        let rx = PX[kb],
-          rz = PZ[kb];
-        for (const q of [pi(kb + 1), pi(kb - 1)]) {
-          const ex = PX[q] - PX[kb],
-            ez = PZ[q] - PZ[kb],
+        let rx = roadX[kb],
+          rz = roadZ[kb];
+        for (const q of [roadIndex(kb + 1), roadIndex(kb - 1)]) {
+          const ex = roadX[q] - roadX[kb],
+            ez = roadZ[q] - roadZ[kb],
             l2 = ex * ex + ez * ez;
           if (l2 < 1e-6) continue;
-          const u = ((i - PX[kb]) * ex + (j - PZ[kb]) * ez) / l2;
+          const u = ((i - roadX[kb]) * ex + (j - roadZ[kb]) * ez) / l2;
           if (u > 0 && u < 1) {
-            rx = PX[kb] + ex * u;
-            rz = PZ[kb] + ez * u;
+            rx = roadX[kb] + ex * u;
+            rz = roadZ[kb] + ez * u;
             break;
           }
         }
-        const hr = T.h(rx, rz),
+        const hr = currentTrack.h(rx, rz),
           w = clamp((d - 2.6) / 5, 0, 1);
         h = hr + (h - hr) * w * w * (3 - 2 * w);
       }
       if (d >= 1.7 && d < 2.6) h += 0.2;
-      if (d < 1.9 && !T.flat && !ASPH[kb] && !TUN[kb]) {
+      if (d < 1.9 && !currentTrack.flat && !isAsphaltAt[kb] && !isTunnelAt[kb]) {
         const cf = CA[kb] > 1 / 40 ? 0.15 : CA[kb] > 1 / 70 ? 0.5 : 1,
           rh = RH();
         h += 0.07 * cf * Math.sin(i * 1.9 + j * 0.7) * Math.cos(j * 1.6 - i * 0.4);
@@ -374,59 +388,66 @@ function build(ti) {
         dh2 = hm[b] - hm[d],
         n = nrm([-dh1 - dh2, 2, dh2 - dh1]);
       const s = 0.5 + 0.62 * Math.max(0, dot(n, LDIR));
-      const inLake = T.lake ? lakeD(i + 0.5, j + 0.5) < 1 : false;
+      const inLake = currentTrack.lake ? lakeD(i + 0.5, j + 0.5) < 1 : false;
       let st = 0,
         col;
       if (tq < 1.7) {
         st = 1;
-        col = ASPH[KBV[a]] && T.surf != 'tarmac' ? ASPH_C[(i + j) & 1] : (i + j) & 1 ? T.road : T.road2;
-        if (T.lake && T.surf == 'ice' && (i * 3 + j * 7) % 5 == 0) col = [158, 184, 214];
+        col =
+          isAsphaltAt[KBV[a]] && currentTrack.surf != 'tarmac'
+            ? ASPH_C[(i + j) & 1]
+            : (i + j) & 1
+              ? currentTrack.road
+              : currentTrack.road2;
+        if (currentTrack.lake && currentTrack.surf == 'ice' && (i * 3 + j * 7) % 5 == 0) col = [158, 184, 214];
         if (HOLE[a] || HOLE[b] || HOLE[cc] || HOLE[d]) col = col.map(v => v * 0.78);
       } else if (tq < 2.6) {
         st = 2;
-        col = T.edge;
+        col = currentTrack.edge;
       } else {
-        if (T.lake && T.iceCol && inLake) col = (i * 5 + j * 3) % 7 ? T.iceCol[0] : T.iceCol[1];
-        else if (T.lake && !T.iceCol && !inLake) col = T.shore;
-        else if (T.rock && ((hq > 2.4 && (i * 7 + j * 3) % 4 == 0) || (hq > 6 && (i + j) % 3 == 0))) col = T.rock;
-        else col = (i * 3 + j) % 4 ? T.off : T.off2;
+        if (currentTrack.lake && currentTrack.iceCol && inLake)
+          col = (i * 5 + j * 3) % 7 ? currentTrack.iceCol[0] : currentTrack.iceCol[1];
+        else if (currentTrack.lake && !currentTrack.iceCol && !inLake) col = currentTrack.shore;
+        else if (currentTrack.rock && ((hq > 2.4 && (i * 7 + j * 3) % 4 == 0) || (hq > 6 && (i + j) % 3 == 0)))
+          col = currentTrack.rock;
+        else col = (i * 3 + j) % 4 ? currentTrack.off : currentTrack.off2;
       }
-      if (tq < 3.1 && TUN[KBV[a]]) col = col.map(v => v * 0.48);
+      if (tq < 3.1 && isTunnelAt[KBV[a]]) col = col.map(v => v * 0.48);
       qs[i * N + j] = st;
       const q = (i * N + j) * 3;
       for (let k = 0; k < 3; k++) {
         qDay[q + k] = col[k] * s;
-        qBase[q + k] = col[k] * s * T.amb * T.tint[k];
+        qBase[q + k] = col[k] * s * currentTrack.amb * currentTrack.tint[k];
       }
-      if (st == 0 && tq > 2.9 && !inLake && !T.city && R() < (T.summer ? 0.09 : 0.05)) {
+      if (st == 0 && tq > 2.9 && !inLake && !currentTrack.city && R() < (currentTrack.summer ? 0.09 : 0.05)) {
         const t = { x: i + R(), z: j + R(), s: 0.7 + R() * 0.6, k: 21, v: R(), nc: 1 };
         t.y = hAt(t.x, t.z);
         tg(i * N + j).push(t);
       }
       if (st == 0 && tq > 3.8) {
         const okL =
-          !T.lake ||
+          !currentTrack.lake ||
           lakeD(i + 0.5, j + 0.5) >
-            (T.iceCol ? 1.2 : 1.05); /* an open snowy shore round a forest lake, so it shows from the road */
-        if (okL && (!T.treeMaxH || hq < T.treeMaxH) && R() < T.trees) {
+            (currentTrack.iceCol ? 1.2 : 1.05); /* an open snowy shore round a forest lake, so it shows from the road */
+        if (okL && (!currentTrack.treeMaxH || hq < currentTrack.treeMaxH) && R() < currentTrack.trees) {
           const r = R(),
             t = {
               x: i + 0.2 + R() * 0.6,
               z: j + 0.2 + R() * 0.6,
               s: 0.7 + R() * 0.7,
-              k: T.summer ? (r < 0.24 ? 5 : r < 0.5 ? 20 : 0) : r < 0.1 ? 5 : r < 0.36 ? 20 : 0,
+              k: currentTrack.summer ? (r < 0.24 ? 5 : r < 0.5 ? 20 : 0) : r < 0.1 ? 5 : r < 0.36 ? 20 : 0,
               v: R(),
-              bare: !T.summer
+              bare: !currentTrack.summer
             };
           if (R() < 0.12) t.s *= 0.55;
           t.y = hAt(t.x, t.z);
           trees.push(t);
           tg(i * N + j).push(t);
-        } else if (okL && !T.city && R() < 0.045) {
+        } else if (okL && !currentTrack.city && R() < 0.045) {
           const t = { x: i + 0.2 + R() * 0.6, z: j + 0.2 + R() * 0.6, s: 0.85 + R() * 0.4, k: 22, r: 0.3 };
           t.y = hAt(t.x, t.z);
           tg(i * N + j).push(t);
-        } else if (T.rocks && R() < T.rocks) {
+        } else if (currentTrack.rocks && R() < currentTrack.rocks) {
           const t = { x: i + 0.5, z: j + 0.5, s: 0.5 + R() * 0.7, k: 1 };
           t.y = hAt(t.x, t.z);
           trees.push(t);
@@ -434,46 +455,46 @@ function build(ti) {
         }
       }
     }
-  CUM = new Float32Array(PN);
-  for (let k = 1; k < PN; k++) CUM[k] = CUM[k - 1] + SEGL[k - 1];
-  NOTES = [];
-  if (OPEN) {
-    let k = SIDX;
-    while (k < FIDX) {
-      if (CURV[k] > 1 / 90) {
+  roadDistances = new Float32Array(ROAD_POINTS);
+  for (let k = 1; k < ROAD_POINTS; k++) roadDistances[k] = roadDistances[k - 1] + roadSegmentLengths[k - 1];
+  paceNoteList = [];
+  if (isOpenRoad) {
+    let k = startIndex;
+    while (k < finishIndex) {
+      if (roadCurvature[k] > 1 / 90) {
         const s = k;
         let minR = 1e9,
           sum = 0;
-        while (k < FIDX && CURV[k] > 1 / 115) {
-          minR = Math.min(minR, 1 / CURV[k]);
-          sum += KV[k];
+        while (k < finishIndex && roadCurvature[k] > 1 / 115) {
+          minR = Math.min(minR, 1 / roadCurvature[k]);
+          sum += roadTurn[k];
           k++;
         }
         if (k - s >= 3) {
           const sev = minR < 14 ? 'HAIRPIN' : minR < 26 ? 'SHARP' : minR < 42 ? 'MEDIUM' : 'EASY',
-            last = NOTES[NOTES.length - 1];
+            last = paceNoteList[paceNoteList.length - 1];
           if (last && Math.sign(sum) == last.dir && s - last.e < 10) {
             last.e = k;
             if (minR < last.minR) {
               last.minR = minR;
               last.sev = sev;
             }
-          } else NOTES.push({ type: 'turn', s, e: k, minR, sev, dir: Math.sign(sum) || 1 });
+          } else paceNoteList.push({ type: 'turn', s, e: k, minR, sev, dir: Math.sign(sum) || 1 });
         }
       } else k++;
     }
-    const hp = new Float32Array(PN);
-    for (let k = 0; k < PN; k++) hp[k] = hAt(PX[k], PZ[k]);
-    for (let k = SIDX + 3; k < FIDX - 10; k++) {
+    const hp = new Float32Array(ROAD_POINTS);
+    for (let k = 0; k < ROAD_POINTS; k++) hp[k] = hAt(roadX[k], roadZ[k]);
+    for (let k = startIndex + 3; k < finishIndex - 10; k++) {
       if (hp[k] >= hp[k - 2] && hp[k] >= hp[k + 2] && hp[k] - hp[k + 8] > 0.45) {
-        NOTES.push({ type: 'jump', s: k - 2, e: k + 3, sev: 'JUMP', dir: 0 });
+        paceNoteList.push({ type: 'jump', s: k - 2, e: k + 3, sev: 'JUMP', dir: 0 });
         k += 14;
       }
     }
-    NOTES.sort((a, b) => a.s - b.s);
+    paceNoteList.sort((a, b) => a.s - b.s);
   }
   {
-    const RP = rng(T.seed * 31 + 7),
+    const RP = rng(currentTrack.seed * 31 + 7),
       clearT = (x, z, r) => {
         for (let a = -r; a <= r; a++)
           for (let b = -r; b <= r; b++) {
@@ -490,13 +511,13 @@ function build(ti) {
         o.y = hAt(o.x, o.z);
         tg((o.x | 0) * N + (o.z | 0)).push(o);
       };
-    let cab = T.city ? 10 : 0;
+    let cab = currentTrack.city ? 10 : 0;
     for (let n = 0; n < 900 && cab < 10; n++) {
       const i = (12 + RP() * (N - 24)) | 0,
         j = (12 + RP() * (N - 24)) | 0,
         dd = td[i * M + j];
       if (dd < 8 || dd > 17) continue;
-      if (T.lake && lakeD(i, j) < 1.08) continue;
+      if (currentTrack.lake && lakeD(i, j) < 1.08) continue;
       clearT(i, j, 3);
       const rot = RP() * TAU;
       addP({ x: i + 0.5, z: j + 0.5, k: 2, rot, s: 1, r: 2.2 });
@@ -515,62 +536,74 @@ function build(ti) {
       }
       cab++;
     }
-    for (const n of NOTES) {
+    for (const n of paceNoteList) {
       if (n.type != 'turn') continue;
       const k = (n.s + n.e) >> 1,
         side = -n.dir,
-        nx = -TZ[k],
-        nz = TX[k];
+        nx = -roadDirZ[k],
+        nz = roadDirX[k];
       if (n.sev == 'HAIRPIN' || n.sev == 'SHARP') {
-        if (T.summer)
+        if (currentTrack.summer)
           for (const off of [-8, 8]) {
-            const kk = pi(k + off);
-            addP({ x: PX[kk] - TZ[kk] * side * 3.7, z: PZ[kk] + TX[kk] * side * 3.7, k: 4, s: 1, r: 0.7 });
+            const kk = roadIndex(k + off);
+            addP({
+              x: roadX[kk] - roadDirZ[kk] * side * 3.7,
+              z: roadZ[kk] + roadDirX[kk] * side * 3.7,
+              k: 4,
+              s: 1,
+              r: 0.7
+            });
           }
       }
       if (n.sev != 'EASY' && RP() < 0.65) {
-        const x = PX[k] + nx * side * 6.2,
-          z = PZ[k] + nz * side * 6.2;
+        const x = roadX[k] + nx * side * 6.2,
+          z = roadZ[k] + nz * side * 6.2;
         clearT(x, z, 2);
         addP({ x, z, k: 3, s: 1, n: 3 + ((RP() * 4) | 0), seed: (RP() * 1000) | 0, nc: 1 });
-        if (!T.summer && RP() < 0.45)
-          addP({ x: x + nx * side * 1.6 + TX[k] * 2, z: z + nz * side * 1.6 + TZ[k] * 2, k: 6, s: 1, nc: 1 });
+        if (!currentTrack.summer && RP() < 0.45)
+          addP({
+            x: x + nx * side * 1.6 + roadDirX[k] * 2,
+            z: z + nz * side * 1.6 + roadDirZ[k] * 2,
+            k: 6,
+            s: 1,
+            nc: 1
+          });
       }
     }
     {
       const far = (x, z, m) => {
-        for (let q = 0; q < PN; q += 2) {
-          const a = PX[q] - x,
-            b = PZ[q] - z;
+        for (let q = 0; q < ROAD_POINTS; q += 2) {
+          const a = roadX[q] - x,
+            b = roadZ[q] - z;
           if (a * a + b * b < m * m) return false;
         }
         return true;
       };
-      let nl = T.city ? 10 : 0,
-        nr = T.city ? 16 : 0;
+      let nl = currentTrack.city ? 10 : 0,
+        nr = currentTrack.city ? 16 : 0;
       for (let n = 0; n < 800 && (nl < 10 || nr < 16); n++) {
-        const k = SIDX + 30 + ((RP() * (FIDX - SIDX - 60)) | 0),
+        const k = startIndex + 30 + ((RP() * (finishIndex - startIndex - 60)) | 0),
           side = RP() < 0.5 ? -1 : 1,
-          nx = -TZ[k] * side,
-          nz = TX[k] * side;
+          nx = -roadDirZ[k] * side,
+          nz = roadDirX[k] * side;
         if (nl < 10 && RP() < 0.42) {
           const L = 5.6 + RP() * 1.2,
-            x = PX[k] + nx * L,
-            z = PZ[k] + nz * L;
-          if (T.lake && lakeD(x, z) < 1.12) continue;
+            x = roadX[k] + nx * L,
+            z = roadZ[k] + nz * L;
+          if (currentTrack.lake && lakeD(x, z) < 1.12) continue;
           if (!far(x, z, 4.4)) continue;
-          const rot = Math.atan2(TZ[k], TX[k]) + (RP() - 0.5) * 0.5,
+          const rot = Math.atan2(roadDirZ[k], roadDirX[k]) + (RP() - 0.5) * 0.5,
             co = Math.cos(rot),
             si = Math.sin(rot);
           clearT(x, z, 2);
-          addP({ x, z, k: 8, rot, s: 0.85 + RP() * 0.3, r: 0.6, snow: !T.summer });
+          addP({ x, z, k: 8, rot, s: 0.85 + RP() * 0.3, r: 0.6, snow: !currentTrack.summer });
           for (const e of [-1.3, 1.2]) addP({ x: x + co * e, z: z + si * e, k: 9, s: 1, r: 0.5 });
           nl++;
         } else if (nr < 16) {
           const L = 4.7 + RP() * 2.6,
-            x = PX[k] + nx * L,
-            z = PZ[k] + nz * L;
-          if (T.lake && lakeD(x, z) < 1.12) continue;
+            x = roadX[k] + nx * L,
+            z = roadZ[k] + nz * L;
+          if (currentTrack.lake && lakeD(x, z) < 1.12) continue;
           if (!far(x, z, 4.2)) continue;
           clearT(x, z, 1);
           const s = 0.9 + RP() * 0.7;
@@ -584,16 +617,16 @@ function build(ti) {
         }
       }
       const offRoad = (L0, L1, m) => {
-        const k = SIDX + 10 + ((RP() * (FIDX - SIDX - 20)) | 0),
+        const k = startIndex + 10 + ((RP() * (finishIndex - startIndex - 20)) | 0),
           side = RP() < 0.5 ? -1 : 1,
           L = L0 + RP() * (L1 - L0),
-          x = PX[k] - TZ[k] * side * L,
-          z = PZ[k] + TX[k] * side * L;
-        if (T.lake && lakeD(x, z) < 1.12) return null;
+          x = roadX[k] - roadDirZ[k] * side * L,
+          z = roadZ[k] + roadDirX[k] * side * L;
+        if (currentTrack.lake && lakeD(x, z) < 1.12) return null;
         if (!far(x, z, m)) return null;
         return { x, z, k, side };
       };
-      for (let n = 0, nb = T.city ? 75 : 0; n < 400 && nb < 75; n++) {
+      for (let n = 0, nb = currentTrack.city ? 75 : 0; n < 400 && nb < 75; n++) {
         const q = offRoad(3.4, 8.5, 3.3);
         if (!q) continue;
         const bl = [],
@@ -602,7 +635,7 @@ function build(ti) {
         addP({ x: q.x, z: q.z, k: 12, s: 0.7 + RP() * 0.5, bl, nc: 1 });
         nb++;
       }
-      for (let n = 0, na = T.city ? 14 : 0; n < 300 && na < 14; n++) {
+      for (let n = 0, na = currentTrack.city ? 14 : 0; n < 300 && na < 14; n++) {
         const q = offRoad(4, 7.5, 3.8);
         if (!q) continue;
         clearT(q.x, q.z, 1);
@@ -623,12 +656,12 @@ function build(ti) {
         na++;
       }
       {
-        let nf = T.city ? 4 : 0;
+        let nf = currentTrack.city ? 4 : 0;
         for (let n = 0; n < 200 && nf < 4; n++) {
-          const k0 = SIDX + 40 + ((RP() * (FIDX - SIDX - 120)) | 0);
+          const k0 = startIndex + 40 + ((RP() * (finishIndex - startIndex - 120)) | 0);
           let ok = true;
           for (let j = 0; j < 44; j++)
-            if (CURV[pi(k0 + j)] > 1 / 70) {
+            if (roadCurvature[roadIndex(k0 + j)] > 1 / 70) {
               ok = false;
               break;
             }
@@ -637,10 +670,10 @@ function build(ti) {
           let px = null,
             pz = 0;
           for (let j = 0; j <= 44; j += 3) {
-            const k = pi(k0 + j),
-              x = PX[k] - TZ[k] * side * 4.3,
-              z = PZ[k] + TX[k] * side * 4.3;
-            if ((T.lake && lakeD(x, z) < 1.12) || !far(x, z, 3.6) || TUN[k]) {
+            const k = roadIndex(k0 + j),
+              x = roadX[k] - roadDirZ[k] * side * 4.3,
+              z = roadZ[k] + roadDirX[k] * side * 4.3;
+            if ((currentTrack.lake && lakeD(x, z) < 1.12) || !far(x, z, 3.6) || isTunnelAt[k]) {
               px = null;
               continue;
             }
@@ -655,17 +688,17 @@ function build(ti) {
         }
       }
       {
-        let np = T.city ? 2 : 0;
+        let np = currentTrack.city ? 2 : 0;
         for (let n = 0; n < 60 && np < 2; n++) {
-          const k0 = SIDX + 20 + ((RP() * (FIDX - SIDX - 200)) | 0),
+          const k0 = startIndex + 20 + ((RP() * (finishIndex - startIndex - 200)) | 0),
             side = RP() < 0.5 ? -1 : 1;
           let px = null,
             pz = 0;
           for (let j = 0; j <= 150; j += 10) {
-            const k = pi(k0 + j),
-              x = PX[k] - TZ[k] * side * 7.5,
-              z = PZ[k] + TX[k] * side * 7.5;
-            if ((T.lake && lakeD(x, z) < 1.12) || !far(x, z, 6.5)) {
+            const k = roadIndex(k0 + j),
+              x = roadX[k] - roadDirZ[k] * side * 7.5,
+              z = roadZ[k] + roadDirX[k] * side * 7.5;
+            if ((currentTrack.lake && lakeD(x, z) < 1.12) || !far(x, z, 6.5)) {
               px = null;
               continue;
             }
@@ -678,17 +711,17 @@ function build(ti) {
         }
       }
       /* street stage: armco both sides, a row of houses behind, street lamps */
-      if (T.garageAt) {
+      if (currentTrack.garageAt) {
         /* well past the finish line, ahead of the car at the start, so a fast lap has room to stop */ const k0 = GAR_K,
-          dx = PX[k0] - C0,
-          dz = PZ[k0] - C0,
+          dx = roadX[k0] - C0,
+          dz = roadZ[k0] - C0,
           l = Math.hypot(dx, dz) || 1,
-          x = PX[k0] + (dx / l) * 6.5,
-          z = PZ[k0] + (dz / l) * 6.5;
+          x = roadX[k0] + (dx / l) * 6.5,
+          z = roadZ[k0] + (dz / l) * 6.5;
         GARAGE_XZ = { x, z };
         clearT(x, z, 2.4);
         /* a low wooden garage with its door to the road, and a driveway from the road up to the door */
-        const rot = Math.atan2(TZ[k0], TX[k0]),
+        const rot = Math.atan2(roadDirZ[k0], roadDirX[k0]),
           co = Math.cos(rot),
           si = Math.sin(rot),
           fs = (dx / l) * si - (dz / l) * co > 0 ? 1 : -1,
@@ -697,8 +730,8 @@ function build(ti) {
           fz = z + co * fs * GD;
         addP({ x, z, k: 29, rot, fs, s: 1, r: 1.9, seed: 7 });
         {
-          const ax = PX[k0],
-            az = PZ[k0],
+          const ax = roadX[k0],
+            az = roadZ[k0],
             vx = fx - ax,
             vz = fz - az,
             L2 = vx * vx + vz * vz || 1;
@@ -716,12 +749,12 @@ function build(ti) {
               qs[i * N + j] = 1;
               for (let k = 0; k < 3; k++) {
                 qDay[q + k] = col[k];
-                qBase[q + k] = col[k] * T.amb * T.tint[k];
+                qBase[q + k] = col[k] * currentTrack.amb * currentTrack.tint[k];
               }
             }
         }
       }
-      if (T.city) {
+      if (currentTrack.city) {
         const BC = [
           [226, 196, 150],
           [232, 214, 178],
@@ -735,11 +768,11 @@ function build(ti) {
         for (const side of [-1, 1]) {
           let px = null,
             pz = 0;
-          for (let k = SIDX - 12; k <= FIDX + 30; k += 3) {
-            const kk = pi(k),
-              x = PX[kk] - TZ[kk] * side * 3.3,
-              z = PZ[kk] + TX[kk] * side * 3.3;
-            if (!far(x, z, 3.05) || TUN[kk]) {
+          for (let k = startIndex - 12; k <= finishIndex + 30; k += 3) {
+            const kk = roadIndex(k),
+              x = roadX[kk] - roadDirZ[kk] * side * 3.3,
+              z = roadZ[kk] + roadDirX[kk] * side * 3.3;
+            if (!far(x, z, 3.05) || isTunnelAt[kk]) {
               px = null;
               continue;
             }
@@ -761,15 +794,15 @@ function build(ti) {
             pz = z;
           }
         }
-        for (let k = SIDX - 16; k < FIDX + 40; k += 7)
+        for (let k = startIndex - 16; k < finishIndex + 40; k += 7)
           for (const side of [-1, 1]) {
-            const kk = pi(k),
-              nx = -TZ[kk] * side,
-              nz = TX[kk] * side,
+            const kk = roadIndex(k),
+              nx = -roadDirZ[kk] * side,
+              nz = roadDirX[kk] * side,
               L = 7.6 + RP() * 1.4,
-              x = PX[kk] + nx * L,
-              z = PZ[kk] + nz * L;
-            if (T.lake && (lakeD(x, z) < 1.2 || lakeD(x, z) < lakeD(PX[kk], PZ[kk]))) continue;
+              x = roadX[kk] + nx * L,
+              z = roadZ[kk] + nz * L;
+            if (currentTrack.lake && (lakeD(x, z) < 1.2 || lakeD(x, z) < lakeD(roadX[kk], roadZ[kk]))) continue;
             if (!far(x, z, 6.6)) continue;
             const w = 0.9 + RP() * 0.35,
               dp = 0.9 + RP() * 0.35,
@@ -779,7 +812,7 @@ function build(ti) {
               x,
               z,
               k: 26,
-              rot: Math.atan2(TZ[kk], TX[kk]),
+              rot: Math.atan2(roadDirZ[kk], roadDirX[kk]),
               s: 1,
               r: Math.min(w, dp) * 1.1,
               w,
@@ -790,74 +823,74 @@ function build(ti) {
               seed: (RP() * 1000) | 0
             });
           }
-        for (let k = SIDX; k < FIDX; k += 26) {
-          const kk = pi(k),
+        for (let k = startIndex; k < finishIndex; k += 26) {
+          const kk = roadIndex(k),
             side = ((k / 26) | 0) % 2 ? 1 : -1,
-            x = PX[kk] - TZ[kk] * side * 3.8,
-            z = PZ[kk] + TX[kk] * side * 3.8;
-          if (far(x, z, 3.5) && !TUN[kk]) addP({ x, z, k: 27, s: 1, r: 0.2 });
+            x = roadX[kk] - roadDirZ[kk] * side * 3.8,
+            z = roadZ[kk] + roadDirX[kk] * side * 3.8;
+          if (far(x, z, 3.5) && !isTunnelAt[kk]) addP({ x, z, k: 27, s: 1, r: 0.2 });
         }
       }
       placeExtras(addP, clearT, far);
-      HAZ = [];
-      const HR = rng(T.seed * 31 + 17),
-        nh = T.city || T.flat ? 0 : HR() < 0.35 ? 0 : HR() < 0.75 ? 1 : 2;
-      for (let n = 0; n < 200 && HAZ.length < nh; n++) {
-        const k = SIDX + 70 + ((HR() * (FIDX - SIDX - 120)) | 0);
+      roadHazards = [];
+      const HR = rng(currentTrack.seed * 31 + 17),
+        nh = currentTrack.city || currentTrack.flat ? 0 : HR() < 0.35 ? 0 : HR() < 0.75 ? 1 : 2;
+      for (let n = 0; n < 200 && roadHazards.length < nh; n++) {
+        const k = startIndex + 70 + ((HR() * (finishIndex - startIndex - 120)) | 0);
         let ok = true;
         for (let j = -18; j <= 4; j++)
-          if (CURV[pi(k + j)] > 1 / 40) {
+          if (roadCurvature[roadIndex(k + j)] > 1 / 40) {
             ok = false;
             break;
           }
         if (
           !ok ||
-          TUN[pi(k - 12)] ||
-          TUN[k] ||
-          TUN[pi(k + 12)] ||
-          HAZ.some(h => Math.abs(h.k - k) < 60) ||
-          NOTES.some(nn => nn.type == 'jump' && Math.abs(nn.s - k) < 20)
+          isTunnelAt[roadIndex(k - 12)] ||
+          isTunnelAt[k] ||
+          isTunnelAt[roadIndex(k + 12)] ||
+          roadHazards.some(h => Math.abs(h.k - k) < 60) ||
+          paceNoteList.some(nn => nn.type == 'jump' && Math.abs(nn.s - k) < 20)
         )
           continue;
         const side = HR() < 0.5 ? -1 : 1,
-          nx = -TZ[k] * side,
-          nz = TX[k] * side;
-        if (T.lake && lakeD(PX[k], PZ[k]) < 1.12) continue;
+          nx = -roadDirZ[k] * side,
+          nz = roadDirX[k] * side;
+        if (currentTrack.lake && lakeD(roadX[k], roadZ[k]) < 1.12) continue;
         if (HR() < 0.5) {
           const L = 1.1,
-            x = PX[k] + nx * L,
-            z = PZ[k] + nz * L;
+            x = roadX[k] + nx * L,
+            z = roadZ[k] + nz * L;
           addP({ x, z, k: 1, s: 1, r: 0.5 });
-          HAZ.push({ k, side, t: 'rock' });
+          roadHazards.push({ k, side, t: 'rock' });
         } else {
           const L = 2.2,
-            x = PX[k] + nx * L,
-            z = PZ[k] + nz * L,
-            rot = Math.atan2(TZ[k], TX[k]) - side * (1.15 + HR() * 0.25),
+            x = roadX[k] + nx * L,
+            z = roadZ[k] + nz * L,
+            rot = Math.atan2(roadDirZ[k], roadDirX[k]) - side * (1.15 + HR() * 0.25),
             co = Math.cos(rot),
             si = Math.sin(rot);
-          addP({ x, z, k: 8, rot, s: 0.95, r: 0.4, snow: !T.summer });
+          addP({ x, z, k: 8, rot, s: 0.95, r: 0.4, snow: !currentTrack.summer });
           for (const e of [-1.2, -0.6, 0, 0.6, 1.2]) addP({ x: x + co * e, z: z + si * e, k: 9, s: 1, r: 0.38 });
-          HAZ.push({ k, side, t: 'log' });
+          roadHazards.push({ k, side, t: 'log' });
         }
       }
     }
   }
-  MMAP = { pts: [], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
-  for (let k = 0; k < PN; k += 6) {
-    MMAP.pts.push([PX[k], PZ[k]]);
-    MMAP.x0 = Math.min(MMAP.x0, PX[k]);
-    MMAP.x1 = Math.max(MMAP.x1, PX[k]);
-    MMAP.z0 = Math.min(MMAP.z0, PZ[k]);
-    MMAP.z1 = Math.max(MMAP.z1, PZ[k]);
+  minimap = { pts: [], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
+  for (let k = 0; k < ROAD_POINTS; k += 6) {
+    minimap.pts.push([roadX[k], roadZ[k]]);
+    minimap.x0 = Math.min(minimap.x0, roadX[k]);
+    minimap.x1 = Math.max(minimap.x1, roadX[k]);
+    minimap.z0 = Math.min(minimap.z0, roadZ[k]);
+    minimap.z1 = Math.max(minimap.z1, roadZ[k]);
   }
   poles = [];
-  if (!T.city)
-    for (let k = 4; k < PN; k += 24)
-      if (!TUN[k])
+  if (!currentTrack.city)
+    for (let k = 4; k < ROAD_POINTS; k += 24)
+      if (!isTunnelAt[k])
         for (const sd of [-1, 1]) {
-          const x = PX[k] - TZ[k] * sd * 2.9,
-            z = PZ[k] + TX[k] * sd * 2.9;
+          const x = roadX[k] - roadDirZ[k] * sd * 2.9,
+            z = roadZ[k] + roadDirX[k] * sd * 2.9;
           poles.push({ x, z, y: hAt(x, z) });
         }
   const dark = [40, 44, 52];
@@ -986,7 +1019,7 @@ function propItems(t, items) {
     f: fs,
     al: t.fadeNear ? clamp((Math.hypot(cam[0] - t.x, cam[2] - t.z) - 3) / 6, 0.22, 1) : null
   });
-  if (t.glow && T.amb < 0.7) {
+  if (t.glow && currentTrack.amb < 0.7) {
     const p = pr3(t.x, t.y + t.glow, t.z);
     if (p) items.push({ d: p[2] - 1, k: 22, x: p[0], y: p[1], r: Math.max(5, (2.4 * FOC) / p[2]), c: '255,232,170' });
   }
@@ -1141,27 +1174,27 @@ function overpassParts(foot) {
   return p;
 }
 function placeExtras(addP, clearT, far) {
-  const RA = rng(T.seed * 13 + 5),
-    face = (k, side) => Math.atan2(-side * TX[k], side * TZ[k]),
-    wet = (x, z) => T.lake && lakeD(x, z) < 1.12,
-    nearTun = k => TUNS.some(t => k > t.s - 14 && k < t.e + 14);
-  for (const tu of TUNS) {
+  const RA = rng(currentTrack.seed * 13 + 5),
+    face = (k, side) => Math.atan2(-side * roadDirX[k], side * roadDirZ[k]),
+    wet = (x, z) => currentTrack.lake && lakeD(x, z) < 1.12,
+    nearTun = k => tunnels.some(t => k > t.s - 14 && k < t.e + 14);
+  for (const tu of tunnels) {
     for (let k0 = tu.s; k0 < tu.e; k0++) {
-      const k = pi(k0),
-        n_ = pi(k0 + 1),
-        len = Math.hypot(PX[n_] - PX[k], PZ[n_] - PZ[k]) + 0.06;
+      const k = roadIndex(k0),
+        n_ = roadIndex(k0 + 1),
+        len = Math.hypot(roadX[n_] - roadX[k], roadZ[n_] - roadZ[k]) + 0.06;
       addP({
-        x: PX[k],
-        z: PZ[k],
+        x: roadX[k],
+        z: roadZ[k],
         k: 28,
-        rot: Math.atan2(TZ[k], TX[k]),
+        rot: Math.atan2(roadDirZ[k], roadDirX[k]),
         s: 1,
         nc: 1,
         parts: tunnelSeg(len, (k0 - tu.s) % 4 == 2)
       });
       for (const sd of [-1, 1]) {
-        const x = PX[k] - TZ[k] * sd * 3,
-          z = PZ[k] + TX[k] * sd * 3;
+        const x = roadX[k] - roadDirZ[k] * sd * 3,
+          z = roadZ[k] + roadDirX[k] * sd * 3;
         clearT(x, z, 1);
         addP({ x, z, k: 9, s: 1, r: 0.38 });
       }
@@ -1170,39 +1203,47 @@ function placeExtras(addP, clearT, far) {
       [tu.s, -1],
       [tu.e, 1]
     ]) {
-      const k = pi(k0);
+      const k = roadIndex(k0);
       addP({
-        x: PX[k],
-        z: PZ[k],
+        x: roadX[k],
+        z: roadZ[k],
         k: 28,
-        rot: Math.atan2(TZ[k], TX[k]),
+        rot: Math.atan2(roadDirZ[k], roadDirX[k]),
         s: 1,
         nc: 1,
         parts: portalParts(dir),
         fadeNear: 1
       });
       for (const sd of [-1, 1]) {
-        const x = PX[k] - TZ[k] * sd * 3.1,
-          z = PZ[k] + TX[k] * sd * 3.1;
+        const x = roadX[k] - roadDirZ[k] * sd * 3.1,
+          z = roadZ[k] + roadDirX[k] * sd * 3.1;
         clearT(x, z, 1);
         addP({ x, z, k: 9, s: 1, r: 0.45 });
       }
     }
     {
-      const k = pi(tu.s + 2),
+      const k = roadIndex(tu.s + 2),
         foot = RA() < 0.5;
       for (const sd of [-1, 1])
-        for (let L = 3; L <= 14; L += 1.5) clearT(PX[k] - TZ[k] * sd * L, PZ[k] + TX[k] * sd * L, 1);
-      addP({ x: PX[k], z: PZ[k], k: 28, rot: Math.atan2(TZ[k], TX[k]), s: 1, nc: 1, parts: overpassParts(foot) });
+        for (let L = 3; L <= 14; L += 1.5) clearT(roadX[k] - roadDirZ[k] * sd * L, roadZ[k] + roadDirX[k] * sd * L, 1);
+      addP({
+        x: roadX[k],
+        z: roadZ[k],
+        k: 28,
+        rot: Math.atan2(roadDirZ[k], roadDirX[k]),
+        s: 1,
+        nc: 1,
+        parts: overpassParts(foot)
+      });
     }
   }
   /* ice fishers out on the frozen lake, some in pairs */
-  if (T.fishers && T.lake) {
-    for (let n = 0, c = 0; n < 800 && c < T.fishers; n++) {
+  if (currentTrack.fishers && currentTrack.lake) {
+    for (let n = 0, c = 0; n < 800 && c < currentTrack.fishers; n++) {
       const a = RA() * TAU,
-        r = T.fishR[0] + RA() * (T.fishR[1] - T.fishR[0]),
-        x = C0 + Math.cos(a) * T.lake[0] * r,
-        z = C0 + Math.sin(a) * T.lake[1] * r;
+        r = currentTrack.fishR[0] + RA() * (currentTrack.fishR[1] - currentTrack.fishR[0]),
+        x = C0 + Math.cos(a) * currentTrack.lake[0] * r,
+        z = C0 + Math.sin(a) * currentTrack.lake[1] * r;
       if (!far(x, z, 6)) continue;
       const rot = RA() * TAU;
       clearT(x, z, 1);
@@ -1217,44 +1258,44 @@ function placeExtras(addP, clearT, far) {
     }
   }
   /* black-and-yellow chevrons round the outside of every sharp corner and hairpin */
-  for (const n of NOTES) {
+  for (const n of paceNoteList) {
     if (n.type != 'turn' || (n.sev != 'HAIRPIN' && n.sev != 'SHARP')) continue;
     const side = -n.dir,
-      L = T.city ? 3.7 : 3.3,
+      L = currentTrack.city ? 3.7 : 3.3,
       m = (n.s + n.e) >> 1,
       ks = n.e - n.s > 10 ? [n.s + 3, m, n.e - 3] : [m - 3, m + 3];
     for (const k0 of ks) {
-      const k = pi(k0),
-        x = PX[k] - TZ[k] * side * L,
-        z = PZ[k] + TX[k] * side * L;
+      const k = roadIndex(k0),
+        x = roadX[k] - roadDirZ[k] * side * L,
+        z = roadZ[k] + roadDirX[k] * side * L;
       if (wet(x, z) || !far(x, z, L - 0.3)) continue;
       clearT(x, z, 0);
       addP({ x, z, k: 7, s: 1.4, r: 0.25, dir: n.dir });
     }
   }
-  if (T.ads) {
+  if (currentTrack.ads) {
     let si = (RA() * SPONSORS.length) | 0;
     const sp = () => SPONSORS[si++ % SPONSORS.length],
       used = [],
-      step = Math.max(1, Math.round((2.5 * PN) / pathLen)),
+      step = Math.max(1, Math.round((2.5 * ROAD_POINTS) / pathLen)),
       ok = k => used.every(u => Math.abs(u - k) > 14) && !nearTun(k);
     /* low trackside boards in short rows, the first pair by the start */
-    for (let n = 0, rows = 0, want = Math.ceil(T.ads * 0.75); n < 300 && rows < want; n++) {
-      const k0 = rows < 2 ? SIDX + 6 : SIDX + 30 + ((RA() * (FIDX - SIDX - 70)) | 0),
+    for (let n = 0, rows = 0, want = Math.ceil(currentTrack.ads * 0.75); n < 300 && rows < want; n++) {
+      const k0 = rows < 2 ? startIndex + 6 : startIndex + 30 + ((RA() * (finishIndex - startIndex - 70)) | 0),
         side = rows < 2 ? (rows ? 1 : -1) : RA() < 0.5 ? -1 : 1,
         cnt = rows < 2 ? 2 : 1 + ((RA() * 3) | 0),
-        L = T.city ? 3.75 : 3.4;
+        L = currentTrack.city ? 3.75 : 3.4;
       if (rows >= 2 && !ok(k0)) continue;
       let bad = false;
       const pos = [];
       for (let j = 0; j < cnt; j++) {
-        const k = pi(k0 + j * step);
-        if (CURV[k] > 1 / 24 || nearTun(k)) {
+        const k = roadIndex(k0 + j * step);
+        if (roadCurvature[k] > 1 / 24 || nearTun(k)) {
           bad = true;
           break;
         }
-        const x = PX[k] - TZ[k] * side * L,
-          z = PZ[k] + TX[k] * side * L;
+        const x = roadX[k] - roadDirZ[k] * side * L,
+          z = roadZ[k] + roadDirX[k] * side * L;
         if (wet(x, z) || !far(x, z, L - 0.3)) {
           bad = true;
           break;
@@ -1277,13 +1318,13 @@ function placeExtras(addP, clearT, far) {
       rows++;
     }
     /* tall billboards set back from the road */
-    for (let n = 0, nb = 0, want = Math.ceil(T.ads / 3); n < 300 && nb < want; n++) {
-      const k = SIDX + 20 + ((RA() * (FIDX - SIDX - 50)) | 0),
+    for (let n = 0, nb = 0, want = Math.ceil(currentTrack.ads / 3); n < 300 && nb < want; n++) {
+      const k = startIndex + 20 + ((RA() * (finishIndex - startIndex - 50)) | 0),
         side = RA() < 0.5 ? -1 : 1,
-        L = T.city ? 5.4 : 6.2 + RA() * 1.5,
-        x = PX[k] - TZ[k] * side * L,
-        z = PZ[k] + TX[k] * side * L;
-      if (!ok(k) || CURV[k] > 1 / 30 || wet(x, z) || !far(x, z, L - 0.4)) continue;
+        L = currentTrack.city ? 5.4 : 6.2 + RA() * 1.5,
+        x = roadX[k] - roadDirZ[k] * side * L,
+        z = roadZ[k] + roadDirX[k] * side * L;
+      if (!ok(k) || roadCurvature[k] > 1 / 30 || wet(x, z) || !far(x, z, L - 0.4)) continue;
       const rot = face(k, side),
         co = Math.cos(rot),
         s_ = Math.sin(rot);
@@ -1297,29 +1338,29 @@ function placeExtras(addP, clearT, far) {
   /* landmarks: a windmill in the fields, a lighthouse on the harbour wall */
   const spot = (L0, L1, m) => {
     for (let n = 0; n < 400; n++) {
-      const k = SIDX + 40 + ((RA() * (FIDX - SIDX - 80)) | 0),
+      const k = startIndex + 40 + ((RA() * (finishIndex - startIndex - 80)) | 0),
         side = RA() < 0.5 ? -1 : 1,
         L = L0 + RA() * (L1 - L0),
-        x = PX[k] - TZ[k] * side * L,
-        z = PZ[k] + TX[k] * side * L;
+        x = roadX[k] - roadDirZ[k] * side * L,
+        z = roadZ[k] + roadDirX[k] * side * L;
       if (!wet(x, z) && far(x, z, m)) return { x, z, rot: face(k, side) };
     }
     return null;
   };
-  if (T.mill) {
+  if (currentTrack.mill) {
     const q = spot(8, 11, 7);
     if (q) {
       clearT(q.x, q.z, 3);
       addP({ x: q.x, z: q.z, k: 28, rot: q.rot, s: 1, r: 1.15, parts: MILL_P, anim: millSails, ph: RA() * 6 });
     }
   }
-  if (T.lighthouse) {
+  if (currentTrack.lighthouse) {
     let q = null;
-    if (T.lake)
+    if (currentTrack.lake)
       for (let n = 0; n < 200 && !q; n++) {
         const a = RA() * TAU,
-          x = C0 + Math.cos(a) * T.lake[0] * 1.04,
-          z = C0 + Math.sin(a) * T.lake[1] * 1.04;
+          x = C0 + Math.cos(a) * currentTrack.lake[0] * 1.04,
+          z = C0 + Math.sin(a) * currentTrack.lake[1] * 1.04;
         if (far(x, z, 5.5)) q = { x, z, rot: Math.atan2(C0 - z, C0 - x) };
       }
     q = q || spot(8, 11, 7);
@@ -1328,7 +1369,7 @@ function placeExtras(addP, clearT, far) {
       addP({ x: q.x, z: q.z, k: 28, rot: q.rot, s: 1, r: 1, parts: LIGHTHOUSE_P, glow: 5.8 });
     }
   }
-  if (T.riviera) rivieraProps(addP, clearT, far, RA, face, wet);
+  if (currentTrack.riviera) rivieraProps(addP, clearT, far, RA, face, wet);
 }
 /* ---------- the Riviera: palms along the streets and the harbour front, boats in the harbour ---------- */
 /* both sides of a flat piece, the back a little darker; the normal comes from the corners */
@@ -1530,23 +1571,23 @@ function boatBob(t) {
 function rivieraProps(addP, clearT, far, RA, face, wet) {
   /* palms down both sides of the streets, between the barriers and the houses */
   for (let n = 0, c = 0; n < 900 && c < 46; n++) {
-    const k = SIDX + 8 + ((RA() * (FIDX - SIDX - 16)) | 0),
+    const k = startIndex + 8 + ((RA() * (finishIndex - startIndex - 16)) | 0),
       side = RA() < 0.5 ? -1 : 1,
       L = 4.6 + RA() * 0.8,
-      x = PX[k] - TZ[k] * side * L,
-      z = PZ[k] + TX[k] * side * L;
-    if (wet(x, z) || !far(x, z, 4.3) || TUN[k]) continue;
+      x = roadX[k] - roadDirZ[k] * side * L,
+      z = roadZ[k] + roadDirX[k] * side * L;
+    if (wet(x, z) || !far(x, z, 4.3) || isTunnelAt[k]) continue;
     clearT(x, z, 1);
     addP({ x, z, k: 28, rot: RA() * TAU, s: 1, r: 0.26, parts: palmParts(RA) });
     c++;
   }
-  if (!T.lake) return;
+  if (!currentTrack.lake) return;
   /* a row of palms along the harbour front */
   for (let n = 0, c = 0; n < 600 && c < 26; n++) {
     const a = RA() * TAU,
       r = 1.05 + RA() * 0.05,
-      x = C0 + Math.cos(a) * T.lake[0] * r,
-      z = C0 + Math.sin(a) * T.lake[1] * r;
+      x = C0 + Math.cos(a) * currentTrack.lake[0] * r,
+      z = C0 + Math.sin(a) * currentTrack.lake[1] * r;
     if (!far(x, z, 4.2)) continue;
     clearT(x, z, 1);
     addP({ x, z, k: 28, rot: RA() * TAU, s: 1, r: 0.26, parts: palmParts(RA) });
@@ -1563,8 +1604,8 @@ function rivieraProps(addP, clearT, far, RA, face, wet) {
     for (let j = 0; j < cnt; j++) {
       const a = a0 + j * 0.045,
         r = 0.9,
-        x = C0 + Math.cos(a) * T.lake[0] * r,
-        z = C0 + Math.sin(a) * T.lake[1] * r;
+        x = C0 + Math.cos(a) * currentTrack.lake[0] * r,
+        z = C0 + Math.sin(a) * currentTrack.lake[1] * r;
       if (!far(x, z, 5)) break;
       boat(x, z, Math.atan2(C0 - z, C0 - x), RA() < 0.45 ? 1 : 0);
     }
@@ -1574,8 +1615,8 @@ function rivieraProps(addP, clearT, far, RA, face, wet) {
   for (let n = 0, c = 0; n < 200 && c < 9; n++) {
     const a = RA() * TAU,
       r = 0.3 + RA() * 0.45,
-      x = C0 + Math.cos(a) * T.lake[0] * r,
-      z = C0 + Math.sin(a) * T.lake[1] * r;
+      x = C0 + Math.cos(a) * currentTrack.lake[0] * r,
+      z = C0 + Math.sin(a) * currentTrack.lake[1] * r;
     boat(x, z, RA() * TAU, c < 3 ? 2 : RA() < 0.5 ? 1 : 0);
     c++;
   }
@@ -3267,9 +3308,9 @@ function headB(x, z) {
 /* the fog for this view, with the player's draw distance: FAR lifts the fog only in clear weather, so snowstorms, fog and night stay as thick as they are */
 const FDS = [0, 0];
 function fogDD() {
-  const fd = FOGOV || T.fogD,
+  const fd = FOGOV || currentTrack.fogD,
     m = DDM();
-  if (VIEW || m == 1 || (m > 1 && T.fogD[1] < 40)) return fd;
+  if (VIEW || m == 1 || (m > 1 && currentTrack.fogD[1] < 40)) return fd;
   FDS[0] = fd[0] * m;
   FDS[1] = fd[1] * m;
   return FDS;
@@ -3279,12 +3320,12 @@ function fogF(d) {
   return clamp((d - fd[0]) / (fd[1] - fd[0]), 0, 1);
 }
 function shadeCol(col, d, x, z, lit) {
-  let r = col[0] * T.amb * T.tint[0],
-    gg = col[1] * T.amb * T.tint[1],
-    b = col[2] * T.amb * T.tint[2];
+  let r = col[0] * currentTrack.amb * currentTrack.tint[0],
+    gg = col[1] * currentTrack.amb * currentTrack.tint[1],
+    b = col[2] * currentTrack.amb * currentTrack.tint[2];
   let hb = 0;
-  if (T.head && lit) {
-    hb = headB(x, z) * T.head * 0.9;
+  if (currentTrack.head && lit) {
+    hb = headB(x, z) * currentTrack.head * 0.9;
     if (hb > 0) {
       r += (col[0] - r) * hb;
       gg += (col[1] - gg) * hb;
@@ -3292,20 +3333,32 @@ function shadeCol(col, d, x, z, lit) {
     }
   }
   const f = fogF(d) * (1 - hb * 0.8);
-  return rgbs(r + (T.fog[0] - r) * f, gg + (T.fog[1] - gg) * f, b + (T.fog[2] - b) * f);
+  return rgbs(
+    r + (currentTrack.fog[0] - r) * f,
+    gg + (currentTrack.fog[1] - gg) * f,
+    b + (currentTrack.fog[2] - b) * f
+  );
 }
 function shadeBox(col, n, em, d, fin, sp) {
   if (em) {
     const f = fogF(d) * 0.4;
-    return rgbs(col[0] + (T.fog[0] - col[0]) * f, col[1] + (T.fog[1] - col[1]) * f, col[2] + (T.fog[2] - col[2]) * f);
+    return rgbs(
+      col[0] + (currentTrack.fog[0] - col[0]) * f,
+      col[1] + (currentTrack.fog[1] - col[1]) * f,
+      col[2] + (currentTrack.fog[2] - col[2]) * f
+    );
   }
-  const s = (0.5 + 0.55 * Math.max(0, dot(n, LDIR))) * Math.max(T.amb, 0.6);
-  let r = col[0] * s * T.tint[0],
-    gg = col[1] * s * T.tint[1],
-    b = col[2] * s * T.tint[2];
-  if (fin && sp && T.amb > 0.5) [r, gg, b] = finAdj(r, gg, b, fin, sp);
+  const s = (0.5 + 0.55 * Math.max(0, dot(n, LDIR))) * Math.max(currentTrack.amb, 0.6);
+  let r = col[0] * s * currentTrack.tint[0],
+    gg = col[1] * s * currentTrack.tint[1],
+    b = col[2] * s * currentTrack.tint[2];
+  if (fin && sp && currentTrack.amb > 0.5) [r, gg, b] = finAdj(r, gg, b, fin, sp);
   const f = fogF(d);
-  return rgbs(r + (T.fog[0] - r) * f, gg + (T.fog[1] - gg) * f, b + (T.fog[2] - b) * f);
+  return rgbs(
+    r + (currentTrack.fog[0] - r) * f,
+    gg + (currentTrack.fog[1] - gg) * f,
+    b + (currentTrack.fog[2] - b) * f
+  );
 }
 function carItems(cr, items) {
   const ch = Math.cos(cr.h),
@@ -3421,7 +3474,7 @@ function carItems(cr, items) {
   items.push({ d: (pc ? pc[2] : faces[0][0]) - 0.6, k: 4, f: faces });
   /* lamp glows: headlights after dark, tail lamps when braking or after dark */
   {
-    const night = T.amb < 0.6,
+    const night = currentTrack.amb < 0.6,
       sc_ = cr.def.sc || 1,
       A_ = cr.def.sh.len * sc_,
       W_ = cr.def.sh.wid * sc_,
@@ -3737,7 +3790,7 @@ function woodItems(t, items) {
     si = Math.sin(t.rot),
     P = (a, b, h) => [t.x + co * a - si * b, t.y + h, t.z + si * a + co * b],
     parts = [[-0.9, 0.9, -0.3, 0.3, 0, 0.75, [150, 110, 70]]];
-  if (!T.summer) parts.push([-0.95, 0.95, -0.35, 0.35, 0.75, 0.85, [238, 242, 248]]);
+  if (!currentTrack.summer) parts.push([-0.95, 0.95, -0.35, 0.35, 0.75, 0.85, [238, 242, 248]]);
   parts.push([-0.92, 0.92, 0.29, 0.31, 0.05, 0.7, [196, 158, 108]]);
   const fs = [];
   boxesTo(parts, P, [co, 0, si], [-si, 0, co], cam, v => pr3(v[0], v[1], v[2]), shadeBox, fs);
@@ -3764,7 +3817,12 @@ function drawAnimal(it) {
     y = it.y,
     d = it.dir,
     f = it.ff,
-    M = c => rgbs(c[0] + (T.fog[0] - c[0]) * f, c[1] + (T.fog[1] - c[1]) * f, c[2] + (T.fog[2] - c[2]) * f),
+    M = c =>
+      rgbs(
+        c[0] + (currentTrack.fog[0] - c[0]) * f,
+        c[1] + (currentTrack.fog[1] - c[1]) * f,
+        c[2] + (currentTrack.fog[2] - c[2]) * f
+      ),
     R = (a, b, w, h, c) => {
       g.fillStyle = M(c);
       g.fillRect(x + (d > 0 ? a : -a - w) * s, y - (b + h) * s, Math.max(0.6, w * s), Math.max(0.6, h * s));
@@ -3785,7 +3843,7 @@ function drawAnimal(it) {
   const t = fr * 0.025 + it.seed,
     graze = Math.sin(t * 0.37) > 0.3,
     bob = graze ? -0.16 + Math.sin(t * 2) * 0.02 : Math.sin(t) * 0.02,
-    win = !T.summer;
+    win = !currentTrack.summer;
   if (it.a == 0) {
     const B = [58, 42, 32],
       Lg = [150, 128, 100],
@@ -3885,7 +3943,12 @@ function drawCrowd(it) {
   const s = it.sc,
     R = rng(it.seed),
     f = it.ff,
-    mix = c => rgbs(c[0] + (T.fog[0] - c[0]) * f, c[1] + (T.fog[1] - c[1]) * f, c[2] + (T.fog[2] - c[2]) * f);
+    mix = c =>
+      rgbs(
+        c[0] + (currentTrack.fog[0] - c[0]) * f,
+        c[1] + (currentTrack.fog[1] - c[1]) * f,
+        c[2] + (currentTrack.fog[2] - c[2]) * f
+      );
   for (let i = 0; i < it.n; i++) {
     const px = it.x + (i - (it.n - 1) / 2) * s * 0.32 + (R() - 0.5) * s * 0.1,
       py = it.y + (i % 2 ? s * 0.06 : 0),
@@ -3926,11 +3989,11 @@ const CABIN = (() => {
 /* cabin boxes with the roof, one list for summer and one for winter, made once instead of every frame */
 const CABINP = [];
 function cabinItems(t, items) {
-  const roof = T.summer ? [70, 60, 56] : [236, 240, 246],
+  const roof = currentTrack.summer ? [70, 60, 56] : [236, 240, 246],
     co = Math.cos(t.rot),
     si = Math.sin(t.rot),
     P = (a, b, h) => [t.x + co * a - si * b, t.y + h, t.z + si * a + co * b];
-  const ck = T.summer ? 1 : 0,
+  const ck = currentTrack.summer ? 1 : 0,
     parts =
       CABINP[ck] ||
       (CABINP[ck] = CABIN.concat([
@@ -4045,7 +4108,7 @@ function houseItems(t, items) {
       p = [],
       glass = [52, 62, 80],
       lit = [255, 214, 140],
-      night = T.amb < 0.5;
+      night = currentTrack.amb < 0.5;
     p.push([-w, w, -d, d, -0.6, h, t.col], [-w - 0.06, w + 0.06, -d - 0.06, d + 0.06, h, h + 0.14, t.rc]);
     if (t.rc[0] > 150) p.push([-w, w, -d * 0.6, d * 0.6, h + 0.14, h + 0.5, t.rc]);
     for (let f = 0.7; f < h - 0.4; f += 0.85)
@@ -4168,24 +4231,24 @@ function drawSky() {
   const f = nrm([cF[0], 0, cF[2]]),
     hp = pr3(cam[0] + f[0] * 400, cam[1], cam[2] + f[2] * 400),
     hy = hp ? clamp(hp[1], -40, H + 40) : -40;
-  const fg = rgbs(T.fog[0], T.fog[1], T.fog[2]);
+  const fg = rgbs(currentTrack.fog[0], currentTrack.fog[1], currentTrack.fog[2]);
   g.fillStyle = fg;
   g.fillRect(0, 0, W, H);
   if (hy > 0) {
     const gr = g.createLinearGradient(0, Math.min(0, hy - 200), 0, hy);
-    gr.addColorStop(0, T.sky[0]);
-    gr.addColorStop(0.6, T.sky[1]);
-    gr.addColorStop(1, T.sky[2]);
+    gr.addColorStop(0, currentTrack.sky[0]);
+    gr.addColorStop(0.6, currentTrack.sky[1]);
+    gr.addColorStop(1, currentTrack.sky[2]);
     g.fillStyle = gr;
     g.fillRect(0, 0, W, hy);
     const gr2 = g.createLinearGradient(0, hy - 6, 0, hy + 20);
-    gr2.addColorStop(0, T.sky[2]);
+    gr2.addColorStop(0, currentTrack.sky[2]);
     gr2.addColorStop(1, fg);
     g.fillStyle = gr2;
     g.fillRect(0, hy - 6, W, 26);
     const sp = pr3(cam[0] + LDIR[0] * 400, cam[1] + LDIR[1] * 120, cam[2] + LDIR[2] * 400);
-    if (sp && sp[1] < hy && !T.noSun) {
-      const sc = T.sun;
+    if (sp && sp[1] < hy && !currentTrack.noSun) {
+      const sc = currentTrack.sun;
       for (const [r, a] of [
         [46, 0.12],
         [26, 0.22],
@@ -4203,22 +4266,22 @@ function drawSky() {
     }
   }
 }
-let WX = { k: 'clear', n: 'CLEAR', grip: 1 };
+let currentWeather = { k: 'clear', n: 'CLEAR', grip: 1 };
 function applyWeather() {
   const b =
-    T._b ||
-    (T._b = {
-      fogD: T.fogD.slice(),
-      fog: T.fog.slice(),
-      sky: T.sky.slice(),
-      snow: T.snow,
-      amb: T.amb,
-      tint: T.tint.slice(),
-      head: T.head,
-      sun: T.sun.slice(),
-      snowCol: T.snowCol.slice()
+    currentTrack._b ||
+    (currentTrack._b = {
+      fogD: currentTrack.fogD.slice(),
+      fog: currentTrack.fog.slice(),
+      sky: currentTrack.sky.slice(),
+      snow: currentTrack.snow,
+      amb: currentTrack.amb,
+      tint: currentTrack.tint.slice(),
+      head: currentTrack.head,
+      sun: currentTrack.sun.slice(),
+      snowCol: currentTrack.snowCol.slice()
     });
-  Object.assign(T, {
+  Object.assign(currentTrack, {
     fogD: b.fogD.slice(),
     fog: b.fog.slice(),
     sky: b.sky.slice(),
@@ -4232,70 +4295,71 @@ function applyWeather() {
   });
   const mix = (c, t, k) => c.map((v, i) => Math.round(v + (t[i] - v) * k)),
     hx = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-  if (WX.k == 'snow') {
-    T.fogD = [b.fogD[0] * 0.45, b.fogD[1] * 0.55];
-    T.fog = mix(b.fog, [214, 220, 230], 0.6);
-    T.sky = ['#8c96aa', '#b4bccc', hx(T.fog)];
-    T.snow = 220;
-    T.noSun = true;
-    T.amb = b.amb * 0.95;
-    if (WX.hv) {
-      T.fogD = [b.fogD[0] * 0.26, b.fogD[1] * 0.34];
-      T.fog = mix(b.fog, [188, 194, 206], 0.8);
-      T.sky = ['#8a92a2', '#a8b0be', hx(T.fog)];
-      T.snow = 520;
-      T.amb = b.amb * 0.86;
+  if (currentWeather.k == 'snow') {
+    currentTrack.fogD = [b.fogD[0] * 0.45, b.fogD[1] * 0.55];
+    currentTrack.fog = mix(b.fog, [214, 220, 230], 0.6);
+    currentTrack.sky = ['#8c96aa', '#b4bccc', hx(currentTrack.fog)];
+    currentTrack.snow = 220;
+    currentTrack.noSun = true;
+    currentTrack.amb = b.amb * 0.95;
+    if (currentWeather.hv) {
+      currentTrack.fogD = [b.fogD[0] * 0.26, b.fogD[1] * 0.34];
+      currentTrack.fog = mix(b.fog, [188, 194, 206], 0.8);
+      currentTrack.sky = ['#8a92a2', '#a8b0be', hx(currentTrack.fog)];
+      currentTrack.snow = 520;
+      currentTrack.amb = b.amb * 0.86;
     }
-  } else if (WX.k == 'rain') {
-    T.fogD = [b.fogD[0] * 0.55, b.fogD[1] * 0.62];
-    T.fog = mix(b.fog, [140, 148, 160], 0.65);
-    T.sky = ['#4c5462', '#6e7684', hx(T.fog)];
-    T.snow = 0;
-    T.noSun = true;
-    T.amb = b.amb * 0.82;
-    if (WX.hv) {
-      T.fogD = [b.fogD[0] * 0.36, b.fogD[1] * 0.44];
-      T.fog = mix(b.fog, [110, 118, 128], 0.8);
-      T.sky = ['#353b46', '#535a66', hx(T.fog)];
-      T.amb = b.amb * 0.66;
+  } else if (currentWeather.k == 'rain') {
+    currentTrack.fogD = [b.fogD[0] * 0.55, b.fogD[1] * 0.62];
+    currentTrack.fog = mix(b.fog, [140, 148, 160], 0.65);
+    currentTrack.sky = ['#4c5462', '#6e7684', hx(currentTrack.fog)];
+    currentTrack.snow = 0;
+    currentTrack.noSun = true;
+    currentTrack.amb = b.amb * 0.82;
+    if (currentWeather.hv) {
+      currentTrack.fogD = [b.fogD[0] * 0.36, b.fogD[1] * 0.44];
+      currentTrack.fog = mix(b.fog, [110, 118, 128], 0.8);
+      currentTrack.sky = ['#353b46', '#535a66', hx(currentTrack.fog)];
+      currentTrack.amb = b.amb * 0.66;
     }
-  } else if (WX.k == 'fog') {
-    T.fogD = [b.fogD[0] * 0.25, b.fogD[1] * 0.4];
-    T.fog = mix(b.fog, [226, 228, 232], 0.5);
-    const f = hx(T.fog);
-    T.sky = [f, f, f];
-    T.noSun = true;
-    T.amb = b.amb * 0.92;
+  } else if (currentWeather.k == 'fog') {
+    currentTrack.fogD = [b.fogD[0] * 0.25, b.fogD[1] * 0.4];
+    currentTrack.fog = mix(b.fog, [226, 228, 232], 0.5);
+    const f = hx(currentTrack.fog);
+    currentTrack.sky = [f, f, f];
+    currentTrack.noSun = true;
+    currentTrack.amb = b.amb * 0.92;
   }
   /* even the thickest fog and the worst blizzard leave the road visible a little way ahead */
-  T.fogD = [Math.max(T.fogD[0], 6.5), Math.max(T.fogD[1], 25)];
+  currentTrack.fogD = [Math.max(currentTrack.fogD[0], 6.5), Math.max(currentTrack.fogD[1], 25)];
   /* a clear morning at sunrise: pink and gold sky, low warm sun */
-  if (DAWN && WX.k == 'clear' && !NIGHT && b.amb > 0.5) {
+  if (DAWN && currentWeather.k == 'clear' && !NIGHT && b.amb > 0.5) {
     const L = DAWN == 'sunset' ? L_SUNSET : L_SUNRISE;
-    T.sky = L.sky.slice();
-    T.sun = L.sun.slice();
-    T.fog = mix(T.fog, L.fog, 0.6);
-    T.tint = T.tint.map((v, i) => v + (L.tint[i] - v) * 0.6);
-    T.amb = b.amb * (DAWN == 'sunset' ? 0.92 : 1);
+    currentTrack.sky = L.sky.slice();
+    currentTrack.sun = L.sun.slice();
+    currentTrack.fog = mix(currentTrack.fog, L.fog, 0.6);
+    currentTrack.tint = currentTrack.tint.map((v, i) => v + (L.tint[i] - v) * 0.6);
+    currentTrack.amb = b.amb * (DAWN == 'sunset' ? 0.92 : 1);
   }
   /* night version of a day stage: dark, headlights do the work */
   if (NIGHT && b.amb > 0.5) {
-    T.amb = 0.2;
-    T.tint = [0.8, 0.88, 1.15];
-    T.head = 1;
-    T.fog = mix(T.fog, [8, 10, 22], 0.88);
-    T.fogD = [Math.min(T.fogD[0], 8), Math.min(T.fogD[1], 30)];
-    T.sky = ['#010208', '#060a1c', hx(mix(T.fog, [18, 26, 54], 0.5))];
-    T.sun = [190, 200, 230];
-    T.snowCol = [150, 160, 190];
-    if (WX.k != 'clear') T.noSun = true;
+    currentTrack.amb = 0.2;
+    currentTrack.tint = [0.8, 0.88, 1.15];
+    currentTrack.head = 1;
+    currentTrack.fog = mix(currentTrack.fog, [8, 10, 22], 0.88);
+    currentTrack.fogD = [Math.min(currentTrack.fogD[0], 8), Math.min(currentTrack.fogD[1], 30)];
+    currentTrack.sky = ['#010208', '#060a1c', hx(mix(currentTrack.fog, [18, 26, 54], 0.5))];
+    currentTrack.sun = [190, 200, 230];
+    currentTrack.snowCol = [150, 160, 190];
+    if (currentWeather.k != 'clear') currentTrack.noSun = true;
   }
   if (qDay && qBase)
-    for (let i = 0; i < qDay.length; i += 3) for (let k = 0; k < 3; k++) qBase[i + k] = qDay[i + k] * T.amb * T.tint[k];
+    for (let i = 0; i < qDay.length; i += 3)
+      for (let k = 0; k < 3; k++) qBase[i + k] = qDay[i + k] * currentTrack.amb * currentTrack.tint[k];
 }
 let NIGHT = false,
   DAWN = false,
-  JUMPS = [];
+  jumpIndexes = [];
 /* lightning: a flash with a flicker, the thunder follows after a delay that depends on how far away it struck */
 let LTN = { f: 0, next: 900, x: 0.5, seed: 1, d: 0.5 };
 function ltnTick() {
@@ -4426,7 +4490,7 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
       }
   }
   const f1 = fogDD()[1] + 3,
-    fg = T.fog;
+    fg = currentTrack.fog;
   /* level of detail: past LODD the ground is drawn in 2x2 blocks, a quarter of the quads where they are small on screen */
   const LODD = Math.max(9, f1 * (0.3 + 0.15 * DET)),
     far2 = (bi, bj) => {
@@ -4483,8 +4547,8 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
         gg = (gg + qBase[q2 + 1] + qBase[q3 + 1] + qBase[q4 + 1]) / 4;
         bb = (bb + qBase[q2 + 2] + qBase[q3 + 2] + qBase[q4 + 2]) / 4;
       }
-      if (T.head) {
-        hb = headB(i + 0.5 * s, j + 0.5 * s) * T.head * 0.9;
+      if (currentTrack.head) {
+        hb = headB(i + 0.5 * s, j + 0.5 * s) * currentTrack.head * 0.9;
         if (hb > 0) {
           r += (qDay[q] * 0.92 - r) * hb;
           gg += (qDay[q + 1] * 0.9 - gg) * hb;
@@ -4570,7 +4634,7 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
               y: p[1],
               sc,
               c1: shadeCol([30, 54, 42], p[2], t.x, t.z, 1),
-              c2: shadeCol(T.summer ? [58, 98, 60] : [222, 228, 240], p[2], t.x, t.z, 1),
+              c2: shadeCol(currentTrack.summer ? [58, 98, 60] : [222, 228, 240], p[2], t.x, t.z, 1),
               c3: shadeCol([52, 40, 32], p[2], t.x, t.z, 1)
             });
           else if (t.k == 1)
@@ -4581,7 +4645,7 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
               y: p[1],
               sc,
               c1: shadeCol([110, 116, 128], p[2], t.x, t.z, 1),
-              c2: shadeCol(T.summer ? [140, 138, 128] : [228, 232, 240], p[2], t.x, t.z, 1)
+              c2: shadeCol(currentTrack.summer ? [140, 138, 128] : [228, 232, 240], p[2], t.x, t.z, 1)
             });
           else if (t.k == 5)
             items.push({
@@ -4592,7 +4656,13 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
               x: p[0],
               y: p[1],
               sc,
-              c1: shadeCol(T.summer ? [96 + t.v * 40, 150 - t.v * 20, 70] : [120, 100, 92], p[2], t.x, t.z, 1),
+              c1: shadeCol(
+                currentTrack.summer ? [96 + t.v * 40, 150 - t.v * 20, 70] : [120, 100, 92],
+                p[2],
+                t.x,
+                t.z,
+                1
+              ),
               c2: shadeCol([236, 234, 226], p[2], t.x, t.z, 1),
               c3: shadeCol([40, 40, 40], p[2], t.x, t.z, 1)
             });
@@ -4605,10 +4675,10 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
               y: p[1],
               sc,
               c1: shadeCol([36 + t.v * 14, 66 + t.v * 16, 40], p[2], t.x, t.z, 1),
-              c2: shadeCol(T.summer ? [70, 112, 58] : [226, 232, 242], p[2], t.x, t.z, 1),
+              c2: shadeCol(currentTrack.summer ? [70, 112, 58] : [226, 232, 242], p[2], t.x, t.z, 1),
               c3: shadeCol([150, 86, 52], p[2], t.x, t.z, 1),
               c4: shadeCol([96, 60, 40], p[2], t.x, t.z, 1),
-              snow: !T.summer
+              snow: !currentTrack.summer
             });
           else if (t.k == 21) {
             if (DET > 0.75 && p[2] < 60 * DET)
@@ -4619,10 +4689,10 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
                 y: p[1],
                 sc,
                 v: t.v,
-                summer: T.summer,
-                c1: shadeCol(T.summer ? [64, 110, 50] : [50, 78, 60], p[2], t.x, t.z, 1),
+                summer: currentTrack.summer,
+                c1: shadeCol(currentTrack.summer ? [64, 110, 50] : [50, 78, 60], p[2], t.x, t.z, 1),
                 c2: shadeCol(
-                  T.summer
+                  currentTrack.summer
                     ? t.v < 0.4
                       ? [196, 84, 160]
                       : t.v < 0.7
@@ -4644,7 +4714,7 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
                 y: p[1],
                 sc,
                 c1: shadeCol([112, 86, 60], p[2], t.x, t.z, 1),
-                c2: shadeCol(T.summer ? [200, 170, 120] : [236, 240, 248], p[2], t.x, t.z, 1)
+                c2: shadeCol(currentTrack.summer ? [200, 170, 120] : [236, 240, 248], p[2], t.x, t.z, 1)
               });
           } else if (t.k == 23) {
             woodItems(t, items);
@@ -4717,8 +4787,8 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
               y: p[1],
               sc,
               bl: t.bl,
-              c1: shadeCol(T.summer ? [46, 86, 42] : [38, 58, 48], p[2], t.x, t.z, 1),
-              c2: shadeCol(T.summer ? [76, 124, 60] : [232, 236, 244], p[2], t.x, t.z, 1)
+              c1: shadeCol(currentTrack.summer ? [46, 86, 42] : [38, 58, 48], p[2], t.x, t.z, 1),
+              c2: shadeCol(currentTrack.summer ? [76, 124, 60] : [232, 236, 244], p[2], t.x, t.z, 1)
             });
         }
     }
@@ -4729,7 +4799,7 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
     const p = pr3(o.x, o.y, o.z),
       q = pr3(o.x, o.y + 1.4, o.z);
     if (!p || !q || p[2] > f1) continue;
-    const lit = T.head ? headB(o.x, o.z) : 0;
+    const lit = currentTrack.head ? headB(o.x, o.z) : 0;
     items.push({
       d: p[2] - 0.12,
       k: 6,
@@ -4748,18 +4818,18 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
       L[6] = gr ? [90, 255, 110] : on ? [255, 50, 36] : [50, 50, 54];
       L[8] = on ? 1 : 0;
     }
-    for (const [ak, ap] of OPEN
+    for (const [ak, ap] of isOpenRoad
       ? [
-          [SIDX, archParts],
-          [FIDX, archParts.slice(0, LAMPI - 1)]
+          [startIndex, archParts],
+          [finishIndex, archParts.slice(0, LAMPI - 1)]
         ]
       : [[0, archParts]]) {
-      const dx_ = PX[ak] - camT[0],
-        dz_ = PZ[ak] - camT[2];
+      const dx_ = roadX[ak] - camT[0],
+        dz_ = roadZ[ak] - camT[2];
       if (dx_ * dx_ + dz_ * dz_ > 1600) continue;
-      const O = [PX[ak], hAt(PX[ak], PZ[ak]), PZ[ak]],
-        fd = [TX[ak], 0, TZ[ak]],
-        rd = [-TZ[ak], 0, TX[ak]];
+      const O = [roadX[ak], hAt(roadX[ak], roadZ[ak]), roadZ[ak]],
+        fd = [roadDirX[ak], 0, roadDirZ[ak]],
+        rd = [-roadDirZ[ak], 0, roadDirX[ak]];
       const P = (a, b, h) => [O[0] + fd[0] * a + rd[0] * b, O[1] + h, O[2] + fd[2] * a + rd[2] * b];
       const fs = [];
       boxesTo(ap, P, fd, rd, cam, v => pr3(v[0], v[1], v[2]), shadeBox, fs);
@@ -4780,7 +4850,7 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
       d: p0[2] - 0.2,
       k: 7,
       p: [p0, p1, p2, p3],
-      c: shadeCol(T.trackCol, p0[2], s.p[0][0], s.p[0][2], 1),
+      c: shadeCol(currentTrack.trackCol, p0[2], s.p[0][0], s.p[0][2], 1),
       al
     });
   }
@@ -4976,8 +5046,8 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
         break;
     }
   }
-  const sc = T.snowCol,
-    nSnow = T.snow * (0.4 + 0.6 * DET) * (OPT.wx ? 1 : 0.35);
+  const sc = currentTrack.snowCol,
+    nSnow = currentTrack.snow * (0.4 + 0.6 * DET) * (OPT.wx ? 1 : 0.35);
   let lf = null;
   for (let i = 0; i < nSnow && i < flakes.length; i++) {
     const f = flakes[i];
@@ -4990,19 +5060,23 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
       lf = f._c;
     }
     const s = f.z > 0.75 ? 2 : 1;
-    if (WX.hv) {
+    if (currentWeather.hv) {
       const x = (((f.x * 1.5 - fr * (2 + f.z * 4)) % W) + W) % W,
         y = (f.y * 1.5 + fr * (1.5 + f.z * 2.5)) % H;
       g.fillRect(snapPx(x), snapPx(y), f.z > 0.8 ? 4 : f.z > 0.45 ? 3 : 2, f.z > 0.8 ? 3 : 2);
     } else g.fillRect(snapPx(f.x * 1.5), snapPx(f.y * 1.5), s, s);
   }
-  if (WX.k == 'rain') {
-    g.strokeStyle = WX.hv ? 'rgba(200,210,226,.5)' : 'rgba(196,206,222,.42)';
+  if (currentWeather.k == 'rain') {
+    g.strokeStyle = currentWeather.hv ? 'rgba(200,210,226,.5)' : 'rgba(196,206,222,.42)';
     g.lineWidth = 1;
     g.beginPath();
-    for (let i = 0; i < (WX.hv ? 480 : 170) * (0.4 + 0.6 * DET) * (OPT.wx ? 1 : 0.35) && i < flakes.length; i++) {
+    for (
+      let i = 0;
+      i < (currentWeather.hv ? 480 : 170) * (0.4 + 0.6 * DET) * (OPT.wx ? 1 : 0.35) && i < flakes.length;
+      i++
+    ) {
       const f = flakes[i],
-        l = (7 + f.z * 10) * (WX.hv ? 1.5 : 1),
+        l = (7 + f.z * 10) * (currentWeather.hv ? 1.5 : 1),
         x = (f.x * 1.5 + fr * 1.1 * (1 + f.z)) % W,
         y = ((f.y * 1.5 + fr * (9 + f.z * 9)) % (H + l)) - l;
       g.moveTo(x, y);

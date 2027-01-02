@@ -808,7 +808,7 @@ const SCREENS = {
           else Q.mode = 'race';
           sfxOk();
           /* the car drives out of the garage only now */ departThen(() => {
-            WX = WXS[Q.wx] || WXS.clear;
+            currentWeather = WXS[Q.wx] || WXS.clear;
             NIGHT = !!Q.night;
             DAWN = Q.sky || false;
             startSession(Q.mode, Q.ti, Q.cls, Q.slot);
@@ -1844,7 +1844,7 @@ const SCREENS = {
         const Q = pending;
         sfxOk();
         fadeTo(() => {
-          WX = WXS.clear;
+          currentWeather = WXS.clear;
           NIGHT = false;
           DAWN = false;
           startSession('attack', Q.ti, Q.cls, 0);
@@ -1880,14 +1880,14 @@ const SCREENS = {
   },
   race: {
     draw() {
-      const R = RS,
+      const R = session,
         cp = camMode == 2 && R.phase != 'done';
       HIDECAR = cp ? R.player : null;
       fitMirror();
       if (cp && OPT.mir && R.rearP && (fr % (DET < 0.6 ? 8 : 4) == 0 || !MIR.ok)) {
         const g0 = g;
         g = MC.getContext('2d');
-        FOGOV = [Math.min(7, T.fogD[0]), Math.min(22, T.fogD[1])];
+        FOGOV = [Math.min(7, currentTrack.fogD[0]), Math.min(22, currentTrack.fogD[1])];
         VIEW = { rad: 20, cull: [104, 112, 376, 219] };
         try {
           renderWorld(R.rearP, R.rearT, R.cars, R.player, 0, []);
@@ -1899,12 +1899,12 @@ const SCREENS = {
       } else if (!cp || !OPT.mir) MIR.ok = 0;
       /* helicopter camera sits ~7 units further back than the chase camera: push the fog out by that much so the car and the road ahead stay as visible as in chase view */
       FOGOV = cp
-        ? [Math.min(12, T.fogD[0]), Math.min(34, T.fogD[1])]
+        ? [Math.min(12, currentTrack.fogD[0]), Math.min(34, currentTrack.fogD[1])]
         : camMode == 0
-          ? [T.fogD[0] + 7, T.fogD[1] + 9]
+          ? [currentTrack.fogD[0] + 7, currentTrack.fogD[1] + 9]
           : null;
       renderWorld(R.camP || [0, 9, 0], R.camT || [0, 0, 1], R.cars, R.player, R.shake, FLAKES);
-      if (WX.th) wxFlash(R.phase != 'pause');
+      if (currentWeather.th) wxFlash(R.phase != 'pause');
       if (PHOTO_REQ) {
         takePhoto(PHOTO_REQ);
         PHOTO_REQ = null;
@@ -1914,7 +1914,7 @@ const SCREENS = {
       if (R.phase == 'pause') pauseMenu();
     },
     key(k) {
-      const R = RS;
+      const R = session;
       if (R.phase == 'pause') {
         const o = pauseOpts();
         if (k == 'up') {

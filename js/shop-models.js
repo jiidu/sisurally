@@ -234,7 +234,7 @@ function goTestArea() {
   if (typeof lbLoad == 'function') lbLoad(LB_TEST, true);
   departThen(() => {
     const d = dayWx();
-    WX = WXS[d.wx] || WXS.clear;
+    currentWeather = WXS[d.wx] || WXS.clear;
     NIGHT = false;
     DAWN = d.wx == 'clear' ? d.sky || 'sunrise' : false;
     startSession('test', -1, save.cls);

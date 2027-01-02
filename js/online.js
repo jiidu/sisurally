@@ -232,7 +232,7 @@ async function lbFlush() {
 }
 /* a test area lap is told about on the road: the record is celebrated once the server has confirmed it */
 function lbCelebrate(ti, m) {
-  const R = RS;
+  const R = session;
   if (ti != LB_TEST || !R || !R.test || scr != 'race') return;
   if (m.ok && m.wr) {
     R.wrT = 300;

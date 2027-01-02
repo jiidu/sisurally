@@ -104,15 +104,15 @@ function stepReplay() {
   if (Rp.cam == 0) {
     let tv = Rp.tv;
     const ahead = k => {
-      const a = pi(k);
-      return (p.x - PX[a]) * TX[a] + (p.z - PZ[a]) * TZ[a];
+      const a = roadIndex(k);
+      return (p.x - roadX[a]) * roadDirX[a] + (p.z - roadZ[a]) * roadDirZ[a];
     };
     if (!tv || ahead(tv.k) > 9 || Math.hypot(p.x - tv.x, p.z - tv.z) > 60) {
-      const k = pi(p.idx + 38),
+      const k = roadIndex(p.idx + 38),
         sd = Math.floor(k / 38) & 1 ? 1 : -1,
-        L = T.city ? 4.4 : 3.3,
-        x = PX[k] - TZ[k] * sd * L,
-        z = PZ[k] + TX[k] * sd * L;
+        L = currentTrack.city ? 4.4 : 3.3,
+        x = roadX[k] - roadDirZ[k] * sd * L,
+        z = roadZ[k] + roadDirX[k] * sd * L;
       tv = Rp.tv = { k, x, z, y: hAt(x, z) + 2.2 + Math.random() * 1.5 };
       Rp.camP = null;
     }
@@ -154,7 +154,7 @@ function drawReplay() {
   HIDECAR = null;
   FOGOV = null;
   renderWorld(Rp.camP, Rp.camT, Rp.cars, Rp.player, 0, FLAKES);
-  if (WX.th) wxFlash(true);
+  if (currentWeather.th) wxFlash(true);
   uiT();
   g.fillStyle = 'rgba(4,7,14,.6)';
   g.fillRect(0, 0, LW, 11);
@@ -277,7 +277,7 @@ function drawMirror(x, y, w, h, sx, sy, sw, sh, side) {
     g.drawImage(MC, sx * pxScale, sy * pxScale, sw * pxScale, sh * pxScale, 0, 0, w, h);
     uiT();
   } else {
-    g.fillStyle = rgbs(...T.fog);
+    g.fillStyle = rgbs(...currentTrack.fog);
     g.fillRect(x, y, w, h);
   }
   if (side) {
@@ -614,7 +614,7 @@ function cockpit(p) {
   /* in mph the dials end at the same top speed, in round tens */ if (OPT.mph)
     D.spd = Math.round((D.spd * 0.6214) / 10) * 10;
   const W = D.wheel,
-    cnt = RS && RS.phase == 'count',
+    cnt = session && session.phase == 'count',
     ratio = clamp(p.u / p.vmax, 0, 1),
     gear = Math.min(5, 1 + Math.floor(ratio * 5)),
     rpm = cnt ? 1 + (p.lrpm || 0) * 7 : ratio >= 0.999 ? 7.2 : ((ratio * 5) % 1) * 5 + 2,
@@ -928,7 +928,7 @@ function nowPlaying(x, y) {
   g.restore();
 }
 function hud() {
-  const R = RS,
+  const R = session,
     p = R.player,
     cp = camMode == 2 && R.phase != 'done';
   if (cp) cockpit(p);
@@ -936,7 +936,7 @@ function hud() {
   g.fillRect(0, 0, LW, 11);
   if (!cp) g.fillRect(0, LH - 16, LW, 16);
   const lapN = Math.min(R.laps, Math.max(1, p.laps + 1));
-  if (OPEN) {
+  if (isOpenRoad) {
     const pc = clamp(p.prog / R.finP, 0, 1);
     txt((R.mode == 'practice' ? 'PRACTICE  ' : '') + 'STAGE ' + Math.round(pc * 100) + '%', 4, 8, PAL.txt, 7);
     g.fillStyle = '#1c2640';
@@ -1048,12 +1048,12 @@ function hud() {
     }
   }
   if (R.phase == 'go' && R.time < 1.2 && !R.test) txt('GO!', LW / 2, 72, '#eef2f8', 22, 'center');
-  if (MMAP) {
+  if (minimap) {
     const x0 = LW - 54,
       y0 = touchUI ? 30 : 136,
       w = 50,
       h = 42,
-      M_ = MMAP,
+      M_ = minimap,
       sp = Math.max(M_.x1 - M_.x0, M_.z1 - M_.z0) || 1,
       sc = (Math.min(w, h) / sp) * 0.86,
       mx = x0 + w / 2 - ((M_.x0 + M_.x1) / 2) * sc,
@@ -1077,9 +1077,9 @@ function hud() {
     g.lineWidth = 1;
     g.stroke();
     g.lineJoin = 'miter';
-    if (OPEN) {
-      const s0 = P_(PX[SIDX], PZ[SIDX]),
-        f0 = P_(PX[FIDX], PZ[FIDX]);
+    if (isOpenRoad) {
+      const s0 = P_(roadX[startIndex], roadZ[startIndex]),
+        f0 = P_(roadX[finishIndex], roadZ[finishIndex]);
       g.fillStyle = '#30c050';
       g.fillRect(s0[0] - 1.5, s0[1] - 1.5, 3, 3);
       for (let k = 0; k < 4; k++) {
@@ -1153,7 +1153,7 @@ function hud() {
 }
 /* the finish line show can be cut short */
 function skipFinish() {
-  const R = RS;
+  const R = session;
   if (!R || R.phase != 'done' || R.doneT < 30 || fade) return;
   R.doneT = -1e9;
   fadeTo(() => finishSession(false));

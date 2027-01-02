@@ -422,7 +422,7 @@ function stageKm(ti) {
     if (p0) L += Math.hypot(p[0] - p0[0], p[1] - p0[1]);
     p0 = p;
   }
-  if (t.open) L *= (PN - 114) / PN;
+  if (t.open) L *= (ROAD_POINTS - 114) / ROAD_POINTS;
   t._km = ((L * 2.3) / 1000).toFixed(1);
   return t._km;
 }
@@ -442,17 +442,17 @@ function stage3D(ti) {
       lo = Math.min(lo, v);
       hi = Math.max(hi, v);
     }
-  const pa = k => (t.open ? t.path(k / (PN - 1)) : t.path((k / PN) * TAU)),
+  const pa = k => (t.open ? t.path(k / (ROAD_POINTS - 1)) : t.path((k / ROAD_POINTS) * TAU)),
     P = [],
-    hp = new Float32Array(PN),
+    hp = new Float32Array(ROAD_POINTS),
     J = [];
-  for (let k = 0; k < PN; k++) {
+  for (let k = 0; k < ROAD_POINTS; k++) {
     const q = pa(k);
     hp[k] = t.h(q[0], q[1]);
-    if (k % 4 == 0 || k == PN - 1) P.push([q[0], hp[k], q[1]]);
+    if (k % 4 == 0 || k == ROAD_POINTS - 1) P.push([q[0], hp[k], q[1]]);
   }
   const S0 = t.open ? 24 : 0,
-    F0 = t.open ? PN - 90 : PN - 1;
+    F0 = t.open ? ROAD_POINTS - 90 : ROAD_POINTS - 1;
   for (let k = S0 + 3; k < F0 - 10; k++) {
     if (hp[k] >= hp[k - 2] && hp[k] >= hp[k + 2] && hp[k] - hp[k + 8] > 0.45) {
       const q = pa(k);

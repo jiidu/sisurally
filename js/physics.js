@@ -225,13 +225,13 @@ function carY(c) {
   return c.air && c.yc != null ? c.yc : hAt(c.x, c.z);
 }
 function placeCar(cr, k0, lat) {
-  k0 = pi(k0);
+  k0 = roadIndex(k0);
   cr.air = false;
   cr.vy = 0;
   cr.yc = null;
-  cr.x = PX[k0] - TZ[k0] * lat;
-  cr.z = PZ[k0] + TX[k0] * lat;
-  cr.h = Math.atan2(TZ[k0], TX[k0]);
+  cr.x = roadX[k0] - roadDirZ[k0] * lat;
+  cr.z = roadZ[k0] + roadDirX[k0] * lat;
+  cr.h = Math.atan2(roadDirZ[k0], roadDirX[k0]);
   cr.vx = cr.vz = cr.r = 0;
   cr.y = hAt(cr.x, cr.z);
   cr.idx = k0;
@@ -427,7 +427,7 @@ function physSubstep(cr, inp, offRoad, ground) {
 
   /* the grip each axle has: off the road the loose stuff decides; a bump halves it for a moment; in the air there is none */
   const bumpGrip = (cr.bumpT > 0 ? 0.55 : 1) * ground.onGround,
-    tarmacGrip = !offRoad && ASPH[cr.idx] ? cr.muA : 1,
+    tarmacGrip = !offRoad && isAsphaltAt[cr.idx] ? cr.muA : 1,
     muFront = (offRoad ? cr.muOff : cr.muF * tarmacGrip) * bumpGrip,
     muRear = (offRoad ? cr.muOff : cr.muR * tarmacGrip) * bumpGrip,
     gripFront = muFront * loadFront,
@@ -608,9 +608,9 @@ function stepHeight(cr, isPlayer) {
   if (isPlayer) {
     if (cr.air) {
       cr.airF = (cr.airF || 0) + 1;
-      if (cr.airF == 26 && RS && !RS.airShot) {
-        RS.airShot = 1;
-        photoAsk(TRACKS[RS.ti].n + ' - BIG AIR', 'air');
+      if (cr.airF == 26 && session && !session.airShot) {
+        session.airShot = 1;
+        photoAsk(TRACKS[session.ti].n + ' - BIG AIR', 'air');
       }
     } else cr.airF = 0;
   }
@@ -625,7 +625,7 @@ function landCar(cr, groundH, isPlayer) {
     cr.bumpT = 8;
     if (isPlayer) {
       sfxThump(Math.min(0.2, -cr.vy * 0.03));
-      RS.shake = Math.min(10, RS.shake - cr.vy * 1.5);
+      session.shake = Math.min(10, session.shake - cr.vy * 1.5);
     }
   }
   cr.yc = groundH;
@@ -644,7 +644,7 @@ function followGround(cr, groundH, gravityW, speedW) {
       lookAhead = speedW * tau,
       groundAhead = (heightAhead(lookAhead - 0.6) + heightAhead(lookAhead) + heightAhead(lookAhead + 0.6)) / 3,
       flightH = groundH + cr.vy * tau - 0.5 * gravityW * tau * tau,
-      onJump = JUMPS.some(k => {
+      onJump = jumpIndexes.some(k => {
         const d = cr.idx - k;
         return d >= -4 && d <= 10;
       });
@@ -670,7 +670,7 @@ function checkPotholes(cr, isPlayer) {
     cr.holeT = 25;
     if (isPlayer) {
       sfxThump(0.11);
-      RS.shake = Math.min(10, RS.shake + 3);
+      session.shake = Math.min(10, session.shake + 3);
     }
   }
 }
@@ -703,7 +703,7 @@ function playerInput(cr) {
   return { thr: cr.thrIn, brk: q127(dn ? 1 : pd.brk), steer: cr.stIn, hb: !!K.Space || pd.hb };
 }
 /* ---------- the recorded run: one tick is 4 bytes (steering, throttle, brake, flags). The world leaderboard's server drives
-   the run again from these alone and takes its own finish time (worker/index.js); there RS.vin feeds them back in ---------- */
+   the run again from these alone and takes its own finish time (worker/index.js); there session.vin feeds them back in ---------- */
 const VIN_HB = 1,
   VIN_RESET = 2,
   VIN_UP = 4,
@@ -734,7 +734,7 @@ function vinGet(R, cr) {
 }
 /* the player's input for this tick: read live and recorded, or played back from a recorded run */
 function plIn(cr) {
-  const R = RS;
+  const R = session;
   if (R.vin) return vinGet(R, cr);
   const o = playerInput(cr);
   vinPut(R, o, false);
@@ -754,7 +754,7 @@ function runCfg(mode, ti, cls, slot, coffee, sabo) {
     raceN: save.raceN || 0,
     coffee: !!coffee,
     sabo: !!sabo,
-    wx: WX.id || WX.k || 'clear',
+    wx: currentWeather.id || currentWeather.k || 'clear',
     night: !!NIGHT,
     sky: DAWN || null,
     v: VERSION
@@ -766,7 +766,7 @@ function runPack(R, extra) {
 }
 /* the player's own reset (R): asked for by the key, done by the main loop at the start of a tick so it lands in the recording */
 function plReset() {
-  const R = RS;
+  const R = session;
   resetCar(R.player);
   R.camP = null;
   R.msg = 'BACK ON THE ROAD';
@@ -802,11 +802,11 @@ function raceOrd(cars) {
     );
 }
 function hazLo(i, lo) {
-  for (const h of HAZ) {
+  for (const h of roadHazards) {
     let d = h.k - i;
-    if (!OPEN) {
-      if (d < -PN / 2) d += PN;
-      if (d > PN / 2) d -= PN;
+    if (!isOpenRoad) {
+      if (d < -ROAD_POINTS / 2) d += ROAD_POINTS;
+      if (d > ROAD_POINTS / 2) d -= ROAD_POINTS;
     }
     if (d > -5 && d < 45) return -h.side * 1.05;
   }
@@ -814,18 +814,18 @@ function hazLo(i, lo) {
 }
 /* pacenotes: the co-driver calls the next corner over the intercom and a small sign shows it */
 function paceNotes(p, R) {
-  if (!OPEN || !NOTES.length) return;
+  if (!isOpenRoad || !paceNoteList.length) return;
   R.noteT = (R.noteT || 0) + 1;
-  while (R.ni < NOTES.length && NOTES[R.ni].s <= p.idx) R.ni++;
-  const n = NOTES[R.ni];
+  while (R.ni < paceNoteList.length && paceNoteList[R.ni].s <= p.idx) R.ni++;
+  const n = paceNoteList[R.ni];
   if (!n || n.called) return;
-  const dm = CUM[n.s] - CUM[p.idx];
+  const dm = roadDistances[n.s] - roadDistances[p.idx];
   if (dm > Math.max(55, p.spd * 3.2)) return;
   n.called = true;
   R.note = n;
   R.noteT = 0;
-  const nx = NOTES[R.ni + 1];
-  R.noteInto = nx && CUM[nx.s] - CUM[n.e] < 35 ? nx : null;
+  const nx = paceNoteList[R.ni + 1];
+  R.noteInto = nx && roadDistances[nx.s] - roadDistances[n.e] < 35 ? nx : null;
   if (typeof voxCall == 'function')
     voxCall(
       { EASY: 3, MEDIUM: 4, SHARP: 4, HAIRPIN: 5, JUMP: 3 }[n.sev] + (R.noteInto ? 3 : 0) + ((Math.random() * 2) | 0),
@@ -833,10 +833,10 @@ function paceNotes(p, R) {
     );
 }
 function hazWarn(p, R) {
-  for (const h of HAZ) {
+  for (const h of roadHazards) {
     if (h.warned) continue;
-    let dm = CUM[h.k] - CUM[p.idx];
-    if (!OPEN && dm < 0) dm += CUM[PN - 1];
+    let dm = roadDistances[h.k] - roadDistances[p.idx];
+    if (!isOpenRoad && dm < 0) dm += roadDistances[ROAD_POINTS - 1];
     if (dm > 0 && dm < 190) {
       h.warned = true;
       R.msg = 'CAUTION!';
@@ -854,29 +854,29 @@ const JUMP_KICK = 1.04;
 let JUMP_SPEED_LIMIT = null,
   JUMP_SPEED_TRACK = null;
 function jumpSpeeds() {
-  JUMP_SPEED_TRACK = T;
-  JUMP_SPEED_LIMIT = new Float32Array(PN).fill(99);
+  JUMP_SPEED_TRACK = currentTrack;
+  JUMP_SPEED_LIMIT = new Float32Array(ROAD_POINTS).fill(99);
   const GU = GRAVITY / S;
-  for (const k0 of JUMPS) {
+  for (const k0 of jumpIndexes) {
     /* the car leaves where the ramp is steepest, a few points before the crest; the ramp is not even across
    the road, so the steepest line anywhere on it counts */ let ks = k0,
       slope = 0;
     for (let k = k0 - 8; k <= k0; k++)
       for (let lat = -1.5; lat <= 1.5; lat += 0.5) {
-        const q = pi(k),
-          x = PX[q] - TZ[q] * lat,
-          z = PZ[q] + TX[q] * lat,
-          hS = d => hAt(x + TX[q] * d, z + TZ[q] * d),
+        const q = roadIndex(k),
+          x = roadX[q] - roadDirZ[q] * lat,
+          z = roadZ[q] + roadDirX[q] * lat,
+          hS = d => hAt(x + roadDirX[q] * d, z + roadDirZ[q] * d),
           sl = Math.max((hS(0) - hS(-1.2)) / 1.2, (hS(1.5) - hS(-1.5)) / 3);
         if (sl > slope) {
           slope = sl;
           ks = q;
         }
       }
-    const lx = PX[ks],
-      lz = PZ[ks],
-      dx = TX[ks],
-      dz = TZ[ks],
+    const lx = roadX[ks],
+      lz = roadZ[ks],
+      dx = roadDirX[ks],
+      dz = roadDirZ[ks],
       h0 = hAt(lx, lz);
     let vOk = 12;
     for (let v = 46; v >= 12; v -= 1) {
@@ -897,20 +897,21 @@ function jumpSpeeds() {
       let bi = k0,
         bd = 1e9;
       for (let j = 0; j < 220; j++) {
-        const q = pi(k0 + j),
-          d = Math.hypot(PX[q] - x, PZ[q] - z);
+        const q = roadIndex(k0 + j),
+          d = Math.hypot(roadX[q] - x, roadZ[q] - z);
         if (d < bd) {
           bd = d;
           bi = q;
         }
       }
-      const across = Math.abs(dx * TZ[bi] - dz * TX[bi]);
+      const across = Math.abs(dx * roadDirZ[bi] - dz * roadDirX[bi]);
       if (bd < 0.9 && v * across < 4) {
         vOk = v;
         break;
       }
     }
-    for (let j = -14; j <= 2; j++) JUMP_SPEED_LIMIT[pi(k0 + j)] = Math.min(JUMP_SPEED_LIMIT[pi(k0 + j)], vOk);
+    for (let j = -14; j <= 2; j++)
+      JUMP_SPEED_LIMIT[roadIndex(k0 + j)] = Math.min(JUMP_SPEED_LIMIT[roadIndex(k0 + j)], vOk);
   }
 }
 /* ---------- the rivals' driving ---------- */
@@ -920,7 +921,7 @@ function aiInput(cr) {
   const ai = cr.ai,
     forward = cr.u,
     absForward = Math.abs(forward);
-  if (JUMP_SPEED_TRACK !== T) jumpSpeeds();
+  if (JUMP_SPEED_TRACK !== currentTrack) jumpSpeeds();
   if (cr.dnf) return { thr: 0, brk: absForward > 1 ? 0.35 : 1, steer: 0, hb: false, stop: true };
   const mistake = cr.err,
     /* the grip the rival dares to use */
@@ -937,9 +938,9 @@ function aiInput(cr) {
   else if (forward > targetSpeed + 0.8) brk = clamp((forward - targetSpeed) * 0.5, 0, 0.85);
   else thr = 0.45;
   aiTractionControl(cr, absForward);
-  const corner = clamp(CURV[cr.idx] * 40, 0, 1);
+  const corner = clamp(roadCurvature[cr.idx] * 40, 0, 1);
   thr *= cr.tc * (1 - 0.35 * corner);
-  if (mistake && mistake.t == 'spin' && RS.time < mistake.t0 + 0.45)
+  if (mistake && mistake.t == 'spin' && session.time < mistake.t0 + 0.45)
     return { thr: 1, brk: 0, steer: mistake.side, hb: true };
   /* stuck against something: back out for a moment with the wheels turned the other way */
   if (cr.rev > 0) {
@@ -961,28 +962,28 @@ function aiTargetSpeed(cr, forward, grip, lateFactor) {
     dist = 0;
   const brakingDist = (forward * forward) / (2 * grip * GRAVITY * 0.5) + 12;
   for (let j = 0; j < 200 && dist < brakingDist; j++) {
-    const k = pi(cr.idx + j),
-      cornerSpeed = Math.min(Math.sqrt((grip * GRAVITY) / (CURV[k] + 1e-4)), JUMP_SPEED_LIMIT[k]),
+    const k = roadIndex(cr.idx + j),
+      cornerSpeed = Math.min(Math.sqrt((grip * GRAVITY) / (roadCurvature[k] + 1e-4)), JUMP_SPEED_LIMIT[k]),
       allowed = Math.sqrt(cornerSpeed * cornerSpeed + 2 * grip * GRAVITY * 0.5 * Math.max(0, dist - 3)) * lateFactor;
     if (allowed < target) target = allowed;
-    dist += SEGL[k];
+    dist += roadSegmentLengths[k];
   }
   return target;
 }
 /* steering: aim at a point ahead on the line (pure pursuit), catch a slide, follow the road's bend and keep near the line.
    Returns the steering input, -1 to 1 */
 function aiSteer(cr, forward, absForward, line) {
-  const segMetres = (pathLen / PN) * S,
+  const segMetres = (pathLen / ROAD_POINTS) * S,
     ahead = Math.max(3, Math.round((6 + absForward * 0.5) / segMetres)),
-    k = pi(cr.idx + ahead);
-  const aimX = PX[k] - TZ[k] * line,
-    aimZ = PZ[k] + TX[k] * line,
+    k = roadIndex(cr.idx + ahead);
+  const aimX = roadX[k] - roadDirZ[k] * line,
+    aimZ = roadZ[k] + roadDirX[k] * line,
     aimDist = Math.max(3, Math.hypot(aimX - cr.x, aimZ - cr.z) * S),
     headingError = wrapA(Math.atan2(aimZ - cr.z, aimX - cr.x) - cr.h);
   const slideAngle = absForward > 3 ? Math.atan2(cr.vlat, absForward) : 0;
   const i0 = cr.idx,
-    offLine = (cr.x - PX[i0]) * -TZ[i0] + (cr.z - PZ[i0]) * TX[i0] - line,
-    roadBend = Math.sign(KV[pi(i0 + 3)]) * CURV[pi(i0 + 3)];
+    offLine = (cr.x - roadX[i0]) * -roadDirZ[i0] + (cr.z - roadZ[i0]) * roadDirX[i0] - line,
+    roadBend = Math.sign(roadTurn[roadIndex(i0 + 3)]) * roadCurvature[roadIndex(i0 + 3)];
   let wheelAngle =
     Math.atan((cr.L * 2 * Math.sin(headingError)) / aimDist) +
     slideAngle * 0.6 +
@@ -1035,9 +1036,9 @@ function aiErrors(cr, R) {
 function aiAssist(cr) {
   if (cr.air) return;
   const i = cr.idx,
-    nx = -TZ[i],
-    nz = TX[i],
-    side = (cr.x - PX[i]) * nx + (cr.z - PZ[i]) * nz,
+    nx = -roadDirZ[i],
+    nz = roadDirX[i],
+    side = (cr.x - roadX[i]) * nx + (cr.z - roadZ[i]) * nz,
     ex = Math.abs(side) - 0.6;
   if (ex > 0) {
     const pull = Math.min(6, ex * 5) * TICK * Math.sign(side);
@@ -1066,7 +1067,7 @@ function aiWatch(cr) {
   }
 }
 function resetCar(cr) {
-  const k = pi(cr.idx + 2);
+  const k = roadIndex(cr.idx + 2);
   placeCar(cr, k, 0);
   cr.delta = 0;
   cr.thrIn = 0;
@@ -1078,9 +1079,9 @@ function trackProg(p) {
   let best = 1e9,
     bi = p.idx;
   for (let k = -30; k <= 30; k++) {
-    const i = pi(p.idx + k),
-      dx = PX[i] - p.x,
-      dz = PZ[i] - p.z,
+    const i = roadIndex(p.idx + k),
+      dx = roadX[i] - p.x,
+      dz = roadZ[i] - p.z,
       d = dx * dx + dz * dz;
     if (d < best) {
       best = d;
@@ -1088,9 +1089,9 @@ function trackProg(p) {
     }
   }
   let dl = bi - p.idx;
-  if (!OPEN) {
-    if (dl > PN / 2) dl -= PN;
-    if (dl < -PN / 2) dl += PN;
+  if (!isOpenRoad) {
+    if (dl > ROAD_POINTS / 2) dl -= ROAD_POINTS;
+    if (dl < -ROAD_POINTS / 2) dl += ROAD_POINTS;
   }
   p.prog += dl;
   p.idx = bi;
@@ -1128,10 +1129,10 @@ function collideTrees(p, isPlayer) {
             if (isPlayer) {
               hitFx(-vn, t);
               if (-vn > 2 && typeof sfxCrash == 'function') sfxCrash(-vn, hitMat(t));
-              if (-vn > 9 && !RS.crashShot && Math.random() < 0.6) {
-                RS.crashShot = 1;
+              if (-vn > 9 && !session.crashShot && Math.random() < 0.6) {
+                session.crashShot = 1;
                 photoAsk(
-                  TRACKS[RS.ti].n +
+                  TRACKS[session.ti].n +
                     ' - ' +
                     ['TOO CLOSE TO THE TREES', 'THAT ONE HURT', 'THE FOREST WON THIS ONE'][(Math.random() * 3) | 0],
                   'crash'
@@ -1173,7 +1174,7 @@ function crushHit(cr, nx, nz, f) {
   if (Math.abs(la) > Math.abs(lb) * 1.2) {
     if (la > 0) {
       C.f = Math.min(0.38, C.f + v);
-      if (!cr.hoodOff && (f > 11 || (C.f > 0.16 && f > 7)) && (cr == RS.player ? PRND : ARND)() < 0.5) hoodFly(cr);
+      if (!cr.hoodOff && (f > 11 || (C.f > 0.16 && f > 7)) && (cr == session.player ? PRND : ARND)() < 0.5) hoodFly(cr);
     } else C.r = Math.min(0.3, C.r + v);
   } else {
     const s = lb > 0 ? 'rt' : 'l',
@@ -1227,10 +1228,10 @@ function hoodFly(cr) {
       return L.rust ? c.map(v => v * 0.7 + 40) : c;
     })()
   };
-  if (cr == RS.player) {
-    RS.msg = 'THE BONNET FLEW OFF!';
-    RS.msg2 = '';
-    RS.msgT = 150;
+  if (cr == session.player) {
+    session.msg = 'THE BONNET FLEW OFF!';
+    session.msg2 = '';
+    session.msgT = 150;
   }
 }
 function crushP(cr, P) {
@@ -1302,7 +1303,7 @@ function hitMat(t) {
 let PHOTO_REQ = null,
   PHOTOS = null;
 function photoAsk(cap, k) {
-  if (!cap || !RS || RS.mode == 'test' || RS.ti < 0) return;
+  if (!cap || !session || session.mode == 'test' || session.ti < 0) return;
   PHOTO_REQ = { cap, k };
 }
 /* each save slot keeps its own photos and best splits; slot 1 keeps the old keys so existing careers carry over */
@@ -1370,7 +1371,7 @@ function collideCars(cars) {
             crushHit(A, nx, nz, -vn);
             crushHit(B, -nx, -nz, -vn);
           }
-          if (A == RS.player || B == RS.player) {
+          if (A == session.player || B == session.player) {
             hitFx(-vn * 0.5);
             if (-vn > 1.5 && typeof sfxCrash == 'function') sfxCrash(-vn, 'car');
           }
@@ -1380,18 +1381,18 @@ function collideCars(cars) {
 }
 function wreckCar(cr, isP, f) {
   const fire = f != null ? f : (isP ? PRND : ARND)() < (isP ? 0.4 : 0.55);
-  cr.wreck = { fire, t0: RS.time };
+  cr.wreck = { fire, t0: session.time };
   cr.P *= 0.3;
   cr.Fpeak *= 0.3;
   cr.vmax = Math.min(cr.vmax, fire ? 12 : 15);
   for (let i = 0; i < 4; i++) addDamage(cr);
-  RS.msg = isP
+  session.msg = isP
     ? fire
       ? 'YOUR CAR IS ON FIRE!'
       : 'ENGINE DAMAGED!'
     : cr.name + (fire ? ' IS ON FIRE!' : ' BREAKS DOWN!');
-  RS.msg2 = isP ? 'LIMP IT TO THE FINISH' : '';
-  RS.msgT = 200;
+  session.msg2 = isP ? 'LIMP IT TO THE FINISH' : '';
+  session.msgT = 200;
   if (isP) sfxThump(0.2);
 }
 function noteWord(n) {
@@ -1415,7 +1416,7 @@ function addDamage(cr) {
 }
 /* road dirt builds up with distance, much faster off the road */
 function dirtSurf() {
-  return T.surf == 'gravel' && WX.k == 'rain' ? 'mud' : T.surf;
+  return currentTrack.surf == 'gravel' && currentWeather.k == 'rain' ? 'mud' : currentTrack.surf;
 }
 function dirtStep(cr) {
   const ds = dirtSurf(),
@@ -1493,21 +1494,24 @@ function loadBestSplits(ti) {
 }
 /* Mäkinen's split times from a speed profile along the centre line, scaled to his record */
 function mkProfile(ti) {
-  const mu = SURF[T.surf].mu,
+  const mu = SURF[currentTrack.surf].mu,
     vt = 46,
-    v = new Float32Array(PN);
-  for (let k = 0; k < PN; k++) {
-    const c = CURV[k],
-      mk = ASPH[k] ? Math.max(mu, SURF.tarmac.mu) : mu;
+    v = new Float32Array(ROAD_POINTS);
+  for (let k = 0; k < ROAD_POINTS; k++) {
+    const c = roadCurvature[k],
+      mk = isAsphaltAt[k] ? Math.max(mu, SURF.tarmac.mu) : mu;
     v[k] = Math.min(vt, c > 1e-4 ? Math.sqrt((mk * GRAVITY * 1.2) / c) : vt);
   }
-  v[SIDX] = 0;
-  for (let k = SIDX + 1; k < PN; k++) v[k] = Math.min(v[k], Math.sqrt(v[k - 1] * v[k - 1] + 2 * 4.5 * SEGL[k - 1]));
-  for (let k = PN - 2; k > SIDX; k--) v[k] = Math.min(v[k], Math.sqrt(v[k + 1] * v[k + 1] + 2 * 8 * SEGL[k]));
-  const t = new Float32Array(PN);
-  for (let k = SIDX + 1; k < PN; k++) t[k] = t[k - 1] + SEGL[k - 1] / Math.max(1.5, (v[k - 1] + v[k]) / 2);
-  const s = TRACKS[ti].rec / t[FIDX];
-  for (let k = 0; k < PN; k++) t[k] *= s;
+  v[startIndex] = 0;
+  for (let k = startIndex + 1; k < ROAD_POINTS; k++)
+    v[k] = Math.min(v[k], Math.sqrt(v[k - 1] * v[k - 1] + 2 * 4.5 * roadSegmentLengths[k - 1]));
+  for (let k = ROAD_POINTS - 2; k > startIndex; k--)
+    v[k] = Math.min(v[k], Math.sqrt(v[k + 1] * v[k + 1] + 2 * 8 * roadSegmentLengths[k]));
+  const t = new Float32Array(ROAD_POINTS);
+  for (let k = startIndex + 1; k < ROAD_POINTS; k++)
+    t[k] = t[k - 1] + roadSegmentLengths[k - 1] / Math.max(1.5, (v[k - 1] + v[k]) / 2);
+  const s = TRACKS[ti].rec / t[finishIndex];
+  for (let k = 0; k < ROAD_POINTS; k++) t[k] *= s;
   return { t, v };
 }
 function setupSplits(R) {
@@ -1547,7 +1551,7 @@ function saveSplits(R) {
   } catch (e) {}
 }
 function hitFx(force, tr) {
-  RS.shake = Math.min(10, RS.shake + force * 0.8);
+  session.shake = Math.min(10, session.shake + force * 0.8);
   sfxThump(Math.min(0.15, force * 0.02));
   if (force > 6.5) wsCrack(force);
   if (tr && tr.k == 0)
@@ -1561,7 +1565,7 @@ function hitFx(force, tr) {
         vz: (Math.random() - 0.5) * 0.02,
         l: 60 + Math.random() * 40,
         s: 0.08 + Math.random() * 0.08,
-        c: T.summer ? [52, 86, 48] : [236, 240, 248]
+        c: currentTrack.summer ? [52, 86, 48] : [236, 240, 248]
       });
 }
 /* the end of the exhaust pipe from the middle of the car: back, to the side and up from the ground */
@@ -1607,7 +1611,7 @@ function exFx(cr, R) {
   cr.thr0 = cr.thrOn;
 }
 function exhaustSmoke(pipe, revs) {
-  const cold = !T.summer,
+  const cold = !currentTrack.summer,
     /* uneven, so that a waiting car leaves a drifting trail and not one lump */
     push = 0.012 + revs * 0.022 * Math.random();
   addFx({
@@ -1648,10 +1652,11 @@ function exhaustFlame(pipe, power) {
 /* what the wheels throw up depends on the ground: tyre smoke on tarmac, sand and dust on summer gravel,
    stones on winter gravel, grass and soil on a summer verge, snow on snow, ice crystals on ice */
 function groundKind(cr) {
-  if (cr.off) return T.surf == 'tarmac' || T.city ? 'sand' : T.summer ? 'grass' : 'snow';
-  if (T.surf == 'tarmac' || ASPH[cr.idx]) return 'tarmac';
-  if (T.surf == 'gravel') return T.summer ? 'sand' : 'gravel';
-  return T.surf == 'ice' ? 'ice' : 'snow';
+  if (cr.off)
+    return currentTrack.surf == 'tarmac' || currentTrack.city ? 'sand' : currentTrack.summer ? 'grass' : 'snow';
+  if (currentTrack.surf == 'tarmac' || isAsphaltAt[cr.idx]) return 'tarmac';
+  if (currentTrack.surf == 'gravel') return currentTrack.summer ? 'sand' : 'gravel';
+  return currentTrack.surf == 'ice' ? 'ice' : 'snow';
 }
 function spawnSnow(cr) {
   const sp = cr.spd / S / 60;
@@ -1743,7 +1748,7 @@ function spawnSnow(cr) {
   }
 }
 function addTracks(cr) {
-  if (cr.spd < 3 || fr & 1 || (ASPH[cr.idx] && T.surf != 'tarmac' && !cr.off)) return;
+  if (cr.spd < 3 || fr & 1 || (isAsphaltAt[cr.idx] && currentTrack.surf != 'tarmac' && !cr.off)) return;
   const ch = Math.cos(cr.h),
     sh = Math.sin(cr.h);
   for (let s = 0; s < 2; s++) {
@@ -1768,7 +1773,7 @@ function addTracks(cr) {
 
 /* ---------- sessions ---------- */
 /* RS: the session being driven (null outside a race); LAST: the last finished run, for the run data screen */
-let RS = null,
+let session = null,
   LAST = null;
 function aiSetup(cls, tr) {
   const C = CLASSES[cls],
@@ -1786,9 +1791,9 @@ function aiSetup(cls, tr) {
 function runUpK(m) {
   let d = 0,
     k = 0;
-  while (d < m && k < PN / 4) {
+  while (d < m && k < ROAD_POINTS / 4) {
     k++;
-    d += SEGL[PN - k];
+    d += roadSegmentLengths[ROAD_POINTS - k];
   }
   return k;
 }
@@ -1829,8 +1834,10 @@ function startSession(mode, ti, cls, slot) {
       );
     }
     const order = [cars[1], cars[2], cars[3], pl];
-    order.forEach((cr, i) => placeCar(cr, (OPEN ? SIDX - 3 : PN - 10) - Math.floor(i / 2) * 7, i % 2 ? 1 : -1));
-    order.forEach(cr => (cr.prog = OPEN ? cr.idx - SIDX : -(PN - cr.idx)));
+    order.forEach((cr, i) =>
+      placeCar(cr, (isOpenRoad ? startIndex - 3 : ROAD_POINTS - 10) - Math.floor(i / 2) * 7, i % 2 ? 1 : -1)
+    );
+    order.forEach(cr => (cr.prog = isOpenRoad ? cr.idx - startIndex : -(ROAD_POINTS - cr.idx)));
     /* the player's car corners on the arcade assist, far past its tyres' grip; the rivals get grip of their own to match (aiGrip in CLASSES) */
     for (const cr of cars)
       if (cr.ai) {
@@ -1853,14 +1860,14 @@ function startSession(mode, ti, cls, slot) {
           cr.sabo = { at: ARND() < 0.4 ? 0.6 + ARND() * 2.5 : 10 + ARND() * 40, fire: ARND() < 0.5 };
     }
   } else {
-    placeCar(pl, OPEN ? SIDX - 3 : mode == 'test' ? PN - runUpK(80) : PN - 10, 0);
-    pl.prog = OPEN ? pl.idx - SIDX : -(PN - pl.idx);
+    placeCar(pl, isOpenRoad ? startIndex - 3 : mode == 'test' ? ROAD_POINTS - runUpK(80) : ROAD_POINTS - 10, 0);
+    pl.prog = isOpenRoad ? pl.idx - startIndex : -(ROAD_POINTS - pl.idx);
   }
-  for (const n of NOTES) n.called = false;
+  for (const n of paceNoteList) n.called = false;
   for (const c of cars) {
-    c.muF *= WX.grip;
-    c.muR *= WX.grip;
-    c.muOff *= WX.grip;
+    c.muF *= currentWeather.grip;
+    c.muR *= currentWeather.grip;
+    c.muOff *= currentWeather.grip;
   }
   const cof = !!save.coffee;
   if (cof) {
@@ -1869,7 +1876,7 @@ function startSession(mode, ti, cls, slot) {
     save.coffee = false;
     writeSave();
   }
-  RS = {
+  session = {
     laps: mode == 'test' ? 999 : 1,
     test: mode == 'test',
     hold: mode == 'test',
@@ -1882,7 +1889,7 @@ function startSession(mode, ti, cls, slot) {
     ti,
     cls,
     slot: slot || 0,
-    finP: OPEN ? FIDX - SIDX : PN,
+    finP: isOpenRoad ? finishIndex - startIndex : ROAD_POINTS,
     cars,
     player: pl,
     phase: mode == 'test' ? 'go' : 'count',
@@ -1899,11 +1906,11 @@ function startSession(mode, ti, cls, slot) {
     pause: 0,
     dirt0: own.dirt ? own.dirt.v : 0
   };
-  setupSplits(RS);
-  if (mode == 'test') RS.runup = true;
+  setupSplits(session);
+  if (mode == 'test') session.runup = true;
   REPLAY = null;
-  /* the run is recorded from the first tick, for the world leaderboard's replay check */ RS.vrec = [];
-  RS.cfg = runCfg(mode, ti, cls, slot, cof, sabo0);
+  /* the run is recorded from the first tick, for the world leaderboard's replay check */ session.vrec = [];
+  session.cfg = runCfg(mode, ti, cls, slot, cof, sabo0);
   scr = 'race';
 }
 
@@ -1919,7 +1926,7 @@ function natFlag(L, nm, R) {
 /* one tick of a session: the countdown, every car (input, physics, laps, mishaps), the cars touching, the recording, the splits,
    the smoke and sparks, and the camera */
 function stepRace() {
-  const R = RS;
+  const R = session;
   if (R.phase == 'pause') return;
   R.t++;
   if (R.phase == 'count') stepCountdown(R);
@@ -2081,7 +2088,7 @@ function playerChecks(cr, R) {
       });
     }
   }
-  const alongRoad = cr.vx * TX[cr.idx] + cr.vz * TZ[cr.idx];
+  const alongRoad = cr.vx * roadDirX[cr.idx] + cr.vz * roadDirZ[cr.idx];
   cr.wrong = alongRoad < -1 ? cr.wrong + 1 : Math.max(0, cr.wrong - 2);
   if (R.test && R.phase == 'go') {
     /* the lap only stops counting after a long time well away from the road: cutting a corner or a wide slide is fine */
@@ -2266,7 +2273,7 @@ function stepCamera(R) {
 }
 
 function onPlayerLap(lt) {
-  const R = RS,
+  const R = session,
     p = R.player;
   blip(660, 0.15, 0.06);
   const lsp = (R.spl || []).slice();
@@ -2326,7 +2333,7 @@ function onPlayerLap(lt) {
 }
 
 function finishSession(retired) {
-  const R = RS,
+  const R = session,
     p = R.player,
     oldBest = save.best[R.ti];
   if (!retired && R.mode != 'test') saveSplits(R);
@@ -2454,7 +2461,7 @@ function finishSession(retired) {
   if (R.mode == 'attack' && !retired) lbRankLoad(true);
   if (!retired && p.fin != null && typeof lbRun == 'function') lbRun();
   sel = 0;
-  RS = null;
+  session = null;
 }
 
 /* windscreen: rain drops, snow, mud + wipers (cockpit view) */
@@ -2510,8 +2517,8 @@ function wsCrack(force) {
       L.push([a[k], [(a[k][0] + b[k][0]) / 2 + (R() - 0.5) * 2, (a[k][1] + b[k][1]) / 2 + (R() - 0.5) * 2], b[k]]);
     }
   WS.cr.push({ x: cx, y: cy, L });
-  if (RS && RS.player) {
-    const p = RS.player;
+  if (session && session.player) {
+    const p = session.player;
     p.crack = (p.crack || 0) + 1;
     p.parts = crushP(
       p,
@@ -2564,8 +2571,8 @@ function wsLongCrack(force) {
     L.push(pts.slice(s0, s1 + 1).map(q => [q[0] + (R() - 0.5) * 0.8, q[1] + o]));
   }
   WS.cr.push({ x: pts[0][0], y: pts[0][1], L, long: 1 });
-  if (RS && RS.player) {
-    const p = RS.player;
+  if (session && session.player) {
+    const p = session.player;
     p.crack = (p.crack || 0) + 1;
     p.parts = crushP(
       p,
@@ -2578,9 +2585,9 @@ function wsAdd(q) {
   if (WS.d.length < 170) WS.d.push(q);
 }
 function splat(p, n) {
-  const tr = TRACKS[RS.ti],
+  const tr = TRACKS[session.ti],
     mud = tr.surf == 'gravel',
-    c = mud ? (WX.k == 'rain' ? [64, 48, 30] : [118, 94, 62]) : [226, 231, 238];
+    c = mud ? (currentWeather.k == 'rain' ? [64, 48, 30] : [118, 94, 62]) : [226, 231, 238];
   const x = 40 + Math.random() * 240,
     y = 32 + Math.random() * 100;
   for (let i = 0; i < (n || 1 + Math.random() * 3); i++)
@@ -2594,15 +2601,15 @@ function splat(p, n) {
     });
 }
 function wsStep(p) {
-  const R = RS;
+  const R = session;
   if (!R || R.phase == 'done') return;
   const spd = p.spd,
     tr = TRACKS[R.ti];
-  for (let n = WX.hv ? 3 : 1; n--;)
-    if (WX.k == 'rain' && Math.random() < 0.55)
+  for (let n = currentWeather.hv ? 3 : 1; n--;)
+    if (currentWeather.k == 'rain' && Math.random() < 0.55)
       wsAdd({ x: 28 + Math.random() * 264, y: 16 + Math.random() * 124, k: 0, s: 0.7 + Math.random() * 1.5, a: 1 });
-  for (let n = WX.hv ? 3 : 1; n--;)
-    if (WX.k == 'snow' && Math.random() < 0.4)
+  for (let n = currentWeather.hv ? 3 : 1; n--;)
+    if (currentWeather.k == 'snow' && Math.random() < 0.4)
       wsAdd({ x: 28 + Math.random() * 264, y: 16 + Math.random() * 124, k: 1, s: 0.8 + Math.random() * 1.2, a: 1 });
   const ch = Math.cos(p.h),
     sh = Math.sin(p.h);
@@ -2615,18 +2622,24 @@ function wsStep(p) {
     if ((dx * ch + dz * sh) / dd > 0.8 && Math.random() < 0.14 * (1 - dd / 7) * Math.min(1, c.spd / 14)) splat(p);
   }
   if ((p.off || p.lat > 3.5) && spd > 5 && Math.random() < 0.1) splat(p);
-  if (tr.surf == 'gravel' && WX.k == 'rain' && spd > 10 && Math.random() < (WX.hv ? 0.07 : 0.025)) splat(p, 1);
+  if (
+    tr.surf == 'gravel' &&
+    currentWeather.k == 'rain' &&
+    spd > 10 &&
+    Math.random() < (currentWeather.hv ? 0.07 : 0.025)
+  )
+    splat(p, 1);
   for (const q of WS.d) {
     if (q.k == 0) {
       q.y += spd > 16 ? -Math.random() * 0.4 : Math.random() * 0.2;
       if (q.y < 14) q.a = 0;
     } else if (q.k == 1) q.a -= 0.001;
-    else if (WX.k == 'rain') q.a -= 0.0006;
+    else if (currentWeather.k == 'rain') q.a -= 0.0006;
   }
   if (WS.wt < 0) {
     WS.cool--;
     const dirty = WS.d.some(q => q.k == 2) || WS.d.length > 12;
-    if (WS.on && WS.cool <= 0 && (WX.k == 'rain' || WX.k == 'snow' || dirty)) {
+    if (WS.on && WS.cool <= 0 && (currentWeather.k == 'rain' || currentWeather.k == 'snow' || dirty)) {
       WS.wt = 0;
       if (camMode == 2) sfxWiper();
     }
@@ -2659,7 +2672,7 @@ function wsStep(p) {
     if (WS.wt >= 1) {
       WS.wt = -1;
       WS.wa = WA0;
-      WS.cool = WX.hv ? 10 : WX.k == 'rain' ? 18 : WX.k == 'snow' ? 36 : 50;
+      WS.cool = currentWeather.hv ? 10 : currentWeather.k == 'rain' ? 18 : currentWeather.k == 'snow' ? 36 : 50;
     }
   }
   if (WS.d.some(q => q.a <= 0)) WS.d = WS.d.filter(q => q.a > 0);
