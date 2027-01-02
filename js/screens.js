@@ -3,16 +3,6 @@
 'use strict';
 /* Screens: what each one draws and how it answers the keys (SCREENS), and moving between them */
 /* ---------- screens ---------- */
-const GMENU = [
-  'RACE EVENTS',
-  'TUNE CAR',
-  'BUY PARTS',
-  'PAINT & BODY',
-  'AUTOJERMU',
-  'NOTEBOOK',
-  'LAST RUN DATA',
-  'SAVE & QUIT'
-];
 function slotInfo(n) {
   if (!SLOTC)
     SLOTC = [0, 1, 2].map(i => {
@@ -40,7 +30,9 @@ function deleteProfile(n) {
   try {
     localStorage.removeItem(slotKey(n));
     localStorage.removeItem('sisurally_photos' + (n ? '_' + (n + 1) : ''));
-  } catch (e) {}
+  } catch (e) {
+    /* storage is blocked: there is nothing to delete */
+  }
   SLOTC = null;
   if (n == SLOT) PHOTOS = null;
 }
@@ -63,13 +55,13 @@ function startCareer(n) {
   setSlot(n);
   save = newSave();
   /* a new career starts with the chase camera */ camMode = 1;
-  try {
-    localStorage.setItem('sunrise_cam2', 1);
-  } catch (e) {}
+  lsSet('sunrise_cam2', 1);
   writeSave();
   try {
     localStorage.removeItem(photoKey());
-  } catch (e) {}
+  } catch (e) {
+    /* storage is blocked: there is nothing to delete */
+  }
   PHOTOS = null;
   wipeAsk = false;
   tSlot = -1;
@@ -1613,7 +1605,9 @@ const SCREENS = {
         try {
           location.href =
             'mailto:' + FEEDBACK_MAIL + '?subject=' + encodeURIComponent('Sisu Rally ' + VERSION + ' feedback');
-        } catch (e) {}
+        } catch (e) {
+          /* no mail program: the address is on the screen */
+        }
       } else if (k == 'esc') back(shelfIx('credits'), 2);
     }
   },
@@ -1957,9 +1951,7 @@ const SCREENS = {
       } else if (k == 'c') {
         camMode = (camMode + 1) % 3;
         R.camP = null;
-        try {
-          localStorage.setItem('sunrise_cam2', camMode);
-        } catch (e) {}
+        lsSet('sunrise_cam2', camMode);
       } else if (k == 'e') {
         WS.on = !WS.on;
         R.msg = WS.on ? 'WIPERS ON' : 'WIPERS OFF';
@@ -1998,27 +1990,6 @@ function go(s, sl) {
   scr = s;
   sel = sl || 0;
   if (s == 'garage') tipIdx++;
-}
-function evRows() {
-  const d = curDef(),
-    C = CLASSES[d.cls],
-    rows = [],
-    UL = unlockedStages();
-  if (!UL.includes(evTrack)) evTrack = UL[0];
-  C.stages.forEach((st, t) => {
-    const res = save.results[d.cls * 3 + t];
-    rows.push({
-      type: 'race',
-      ti: st,
-      slot: t,
-      label: 'RACE ' + (t + 1) + '  ' + TRACKS[st].n,
-      right: res ? ['1ST', '2ND', '3RD', '4TH'][res - 1] : '-',
-      rc: res == 1 ? PAL.grn : PAL.dim
-    });
-  });
-  rows.push({ type: 'prac', ti: evTrack, label: 'PRACTICE  < ' + TRACKS[evTrack].n + ' >' });
-  rows.push({ type: 'rec', ti: evTrack, label: 'RECORD  < ' + TRACKS[evTrack].n + ' >' });
-  return rows;
 }
 let allT = 0;
 const TUNE = [

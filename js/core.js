@@ -154,13 +154,13 @@ const OPT = (() => {
   let o = {};
   try {
     o = JSON.parse(localStorage.getItem('sisurally_opt') || '{}') || {};
-  } catch (e) {}
+  } catch (e) {
+    /* blocked storage or damaged settings: the defaults are used */
+  }
   return Object.assign({}, OPT_DEF, o);
 })();
 function optSave() {
-  try {
-    localStorage.setItem('sisurally_opt', JSON.stringify(OPT));
-  } catch (e) {}
+  lsSet('sisurally_opt', JSON.stringify(OPT));
 }
 /* the RESOLUTION setting: 480x300, 960x600 or 1920x1200 */
 const RESOLUTIONS = [

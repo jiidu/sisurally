@@ -514,7 +514,9 @@ function openNextPatch() {
   sfxOk();
   try {
     window.open('next-patch.html', '_blank', 'noopener');
-  } catch (e) {}
+  } catch (e) {
+    /* the browser did not open a new tab */
+  }
 }
 function dropSponsor(id) {
   const sp = SPONSORS.find(q => q.id == id);

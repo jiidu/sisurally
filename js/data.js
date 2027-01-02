@@ -518,20 +518,7 @@ const CITY_C = {
   city: 1,
   trees: 0
 };
-const lin = (A, B, amp) => t => {
-  const dx = B[0] - A[0],
-    dz = B[1] - A[1],
-    l = Math.hypot(dx, dz),
-    nx = -dz / l,
-    nz = dx / l,
-    o = amp(t);
-  return [A[0] + dx * t + nx * o, A[1] + dz * t + nz * o];
-};
-const wv = (a, f, p) => t => a * Math.sin(TAU * f * t + (p || 0)),
-  wsum =
-    (...fs) =>
-    t =>
-      fs.reduce((s, f) => s + f(t), 0);
+const wv = (a, f, p) => t => a * Math.sin(TAU * f * t + (p || 0));
 function stage(o) {
   return Object.assign(
     { open: 1, bumpTxt: o.bump > 0.5 ? 'VERY BUMPY' : o.bump > 0.3 ? 'ROLLING' : 'SMOOTH', trees: 0.24 },
@@ -540,16 +527,7 @@ function stage(o) {
     o
   );
 }
-const C0 = N / 2,
-  linT = (A, B, amp) => t => {
-    const dx = B[0] - A[0],
-      dz = B[1] - A[1],
-      l = Math.hypot(dx, dz),
-      nx = -dz / l,
-      nz = dx / l,
-      o = amp(t) * Math.min(1, t * 5, (1 - t) * 5);
-    return [A[0] + dx * t + nx * o, A[1] + dz * t + nz * o];
-  };
+const C0 = N / 2;
 /* Catmull-Rom spline through waypoints, re-parameterised by arc length, with an optional gentle wiggle */
 function spline(P, wig) {
   const D = [],

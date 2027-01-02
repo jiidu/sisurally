@@ -295,7 +295,9 @@ function touchText() {
   let t = null;
   try {
     t = prompt('TEXT ON THE CAR (MAX 10 LETTERS)', draft.txt || '');
-  } catch (e) {}
+  } catch (e) {
+    /* prompts are blocked: the text stays as it was */
+  }
   if (t == null) return;
   let o = '';
   for (let ch of t.toUpperCase()) {

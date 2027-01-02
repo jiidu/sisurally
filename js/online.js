@@ -42,7 +42,9 @@ async function lbCall(path, body) {
   let j = null;
   try {
     j = await r.json();
-  } catch (e) {}
+  } catch (e) {
+    /* not JSON: handled below as no answer */
+  }
   if (!r.ok) {
     const e = new Error((j && j.error) || 'http');
     e.status = r.status;
@@ -139,7 +141,9 @@ async function lbSend(body, V) {
     let j = null;
     try {
       j = await r.json();
-    } catch (e) {}
+    } catch (e) {
+      /* not JSON: handled below as no answer */
+    }
     const e = new Error((j && j.error) || 'http');
     e.status = r.status;
     throw e;
@@ -159,7 +163,9 @@ async function lbSend(body, V) {
       let m = null;
       try {
         m = JSON.parse(ln);
-      } catch (e) {}
+      } catch (e) {
+        /* half a line or not JSON: the next line tells more */
+      }
       if (!m) continue;
       if (m.step != null) {
         V.step = m.step;

@@ -762,18 +762,3 @@ function titleLogo() {
     g.restore();
   }
 }
-function waveTitle(t, y, sz, cw) {
-  g.font = 'bold ' + sz + 'px monospace';
-  g.textAlign = 'left';
-  const x0 = (LW - t.length * cw) / 2;
-  for (let i = 0; i < t.length; i++) {
-    const yy = y + Math.sin(fr * 0.035 + i * 0.55) * 2.5,
-      x = x0 + i * cw;
-    g.fillStyle = '#03060c';
-    g.fillText(t[i], x + 1.5, yy + 1.5);
-    g.fillStyle = '#33456a';
-    g.fillText(t[i], x + 0.8, yy + 0.8);
-    g.fillStyle = '#e4eaf4';
-    g.fillText(t[i], x, yy);
-  }
-}
