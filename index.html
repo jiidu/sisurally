@@ -218,19 +218,6 @@
     <small>Sisu Rally is played in landscape</small>
   </div>
 
-  <script>
-  /* the game loads only when PLAY is pressed: the page itself stays light. The press is a user gesture,
-     so on a phone it can go full screen and lock to landscape at once (Android; iPhones show the turn screen) */
-  (function(){
-    let on=false;
-    function play(){if(on)return;on=true;document.body.classList.add('playing');scrollTo(0,0);
-      if(matchMedia('(pointer:coarse)').matches){try{const d=document.documentElement,q=d.requestFullscreen&&d.requestFullscreen({navigationUI:'hide'});
-        if(q&&q.then)q.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
-      for(const f of['core','data','world','physics','save','title','garage','settings','visitors','screens','shop-models','finn','magazine','results','replay','online','sound','radio-beats','songs','band','radio','sounds','voices','input','car-sound','main']){const s=document.createElement('script');s.src='js/'+f+'.js';s.async=false;document.body.appendChild(s)}}
-    document.getElementById('play').addEventListener('click',play);
-    /* a link straight to the game: sisurally.net/#play */
-    if(location.hash=='#play')play();
-  })();
-  </script>
+  <script src="js/start.js"></script>
 </body>
 </html>

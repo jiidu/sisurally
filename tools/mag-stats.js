@@ -9,7 +9,7 @@ const fs = require('fs'),
   { gameScripts } = require('./game-scripts.js');
 const ROOT = path.resolve(__dirname, '..');
 /* the files a player's browser loads: the page, the scripts in load order, and the icon */
-const GAME_FILES = ['index.html', ...gameScripts(ROOT).map(name => `js/${name}.js`), 'favicon.svg'];
+const GAME_FILES = ['index.html', 'js/start.js', ...gameScripts(ROOT).map(name => `js/${name}.js`), 'favicon.svg'];
 const MAGAZINE = path.join(ROOT, 'js', 'magazine.js');
 
 function countFile(rel) {

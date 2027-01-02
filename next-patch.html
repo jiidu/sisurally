@@ -64,10 +64,6 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.8;
  </div>
  <div class="note">More updates coming soon</div>
 </div>
-<script>
-/* the game opens this page in a tab of its own: the button closes it and the game is right there in its tab.
-   A browser that will not let the page close itself (the page was opened straight from a link) goes to the game instead */
-document.getElementById('close').onclick=function(e){e.preventDefault();window.close();setTimeout(function(){location.href='/'},200)};
-</script>
+<script src="js/next-patch.js"></script>
 </body>
 </html>
