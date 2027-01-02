@@ -2,7 +2,7 @@
    Based on Sisu Rally by JP Hakoluoto: https://github.com/jiidu/sisurally. License: LICENSE and ADDITIONAL-TERMS.txt. */
 /* Sisu Rally: the world leaderboard's replay check. tools/build-sim.js puts this after the game's own scripts (js/*.js)
    inside makeSim() in worker/sim.mjs, so it sees the game exactly as a browser does, one fresh copy per check.
-   A run is driven again from its recorded inputs alone (physics.js: RS.vin); the finish time the game gets here is the official one. */
+   A run is driven again from its recorded inputs alone (physics.js: session.vin); the finish time the game gets here is the official one. */
 
 /* nobody averages this much from a standing start (m/s, 216 km/h): the best real times are under 36 m/s on every stage */
 const IMPOSSIBLE_AVERAGE = 60;
@@ -10,7 +10,9 @@ const IMPOSSIBLE_AVERAGE = 60;
 /* seconds: a time below this cannot have been driven. ti: a stage, or -1 for the test area */
 function shortestTime(ti) {
   build(ti);
-  const metres = OPEN ? CUM[FIDX] - CUM[SIDX] : CUM[PN - 1] + SEGL[PN - 1];
+  const metres = isOpenRoad
+    ? roadDistances[finishIndex] - roadDistances[startIndex]
+    : roadDistances[ROAD_POINTS - 1] + roadSegmentLengths[ROAD_POINTS - 1];
   return Math.round((metres / IMPOSSIBLE_AVERAGE) * 1000) / 1000;
 }
 
@@ -47,7 +49,7 @@ async function simReplay(run, progress) {
   save.owned = {};
   save.owned[c.car] = Object.assign(newOwn(), { parts: c.pr, setups: {}, look: defLook(def) });
   save.owned[c.car].setups[c.ti] = c.su;
-  WX = WXS[c.wx] || WXS.clear;
+  currentWeather = WXS[c.wx] || WXS.clear;
   NIGHT = !!c.night;
   DAWN = c.sky || false;
   fade = null;
@@ -59,15 +61,15 @@ async function simReplay(run, progress) {
   const laps = [];
   const opl = onPlayerLap;
   onPlayerLap = function (lt) {
-    const R = RS;
+    const R = session;
     laps.push({ n: R.player.laps, lt, off: !!R.lapOff, s: (R.spl || []).slice() });
     return opl(lt);
   };
   startSession(c.mode, c.ti, c.cls, c.slot);
-  RS.vin = v;
+  session.vin = v;
   let k = 0;
   for (;;) {
-    const R = RS;
+    const R = session;
     if (!R) return { why: 'ended' };
     const p = R.player;
     if (R.mode != 'test' && p.fin != null)

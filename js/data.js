@@ -334,7 +334,7 @@ const PATCH = [
 ];
 const N = 240,
   M = N + 1,
-  PN = 960;
+  ROAD_POINTS = 960;
 
 const SURF = {
   snow: { n: 'LOOSE SNOW', mu: 0.74, pOpt: 1.5 },

@@ -4114,8 +4114,8 @@ function thunderSfx(delay, v) {
 }
 /* the player's bumps and crashes in a race are written down with the frame they happen on, so the replay can play them again */
 function recSnd(k, a, b) {
-  if (scr == 'race' && RS && RS.rec && RS.phase != 'pause')
-    (RS.rec.ev || (RS.rec.ev = [])).push([RS.rec.frames.length, k, a, b]);
+  if (scr == 'race' && session && session.rec && session.phase != 'pause')
+    (session.rec.ev || (session.rec.ev = [])).push([session.rec.frames.length, k, a, b]);
 }
 /* crash sounds: a low thump for every hit, then the material - wood knocks and twigs crack, a bush rustles,
    a rock thuds, metal crunches and rings, car on car scrapes; a hard hit adds a tinkle of glass */
@@ -4355,7 +4355,7 @@ addEventListener('keydown', e => {
     applyMute();
     return;
   }
-  if (scr == 'race' && RS.phase != 'pause' && k != 'esc' && k != 'c' && k != 'r' && k != 'e') return;
+  if (scr == 'race' && session.phase != 'pause' && k != 'esc' && k != 'c' && k != 'r' && k != 'e') return;
   SCREENS[scr].key(k);
 });
 addEventListener('keyup', e => {
@@ -4493,7 +4493,7 @@ function inZ(z, x, y) {
   return x >= q[0] - 2 && x <= q[0] + q[2] + 2 && y >= q[1] - 2 && y <= q[1] + q[3] + (q[1] + q[3] > 170 ? 20 : 2);
 }
 function touchDriving() {
-  return scr == 'race' && RS && RS.phase != 'pause' && RS.phase != 'done';
+  return scr == 'race' && session && session.phase != 'pause' && session.phase != 'done';
 }
 function tPos(t) {
   const r = c.getBoundingClientRect();
@@ -4716,8 +4716,8 @@ function tIcon(x, y, w, h, ic, on) {
 function drawTouchUI() {
   if (!touchUI) return;
   uiT();
-  if (scr == 'race' && RS) {
-    const R = RS;
+  if (scr == 'race' && session) {
+    const R = session;
     if (R.phase != 'pause' && R.phase != 'done') {
       const T = TCH || { steer: 0, thr: 0, brk: 0, hb: false },
         Z = TZONES;
@@ -5129,7 +5129,7 @@ function padKey(k) {
   if (fade || !SCREENS[scr]) return;
   initAudio();
   lastInput = 'pad';
-  if (scr == 'race' && RS && RS.phase != 'pause' && k != 'esc' && k != 'c' && k != 'r' && k != 'e') return;
+  if (scr == 'race' && session && session.phase != 'pause' && k != 'esc' && k != 'c' && k != 'r' && k != 'e') return;
   SCREENS[scr].key(k);
 }
 function pollPad() {
@@ -5149,7 +5149,7 @@ function pollPad() {
     ax = gp.axes[0] || 0,
     ay = gp.axes[1] || 0,
     dz = x => (Math.abs(x) < 0.15 ? 0 : Math.sign(x) * Math.pow((Math.abs(x) - 0.15) / 0.85, 1.4));
-  const driving = scr == 'race' && RS && RS.phase != 'pause';
+  const driving = scr == 'race' && session && session.phase != 'pause';
   PAD = {
     steer: dz(ax) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0),
     thr: driving ? v(7) : 0,
@@ -5388,8 +5388,8 @@ function audioUpdate() {
     tbH = 0;
   /* the replay plays the same sounds from the recording, quieter when the TV camera stands far away */
   const rpl = scr == 'replay' && REPLAY && REPLAY.camP,
-    RP = scr == 'race' && RS ? RS.player : rpl ? REPLAY.player : null,
-    ph = scr == 'race' && RS ? RS.phase : 'go',
+    RP = scr == 'race' && session ? session.player : rpl ? REPLAY.player : null,
+    ph = scr == 'race' && session ? session.phase : 'go',
     vol = rpl ? replayVol() : 1;
   if (RP) {
     const p = RP,
@@ -5649,7 +5649,7 @@ function audioUpdate() {
     tbO.frequency.setTargetAtTime(tbF, t, 0.06);
     tbHG.gain.setTargetAtTime(tbH, t, 0.07);
   }
-  if (echoIn) echoIn.gain.setTargetAtTime(RP && TUN[RP.idx] ? 0.8 * vol : 0, t, 0.12);
+  if (echoIn) echoIn.gain.setTargetAtTime(RP && isTunnelAt[RP.idx] ? 0.8 * vol : 0, t, 0.12);
   humG.gain.setTargetAtTime(hum, t, 0.2);
   const gust = 0.045 + 0.03 * Math.sin(fr * 0.004) + 0.02 * Math.sin(fr * 0.0173) + 0.012 * Math.sin(fr * 0.041);
   windG.gain.setTargetAtTime(
@@ -5657,7 +5657,7 @@ function audioUpdate() {
       ? ambGust > 0
         ? ambGustV * Math.sin((Math.PI * ambGust) / ambGustL)
         : 0
-      : Math.max(0.01, gust) + (scr == 'race' && TI == 1 ? 0.03 : 0),
+      : Math.max(0.01, gust) + (scr == 'race' && currentTrackIndex == 1 ? 0.03 : 0),
     t,
     0.3
   );
@@ -5675,10 +5675,10 @@ function step() {
     if (f.x < -2) f.x = LW + 1;
   }
   /* the player's reset (R) starts here, before the fade moves on, exactly as the server's replay does it (worker/replay.js) */
-  if (scr == 'race' && RS && RS.rq && RS.phase != 'pause' && !fade) {
-    RS.rq = 0;
-    if (RS.phase == 'go' && RS.player.fin == null) {
-      RS.rqNow = 1;
+  if (scr == 'race' && session && session.rq && session.phase != 'pause' && !fade) {
+    session.rq = 0;
+    if (session.phase == 'go' && session.player.fin == null) {
+      session.rqNow = 1;
       fadeTo(plReset);
     }
   }
@@ -5689,7 +5689,7 @@ function step() {
   }
   pollPad();
   touchPoll();
-  if (scr == 'race' && RS) stepRace();
+  if (scr == 'race' && session) stepRace();
   if (scr == 'replay') stepReplay();
   if (scr == 'depart') {
     if (leaveFn) {
@@ -5725,7 +5725,7 @@ function draw() {
     const f = Math.round(FPS),
       t = f + ' FPS' + (DET < 0.99 ? ' D' + Math.round(DET * 100) : ''),
       lw = t.length * 3.05 + 3,
-      yb = scr == 'race' && RS && camMode != 2 && RS.phase != 'done' ? LH - 16 : LH;
+      yb = scr == 'race' && session && camMode != 2 && session.phase != 'done' ? LH - 16 : LH;
     g.fillStyle = 'rgba(4,6,12,.6)';
     g.fillRect(0, yb - 8, lw, 8);
     txt(t, 1.6, yb - 2, f < 30 ? '#ff6050' : f < 45 ? '#e8c040' : '#c8d0e0', 5, 'left', 0);

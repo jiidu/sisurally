@@ -679,7 +679,7 @@ function noteSign(R, p) {
   const sl = Math.min(1, R.noteT / 8),
     x = 4 - (1 - sl) * 60,
     y = 26,
-    dm = Math.max(0, CUM[n.s] - CUM[p.idx]),
+    dm = Math.max(0, roadDistances[n.s] - roadDistances[p.idx]),
     w = 58;
   g.fillStyle = 'rgba(4,7,14,.72)';
   g.fillRect(x, y, w, 47);

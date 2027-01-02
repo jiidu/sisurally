@@ -382,9 +382,9 @@ function resOpts() {
 /* ---------- HUD & pause ---------- */
 function pauseOpts() {
   const snd = 'SOUND: ' + (muted ? 'OFF' : 'ON');
-  return RS.test
+  return session.test
     ? ['RESUME', 'BACK TO GARAGE', 'RESTART', snd]
-    : RS.mode == 'practice'
+    : session.mode == 'practice'
       ? ['RESUME', 'END SESSION', 'RESTART', snd]
       : ['RESUME', 'RESTART', 'RETIRE TO GARAGE', snd];
 }
