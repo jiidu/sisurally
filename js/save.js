@@ -19,7 +19,6 @@ let loadPick = 0,
   tuneTrack = 0,
   tuneLast = null,
   nbPage = 0,
-  wipeAsk = false,
   tipIdx = 0,
   msgBox = null,
   loadT = 0,
@@ -27,7 +26,7 @@ let loadPick = 0,
     try {
       const v = localStorage.getItem('sunrise_cam2');
       return v == null ? 2 : +v;
-    } catch (e) {
+    } catch {
       return 2;
     }
   })();
@@ -38,11 +37,10 @@ for (let i = 0; i < 520; i++) FLAKES.push({ x: Math.random() * LW, y: Math.rando
 let SLOT = (() => {
     try {
       return Math.min(2, Math.max(0, +localStorage.getItem('sisurally_slot') || 0));
-    } catch (e) {
+    } catch {
       return 0;
     }
   })(),
-  tSlot = -1,
   SLOTC = null;
 const slotKey = n => 'sunrise_rally_save_v1' + (n ? '_s' + (n + 1) : '');
 function setSlot(n) {
@@ -441,7 +439,7 @@ function dirtCheck(v) {
 function hasSave(n) {
   try {
     return !!localStorage.getItem(slotKey(n == null ? SLOT : n));
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -483,7 +481,7 @@ function loadSave(n) {
       }
       return s;
     }
-  } catch (e) {
+  } catch {
     /* blocked storage or a damaged save: handled below as no save */
   }
   return null;

@@ -154,7 +154,7 @@ const OPT = (() => {
   let o = {};
   try {
     o = JSON.parse(localStorage.getItem('sisurally_opt') || '{}') || {};
-  } catch (e) {
+  } catch {
     /* blocked storage or damaged settings: the defaults are used */
   }
   return Object.assign({}, OPT_DEF, o);

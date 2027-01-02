@@ -104,7 +104,7 @@ let last = performance.now(),
   showFps = (() => {
     try {
       return localStorage.getItem('sisurally_fps2') == '1';
-    } catch (e) {
+    } catch {
       return false;
     }
   })();

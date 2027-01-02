@@ -1319,7 +1319,7 @@ function spKey(ti) {
 function loadPhotos() {
   try {
     return JSON.parse(localStorage.getItem(photoKey()) || '[]');
-  } catch (e) {
+  } catch {
     return [];
   }
 }
@@ -1337,7 +1337,7 @@ function takePhoto(q) {
     }
     localStorage.setItem(photoKey(), JSON.stringify(L));
     PHOTOS = null;
-  } catch (e) {
+  } catch {
     /* storage is full or blocked: the race goes on without the photo */
   }
 }
@@ -1483,13 +1483,13 @@ try {
   }
   localStorage.removeItem('sisurally_gh_timo');
   localStorage.removeItem('sisurally_gh_best');
-} catch (e) {
+} catch {
   /* storage is blocked: there is nothing old to move */
 }
 function loadBestSplits(ti) {
   try {
     return JSON.parse(localStorage.getItem(spKey(ti)));
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -2291,8 +2291,7 @@ function onPlayerLap(lt) {
   const lsp = (R.spl || []).slice();
   if (R.test) R.spl = [];
   if (R.mode == 'record') {
-    const best = Math.min(...p.lapT),
-      rec = TRACKS[R.ti].rec;
+    const best = Math.min(...p.lapT);
     R.msg = 'LAP ' + fmt(lt);
     R.msg2 = lt == best ? 'BEST LAP' : '';
     R.msgT = 180;

@@ -309,7 +309,7 @@ function adStop() {
   if (adG) {
     try {
       adG.disconnect();
-    } catch (e) {
+    } catch {
       /* already disconnected */
     }
     adG = null;

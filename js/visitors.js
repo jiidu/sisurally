@@ -514,7 +514,7 @@ function openNextPatch() {
   sfxOk();
   try {
     window.open('next-patch.html', '_blank', 'noopener');
-  } catch (e) {
+  } catch {
     /* the browser did not open a new tab */
   }
 }

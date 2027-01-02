@@ -10,7 +10,7 @@ const SET_TABS = ['GRAPHICS', 'SOUND', 'OTHER'],
 function lsSet(k, v) {
   try {
     localStorage.setItem(k, v);
-  } catch (e) {
+  } catch {
     /* storage is full or blocked: the game goes on, only without remembering this */
   }
 }
@@ -269,7 +269,6 @@ function drawFinance() {
 }
 function drawStats() {
   panel(8, 14, 304, 172, 'CAREER STATS');
-  const C = CLASSES[save.cls];
   let y = 33;
   const kv = (k, v, x, col) => {
     txt(k, x, y, PAL.lab, 6);

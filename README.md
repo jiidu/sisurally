@@ -53,6 +53,8 @@ npx prettier --write js/*.js worker/index.js worker/replay.js tools/*.js test/*.
 
 Before a release, `node tools/mag-stats.js` counts the game's files again for the HOT STUFF magazine in the game.
 
+[ESLint](https://eslint.org/) finds mistakes such as misspelt names and unused code: `npm ci` installs it and `npm run lint` runs it, as GitHub does on every pull request. The scripts share one scope, so `tools/shared-scope.mjs` tells it which names the other files define.
+
 The line `const VERSION='...'` in `js/data.js` stays on one line exactly as it is: older copies of the game read it from the file to see that an update is out.
 
 ## Contributing

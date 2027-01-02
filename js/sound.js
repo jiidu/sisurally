@@ -6,7 +6,7 @@ const prefGet = (k, d) => {
     try {
       const v = localStorage.getItem(k);
       return v == null ? d : v == '1';
-    } catch (e) {
+    } catch {
       return d;
     }
   },
@@ -49,7 +49,7 @@ let raspG = null,
   muted = (() => {
     try {
       return localStorage.getItem('sunrise_mute') == '1';
-    } catch (e) {
+    } catch {
       return false;
     }
   })(),
@@ -269,7 +269,7 @@ function initAudio() {
     hb.connect(radHiss);
     radHiss.connect(musBus);
     hs.start();
-  } catch (e) {
+  } catch {
     AC = null;
   }
 }

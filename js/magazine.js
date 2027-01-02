@@ -9,32 +9,32 @@ const MAG = { files: null },
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
 const MAG_FILES = [
   /*MAGSTATS*/ ['index.html', 236, 21004],
-  ['core.js', 191, 6538],
-  ['data.js', 2557, 85936],
-  ['world.js', 5252, 177062],
-  ['physics.js', 2689, 98208],
-  ['save.js', 541, 17042],
+  ['core.js', 191, 6534],
+  ['data.js', 2556, 85869],
+  ['world.js', 5251, 177046],
+  ['physics.js', 2688, 98162],
+  ['save.js', 539, 16993],
   ['title.js', 764, 24204],
-  ['garage.js', 2102, 65512],
-  ['settings.js', 620, 18713],
-  ['visitors.js', 838, 27483],
-  ['screens.js', 2118, 67176],
-  ['shop-models.js', 392, 12816],
-  ['finn.js', 543, 17354],
-  ['magazine.js', 1076, 34505],
+  ['garage.js', 2089, 65055],
+  ['settings.js', 619, 18678],
+  ['visitors.js', 838, 27479],
+  ['screens.js', 2111, 67007],
+  ['shop-models.js', 392, 12812],
+  ['finn.js', 543, 17350],
+  ['magazine.js', 1078, 34634],
   ['results.js', 390, 14031],
   ['replay.js', 1228, 36131],
-  ['online.js', 1142, 35177],
-  ['sound.js', 438, 12321],
-  ['radio-beats.js', 423, 12350],
+  ['online.js', 1142, 35161],
+  ['sound.js', 438, 12309],
+  ['radio-beats.js', 386, 11133],
   ['songs.js', 1603, 27879],
   ['band.js', 794, 23684],
-  ['radio.js', 611, 21163],
-  ['sounds.js', 586, 15318],
-  ['voices.js', 195, 6075],
-  ['input.js', 566, 15177],
+  ['radio.js', 611, 21159],
+  ['sounds.js', 571, 14892],
+  ['voices.js', 195, 6067],
+  ['input.js', 566, 15169],
   ['car-sound.js', 478, 17038],
-  ['main.js', 182, 4969],
+  ['main.js', 182, 4965],
   ['favicon.svg', 24, 1171]
 ];
 function magLoad() {
@@ -246,6 +246,8 @@ function magBitGlasses() {
         y;
       const sw = w - 2 * r,
         sh = h - 2 * r;
+      /* each condition takes a stretch off t, so the same ones are not duplicates */
+      /* eslint-disable no-dupe-else-if */
       if (t < sw) {
         x = cx - sw / 2 + t;
         y = cy - h / 2;

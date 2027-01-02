@@ -364,21 +364,6 @@ function sfxCrash(f, mat) {
     for (let i = 0; i < 6; i++)
       nt(3000 + Math.random() * 3500, t + 0.05 + Math.random() * 0.35, 0.06, 0.022 * v, 'sine', master, 0.001);
 }
-function speak(t) {
-  if (muted || !window.speechSynthesis) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t);
-    u.rate = 1.3;
-    u.pitch = 0.85;
-    u.volume = 0.95;
-    const v = speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
-    if (v) u.voice = v;
-    speechSynthesis.speak(u);
-  } catch (e) {
-    /* no speech on this device: the game goes on without it */
-  }
-}
 function buzz() {
   const t = AC.currentTime,
     o = AC.createOscillator(),
