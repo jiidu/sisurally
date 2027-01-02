@@ -4,8 +4,10 @@
 /* World leaderboard: every stage's best times online, under a name the player picks.
    Times go to /api/* (worker/index.js). Without a connection the game simply plays on. */
 const LB = { cache: {}, off: location.protocol == 'file:', flushing: false };
-/* the test area behind the garage has a leaderboard of its own, after the stages */
-const LB_TEST = TRACKS.length;
+/* the test area behind the garage has a leaderboard of its own, listed after the stages. Here a board goes by its stage's place in
+   TRACKS, the test area by LB_TEST, a number no stage can get; the server knows the boards by boardOf (data.js) */
+const LB_TEST = 1000;
+const lbBoard = ti => boardOf(ti == LB_TEST ? -1 : ti);
 const lbName = i => (i == LB_TEST ? 'TEST AREA' : TRACKS[i].n),
   lbBest = i => (i == LB_TEST ? save.tbest : save.best[i]),
   lbIds = () => TRACKS.map((t, i) => i).concat([LB_TEST]);
@@ -52,7 +54,7 @@ function lbLoad(ti, force) {
   const c = LB.cache[ti];
   if (c && !force && (c.busy || Date.now() - c.at < 60000)) return;
   LB.cache[ti] = { busy: true, at: Date.now(), d: c && c.d };
-  lbCall('/api/top?ti=' + ti + (save && save.pid ? '&pid=' + save.pid : ''))
+  lbCall('/api/top?ti=' + lbBoard(ti) + (save && save.pid ? '&pid=' + save.pid : ''))
     .then(j => {
       LB.cache[ti] = { at: Date.now(), d: j };
     })
@@ -183,6 +185,12 @@ async function lbFlush() {
   LB.flushing = true;
   LB.again = false;
   const sv = save;
+  /* before version 0.4.56 a test area time waited under the number that is now the tenth stage's */
+  const waiting = sv.lbQ[TEST_BOARD];
+  if (waiting && waiting.run && waiting.run.cfg.mode == 'test') {
+    sv.lbQ[LB_TEST] = waiting;
+    delete sv.lbQ[TEST_BOARD];
+  }
   try {
     for (const k of Object.keys(sv.lbQ)) {
       const q = sv.lbQ[k],
@@ -194,7 +202,7 @@ async function lbFlush() {
       V.p = 0;
       try {
         const m = await lbSend(
-          { pid: lbPid(), ti, t: q.t, car: q.car, v: q.v || VERSION, s: q.s || null, run: q.run || null },
+          { pid: lbPid(), ti: lbBoard(ti), t: q.t, car: q.car, v: q.v || VERSION, s: q.s || null, run: q.run || null },
           V
         );
         delete sv.lbQ[k];

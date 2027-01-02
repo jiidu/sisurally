@@ -4,7 +4,7 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.55';
+const VERSION='0.4.56';
 /* hints shown in the garage, two lines at most. KEY_HINTS are left out on a touch screen */
 const HINTS = [
   'Resolution, draw distance, volumes and much more can be changed in SETTINGS on the bookshelf.',
@@ -29,6 +29,14 @@ const KEY_HINTS = [
 ];
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.56',
+    date: '2027-01-02',
+    d: [
+      'A new stage, DAKAR: over the dunes, past camels and palm trees, to the finish by the pink lake. Watch out for sandstorms.',
+      'DAKAR has a world leaderboard of its own. Like every stage, it must be won to move up a class.'
+    ]
+  },
   {
     v: '0.4.55',
     date: '2027-01-02',
@@ -467,6 +475,36 @@ const AIRFIELD_C = {
   city: 0,
   trees: 0.05
 };
+/* sand is driven like gravel; desert: dunes, palms and sandstorms in place of forest, log piles and rain */
+const DESERT_C = {
+  road: [206, 166, 108],
+  road2: [198, 158, 102],
+  edge: [184, 142, 88],
+  off: [232, 196, 136],
+  off2: [226, 188, 128],
+  trackCol: [166, 126, 78],
+  rock: null,
+  desert: 1,
+  trees: 0
+};
+const L_DESERT = {
+  amb: 1.12,
+  tint: [1.06, 1, 0.9],
+  fog: [234, 210, 170],
+  fogD: [22, 54],
+  head: 0,
+  snow: 0,
+  snowCol: [236, 204, 150],
+  sky: ['#3c84d4', '#a4cae8', '#f2dcb2'],
+  sun: [255, 240, 200]
+};
+/* long dune ridges: a gentle climb on the windward side and a steep drop on the lee side */
+const DUNE_HEIGHT = 3.2,
+  DUNE_SPACING = 0.15;
+function duneHeight(x, z) {
+  const ridge = (x * 0.85 + z * 0.4) * DUNE_SPACING + 1.1 * Math.sin(z * 0.035 + 0.6) + 0.5 * Math.sin(x * 0.05);
+  return DUNE_HEIGHT * (0.5 + 0.5 * Math.sin(ridge + 0.45 * Math.sin(ridge))) + 0.9 * Math.sin(x * 0.03 - z * 0.04);
+}
 const CITY_C = {
   road: [78, 80, 86],
   road2: [84, 86, 92],
@@ -859,6 +897,59 @@ TRACKS.push(
       ]),
       h: () => 0
     })
+  ),
+  stage(
+    Object.assign({}, GRAVEL_C, DESERT_C, {
+      n: 'DAKAR',
+      wx: 'clear',
+      surf: 'gravel',
+      bump: 0.6,
+      jumps: 2,
+      ch: 'A REAL SAFARI. OVER THE DUNES, PAST CAMELS AND PALMS, TO THE PINK LAKE.',
+      w: 'AFRICAN MORNING, +38°C',
+      seed: 181,
+      light: L_DESERT,
+      rec: 55.0,
+      lake: [33, 26],
+      iceCol: [
+        [226, 142, 156],
+        [216, 128, 146]
+      ],
+      path: spline(
+        [
+          [24, 34],
+          [62, 30],
+          [104, 32],
+          [146, 36],
+          [206, 30],
+          [216, 92],
+          [178, 122],
+          [210, 168],
+          [184, 210],
+          [144, 204],
+          [104, 204],
+          [60, 210],
+          [28, 168],
+          [56, 122],
+          [84, 84],
+          [120, 82],
+          [152, 98],
+          [160, 124],
+          [144, 148],
+          [110, 154],
+          [78, 142],
+          /* past the end of the road (a stage uses the first 80% of its path): this puts the finish by the lake */
+          [-12, 142]
+        ],
+        0.8
+      ),
+      h: (x, z) => {
+        /* level at the lake and on its shore, so it shows from the finish; full dunes from twice its size outwards */
+        const d = Math.hypot((x - C0) / 33, (z - C0) / 26),
+          w = clamp((d - 1.25) / 0.75, 0, 1);
+        return (duneHeight(x, z) + 0.6) * w * w * (3 - 2 * w);
+      }
+    })
   )
 );
 for (const tr of TRACKS) {
@@ -889,7 +980,11 @@ TRACKS[-1] = stage({
   },
   h: (x, z) => 0.9 * Math.sin(x * 0.05) + 0.7 * Math.cos(z * 0.06)
 });
-const surfName = tr => SURF[tr.surf].n + (tr.asph ? ' + TARMAC' : '');
+/* The world leaderboard's board of a stage. The test area has had board 9 since there were nine stages, and its times stay there:
+   the stages added later come after it. -1 is the test area. */
+const TEST_BOARD = 9;
+const boardOf = ti => (ti < 0 ? TEST_BOARD : ti < TEST_BOARD ? ti : ti + 1);
+const surfName = tr => (tr.desert ? 'SAND' : SURF[tr.surf].n) + (tr.asph ? ' + TARMAC' : '');
 /* the team fits the right tires for every stage; the player only buys better brands. The stages keep the tires the records were
    driven on, the test area takes the spikes that could be chosen there */
 const recTyre = tr =>
@@ -1545,11 +1640,14 @@ const WXS = {
   fog: { k: 'fog', n: 'THICK FOG', grip: 1 },
   wet: { k: 'rain', id: 'wet', n: 'RAIN, WET TARMAC', grip: 0.86 },
   thunder: { k: 'rain', id: 'thunder', n: 'THUNDERSTORM', grip: 0.82, hv: 1, th: 1 },
-  thundersnow: { k: 'snow', id: 'thundersnow', n: 'THUNDERSNOW', grip: 0.9, th: 1 }
+  thundersnow: { k: 'snow', id: 'thundersnow', n: 'THUNDERSNOW', grip: 0.9, th: 1 },
+  sandstorm: { k: 'fog', id: 'sandstorm', n: 'SANDSTORM', grip: 0.95, sand: 1 }
 };
 function pickWeather(tr) {
   return tr.wx || 'clear';
 }
+/* the weather of a stage goes by its surface, in the desert by the desert */
+const climate = tr => (tr.desert ? 'desert' : tr.surf);
 /* a race may run in other weather or after dark */
 /* the weather gets harder as the career goes on: the first stages are always a clear sunrise,
    then milder versions of each stage's own weather, and only later blizzards, downpours, night stages and thunder */
@@ -1565,8 +1663,8 @@ function pickCond(tr) {
     nice = () => ({ wx: 'clear', night: false, sky: R() < 0.9 ? (R() < 0.5 ? 'sunrise' : 'sunset') : null });
   if (lv == 0) return { wx: 'clear', night: false, sky: 'sunrise' };
   const base = pickWeather(tr),
-    mild = pk((WX_MILD[base] || base) == 'clear' ? [] : [WX_MILD[base] || base].concat(WX_ALT[tr.surf] || ['fog'])),
-    alt = WX_ALT[tr.surf] || ['fog'],
+    mild = pk((WX_MILD[base] || base) == 'clear' ? [] : [WX_MILD[base] || base].concat(WX_ALT[climate(tr)] || ['fog'])),
+    alt = WX_ALT[climate(tr)] || ['fog'],
     r = R();
   if (lv == 1) return r < 0.8 ? nice() : { wx: mild || pk(alt), night: false };
   if (r < 0.7) return nice();
@@ -1574,9 +1672,13 @@ function pickCond(tr) {
   if (r < 0.93 && tr.light !== L_NIGHT) return { wx: 'clear', night: true };
   if (r < 0.98)
     return {
-      wx: { snow: 'blizzard', packed: 'blizzard', ice: 'blizzard', gravel: 'storm', tarmac: 'wet' }[tr.surf] || 'fog',
+      wx:
+        { snow: 'blizzard', packed: 'blizzard', ice: 'blizzard', gravel: 'storm', tarmac: 'wet', desert: 'sandstorm' }[
+          climate(tr)
+        ] || 'fog',
       night: false
     };
+  if (tr.desert) return { wx: 'sandstorm', night: true };
   return { wx: tr.surf == 'gravel' || tr.surf == 'tarmac' ? 'thunder' : 'thundersnow', night: false };
 }
 const WX_ALT = {
@@ -1584,7 +1686,8 @@ const WX_ALT = {
   packed: ['snow', 'fog'],
   ice: ['fog', 'snow'],
   gravel: ['rain', 'fog'],
-  tarmac: ['wet']
+  tarmac: ['wet'],
+  desert: ['sandstorm']
 };
 /* the day's weather outside the garage window; the test area behind the garage door has the same weather */
 function rollDay() {

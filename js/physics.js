@@ -1653,7 +1653,11 @@ function exhaustFlame(pipe, power) {
    stones on winter gravel, grass and soil on a summer verge, snow on snow, ice crystals on ice */
 function groundKind(cr) {
   if (cr.off)
-    return currentTrack.surf == 'tarmac' || currentTrack.city ? 'sand' : currentTrack.summer ? 'grass' : 'snow';
+    return currentTrack.surf == 'tarmac' || currentTrack.city || currentTrack.desert
+      ? 'sand'
+      : currentTrack.summer
+        ? 'grass'
+        : 'snow';
   if (currentTrack.surf == 'tarmac' || isAsphaltAt[cr.idx]) return 'tarmac';
   if (currentTrack.surf == 'gravel') return currentTrack.summer ? 'sand' : 'gravel';
   return currentTrack.surf == 'ice' ? 'ice' : 'snow';

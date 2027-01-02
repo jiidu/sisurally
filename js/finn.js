@@ -231,6 +231,23 @@ function drawRallyPhoto(ti, v) {
       g.lineTo(R() * 40, 11 + R() * 13);
       g.stroke();
     }
+  } else if (tr.desert) {
+    for (let i = 0; i < 3; i++) {
+      g.fillStyle = ['#e0b878', '#d6aa68', '#e8c68c'][i];
+      g.beginPath();
+      g.ellipse(4 + i * 15 + R() * 5, 14, 13, 3.5 + R() * 2.5, 0, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle = '#e8c68c';
+    g.fillRect(0, 13, 40, 12);
+    for (let i = 0; i < 3; i++) {
+      const px = 3 + R() * 34;
+      g.fillStyle = '#7a5c3c';
+      g.fillRect(px - 0.2, 8.5, 0.5, 5);
+      g.fillStyle = '#4a7a34';
+      tri(px, 8, px - 2.4, 9.6, px + 0.3, 8.9);
+      tri(px, 8, px + 2.6, 9.6, px - 0.3, 8.9);
+    }
   } else {
     const tc = summer ? (grey ? '#3e5034' : '#2e5a2a') : grey ? '#4e5650' : '#2a3830';
     g.fillStyle = tc;

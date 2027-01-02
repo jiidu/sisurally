@@ -18,13 +18,18 @@ function shortestTime(ti) {
 
 /* what the checks need to know about the game, without driving anything */
 function simMeta() {
+  /* the stage of every board, in the order of the boards */
+  const boards = [];
+  for (let ti = -1; ti < TRACKS.length; ti++) boards[boardOf(ti)] = ti;
   return {
     version: VERSION,
     stages: TRACKS.length,
-    names: TRACKS.map(t => t.n).concat(['TEST AREA']),
+    boards,
+    testBoard: TEST_BOARD,
+    names: boards.map(ti => TRACKS[ti].n),
     classes: CLASSES.length,
     vinMax: VIN_MAX,
-    minTimes: TRACKS.map((t, ti) => shortestTime(ti)).concat([shortestTime(-1)]),
+    minTimes: boards.map(shortestTime),
     splits: SPLITS.length,
     cars: CARS.map(d => d.id),
     parts: PARTS.map(p => p.id),

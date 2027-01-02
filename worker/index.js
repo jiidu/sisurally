@@ -6,12 +6,13 @@
 /* the game itself, for the replay check: worker/sim.mjs is built from js/*.js by tools/build-sim.js before every deploy */
 import { makeSim, META } from './sim.mjs';
 
-/* the boards: every stage in TRACKS (js/data.js), then the test area lap.
+/* the boards: every stage in TRACKS (js/data.js) and the test area lap, numbered by boardOf (js/data.js). ti is a board here.
+   META.boards has the stage of each, -1 for the test area.
    A time goes on a board only with its recorded run. With VERIFY = "1" (wrangler.jsonc) the run is driven again in the
    Verifier (a Durable Object, free plan included) and the time the replay gets is the one that counts.
    With CHECKS = "1" the run's car, setup and length are checked. With CHECKS = "0" they are not: every time a
    named player sends goes straight on the board, unless it is too short to be driven at all (META.minTimes). */
-const BOARDS = META.stages + 1;
+const BOARDS = META.boards.length;
 const RUN_BODY = 640 * 1024; /* a recorded run, packed: a test area session of 15 minutes fits */
 const TIME_TOL = 0.05; /* the replay's time may differ this much from the game's (other browsers' maths); the replay's own time is kept */
 const TOP = 10;
@@ -337,9 +338,9 @@ async function readRun(r) {
 /* the car and the conditions as the game would set them; returns a reason, or null with c cleaned in place */
 function checkCfg(c, ti, car) {
   if (!c || typeof c !== 'object') return 'cfg';
-  const test = ti === META.stages;
+  const test = ti === META.testBoard;
   if (!(test ? ['test'] : ['race', 'attack', 'practice', 'record']).includes(c.mode)) return 'mode';
-  if (c.ti !== (test ? -1 : ti)) return 'stage';
+  if (c.ti !== META.boards[ti]) return 'stage';
   if (
     !Number.isInteger(c.cls) ||
     c.cls < 0 ||
@@ -418,7 +419,7 @@ async function sendToReview(env, b, send, why, rt) {
 async function verifyTime(env, b, send, replay) {
   const fail = (why, rt) => sendToReview(env, b, send, why, rt);
   const tt = Math.round(b.t * 1000) / 1000,
-    test = b.ti === META.stages;
+    test = b.ti === META.testBoard;
   await send({ step: 0 });
   const run = await readRun(b.run);
   if (run.why) return fail(run.why);

@@ -547,7 +547,7 @@ function stageMap(ti, x, y, w, h) {
       nz = ((h00 + h10 - h01 - h11) * HS) / (2 * st),
       sh = clamp(0.82 + (nx * -0.62 + nz * -0.46) * 0.9, 0.55, 1.15);
     const lk = m.LK[i * G + j],
-      base = lk ? [150, 178, 212] : (i + j) & 1 ? t.off : t.off2,
+      base = lk ? (t.desert ? t.iceCol[0] : [150, 178, 212]) : (i + j) & 1 ? t.off : t.off2,
       c = rgbs(base[0] * sh, base[1] * sh, base[2] * sh);
     g.fillStyle = c;
     g.strokeStyle = c;

@@ -419,7 +419,13 @@ function build(ti) {
         qDay[q + k] = col[k] * s;
         qBase[q + k] = col[k] * s * currentTrack.amb * currentTrack.tint[k];
       }
-      if (st == 0 && tq > 2.9 && !inLake && !currentTrack.city && R() < (currentTrack.summer ? 0.09 : 0.05)) {
+      if (
+        st == 0 &&
+        tq > 2.9 &&
+        !inLake &&
+        !currentTrack.city &&
+        R() < (currentTrack.desert ? 0.03 : currentTrack.summer ? 0.09 : 0.05)
+      ) {
         const t = { x: i + R(), z: j + R(), s: 0.7 + R() * 0.6, k: 21, v: R(), nc: 1 };
         t.y = hAt(t.x, t.z);
         tg(i * N + j).push(t);
@@ -443,7 +449,7 @@ function build(ti) {
           t.y = hAt(t.x, t.z);
           trees.push(t);
           tg(i * N + j).push(t);
-        } else if (okL && !currentTrack.city && R() < 0.045) {
+        } else if (okL && !currentTrack.city && !currentTrack.desert && R() < 0.045) {
           const t = { x: i + 0.2 + R() * 0.6, z: j + 0.2 + R() * 0.6, s: 0.85 + R() * 0.4, k: 22, r: 0.3 };
           t.y = hAt(t.x, t.z);
           tg(i * N + j).push(t);
@@ -494,6 +500,8 @@ function build(ti) {
     paceNoteList.sort((a, b) => a.s - b.s);
   }
   {
+    /* no cabins, log piles, bushes, forest animals, fences or power lines in the city or the desert */
+    const noForest = currentTrack.city || currentTrack.desert;
     const RP = rng(currentTrack.seed * 31 + 7),
       clearT = (x, z, r) => {
         for (let a = -r; a <= r; a++)
@@ -511,7 +519,7 @@ function build(ti) {
         o.y = hAt(o.x, o.z);
         tg((o.x | 0) * N + (o.z | 0)).push(o);
       };
-    let cab = currentTrack.city ? 10 : 0;
+    let cab = noForest ? 10 : 0;
     for (let n = 0; n < 900 && cab < 10; n++) {
       const i = (12 + RP() * (N - 24)) | 0,
         j = (12 + RP() * (N - 24)) | 0,
@@ -543,7 +551,7 @@ function build(ti) {
         nx = -roadDirZ[k],
         nz = roadDirX[k];
       if (n.sev == 'HAIRPIN' || n.sev == 'SHARP') {
-        if (currentTrack.summer)
+        if (currentTrack.summer && !currentTrack.desert)
           for (const off of [-8, 8]) {
             const kk = roadIndex(k + off);
             addP({
@@ -579,7 +587,7 @@ function build(ti) {
         }
         return true;
       };
-      let nl = currentTrack.city ? 10 : 0,
+      let nl = noForest ? 10 : 0,
         nr = currentTrack.city ? 16 : 0;
       for (let n = 0; n < 800 && (nl < 10 || nr < 16); n++) {
         const k = startIndex + 30 + ((RP() * (finishIndex - startIndex - 60)) | 0),
@@ -626,7 +634,7 @@ function build(ti) {
         if (!far(x, z, m)) return null;
         return { x, z, k, side };
       };
-      for (let n = 0, nb = currentTrack.city ? 75 : 0; n < 400 && nb < 75; n++) {
+      for (let n = 0, nb = noForest ? 75 : 0; n < 400 && nb < 75; n++) {
         const q = offRoad(3.4, 8.5, 3.3);
         if (!q) continue;
         const bl = [],
@@ -635,7 +643,7 @@ function build(ti) {
         addP({ x: q.x, z: q.z, k: 12, s: 0.7 + RP() * 0.5, bl, nc: 1 });
         nb++;
       }
-      for (let n = 0, na = currentTrack.city ? 14 : 0; n < 300 && na < 14; n++) {
+      for (let n = 0, na = noForest ? 14 : 0; n < 300 && na < 14; n++) {
         const q = offRoad(4, 7.5, 3.8);
         if (!q) continue;
         clearT(q.x, q.z, 1);
@@ -656,7 +664,7 @@ function build(ti) {
         na++;
       }
       {
-        let nf = currentTrack.city ? 4 : 0;
+        let nf = noForest ? 4 : 0;
         for (let n = 0; n < 200 && nf < 4; n++) {
           const k0 = startIndex + 40 + ((RP() * (finishIndex - startIndex - 120)) | 0);
           let ok = true;
@@ -688,7 +696,7 @@ function build(ti) {
         }
       }
       {
-        let np = currentTrack.city ? 2 : 0;
+        let np = noForest ? 2 : 0;
         for (let n = 0; n < 60 && np < 2; n++) {
           const k0 = startIndex + 20 + ((RP() * (finishIndex - startIndex - 200)) | 0),
             side = RP() < 0.5 ? -1 : 1;
@@ -856,7 +864,7 @@ function build(ti) {
           nx = -roadDirZ[k] * side,
           nz = roadDirX[k] * side;
         if (currentTrack.lake && lakeD(roadX[k], roadZ[k]) < 1.12) continue;
-        if (HR() < 0.5) {
+        if (HR() < 0.5 || currentTrack.desert) {
           const L = 1.1,
             x = roadX[k] + nx * L,
             z = roadZ[k] + nz * L;
@@ -1370,6 +1378,7 @@ function placeExtras(addP, clearT, far) {
     }
   }
   if (currentTrack.riviera) rivieraProps(addP, clearT, far, RA, face, wet);
+  if (currentTrack.desert) desertProps(addP, clearT, far, RA, face, wet);
 }
 /* ---------- the Riviera: palms along the streets and the harbour front, boats in the harbour ---------- */
 /* both sides of a flat piece, the back a little darker; the normal comes from the corners */
@@ -1619,6 +1628,136 @@ function rivieraProps(addP, clearT, far, RA, face, wet) {
       z = C0 + Math.sin(a) * currentTrack.lake[1] * r;
     boat(x, z, RA() * TAU, c < 3 ? 2 : RA() < 0.5 ? 1 : 0);
     c++;
+  }
+}
+
+/* ---------- the desert: oases of palms, camel caravans, the rally's tents ---------- */
+/* a dromedary, its head towards +a; about the height of a cabin door, with a saddle blanket on some */
+function camelParts(R) {
+  const fur = [
+      [190, 142, 88],
+      [206, 162, 106],
+      [168, 122, 74]
+    ][(R() * 3) | 0],
+    dark = fur.map(v => v * 0.8),
+    p = [];
+  for (const a of [-0.42, 0.34]) for (const b of [-0.17, 0.1]) p.push([a, a + 0.1, b, b + 0.08, 0, 0.75, dark]);
+  p.push(
+    [-0.55, 0.5, -0.2, 0.2, 0.72, 1.12, fur],
+    [-0.28, 0.2, -0.15, 0.15, 1.1, 1.36, fur],
+    [-0.14, 0.08, -0.1, 0.1, 1.34, 1.48, dark],
+    [0.46, 0.66, -0.09, 0.09, 0.86, 1.1, fur],
+    [0.6, 0.74, -0.08, 0.08, 0.98, 1.66, fur],
+    [0.62, 1, -0.09, 0.09, 1.6, 1.78, fur],
+    [0.94, 1.02, -0.07, 0.07, 1.58, 1.68, dark],
+    [-0.6, -0.55, -0.03, 0.03, 0.6, 1.04, dark]
+  );
+  if (R() < 0.6) {
+    const cloth = [
+      [178, 44, 52],
+      [38, 92, 150],
+      [212, 148, 40]
+    ][(R() * 3) | 0];
+    p.push([-0.3, 0.22, -0.22, 0.22, 0.86, 1.14, cloth]);
+  }
+  return p;
+}
+/* a ridge tent with the door to the road (+a) */
+function tentParts(R) {
+  const canvas = [
+      [240, 232, 212],
+      [214, 184, 132],
+      [196, 84, 60]
+    ][(R() * 3) | 0],
+    L = 0.95,
+    B = 0.9,
+    H = 1.25,
+    p = [];
+  for (const sd of [-1, 1])
+    quad2(
+      p,
+      [
+        [-L, sd * B, 0],
+        [L, sd * B, 0],
+        [L, 0, H],
+        [-L, 0, H]
+      ],
+      sd < 0 ? canvas : canvas.map(v => v * 0.9)
+    );
+  for (const a of [-L, L])
+    quad2(
+      p,
+      [
+        [a, -B, 0],
+        [a, B, 0],
+        [a, 0.02, H],
+        [a, -0.02, H]
+      ],
+      canvas.map(v => v * (a > 0 ? 0.82 : 0.7))
+    );
+  quad2(
+    p,
+    [
+      [L + 0.02, -0.28, 0],
+      [L + 0.02, 0.28, 0],
+      [L + 0.02, 0.02, 0.85],
+      [L + 0.02, -0.02, 0.85]
+    ],
+    [70, 52, 40]
+  );
+  return p;
+}
+const OASES = 7,
+  PALMS_BY_LAKE = 16,
+  CARAVANS = 5,
+  CAMPS = 4;
+function desertProps(addP, clearT, far, RA, face, wet) {
+  /* a place beside the road, clear of it by 'room' */
+  const beside = (near, away, room) => {
+    for (let n = 0; n < 200; n++) {
+      const k = startIndex + 12 + ((RA() * (finishIndex - startIndex - 24)) | 0),
+        side = RA() < 0.5 ? -1 : 1,
+        L = near + RA() * (away - near),
+        x = roadX[k] - roadDirZ[k] * side * L,
+        z = roadZ[k] + roadDirX[k] * side * L;
+      if (!wet(x, z) && far(x, z, room)) return { x, z, k, side };
+    }
+    return null;
+  };
+  const put = (x, z, rot, r, parts) => {
+    if (wet(x, z) || !far(x, z, 4.3)) return;
+    clearT(x, z, 1);
+    addP({ x, z, k: 28, rot, s: 1, r, parts });
+  };
+  const palm = (x, z) => put(x, z, RA() * TAU, 0.26, palmParts(RA));
+  for (let n = 0; n < OASES; n++) {
+    const q = beside(6, 9, 5);
+    if (!q) continue;
+    for (let i = 3 + ((RA() * 4) | 0); i--;) palm(q.x + (RA() - 0.5) * 5, q.z + (RA() - 0.5) * 5);
+  }
+  for (let n = 0; n < PALMS_BY_LAKE; n++) {
+    const a = RA() * TAU;
+    palm(C0 + Math.cos(a) * currentTrack.lake[0] * 1.17, C0 + Math.sin(a) * currentTrack.lake[1] * 1.17);
+  }
+  /* camels walking in line along the road */
+  for (let n = 0; n < CARAVANS; n++) {
+    const q = beside(5.5, 10, 5);
+    if (!q) continue;
+    const rot = Math.atan2(roadDirZ[q.k], roadDirX[q.k]) + (RA() < 0.5 ? 0 : Math.PI) + (RA() - 0.5) * 0.4;
+    for (let i = 0, cnt = 2 + ((RA() * 4) | 0); i < cnt; i++)
+      put(q.x - Math.cos(rot) * i * 1.9, q.z - Math.sin(rot) * i * 1.9, rot + (RA() - 0.5) * 0.2, 0.5, camelParts(RA));
+  }
+  for (let n = 0; n < CAMPS; n++) {
+    const q = beside(6, 8, 5.5);
+    if (!q) continue;
+    for (let i = 0; i < 3; i++)
+      put(
+        q.x + roadDirX[q.k] * (i - 1) * 2.6,
+        q.z + roadDirZ[q.k] * (i - 1) * 2.6,
+        face(q.k, q.side),
+        1,
+        tentParts(RA)
+      );
   }
 }
 
@@ -4329,6 +4468,13 @@ function applyWeather() {
     currentTrack.sky = [f, f, f];
     currentTrack.noSun = true;
     currentTrack.amb = b.amb * 0.92;
+    /* a sandstorm: the same short view, in the colour of sand, with sand in the air */
+    if (currentWeather.sand) {
+      currentTrack.fog = mix(b.fog, [204, 158, 100], 0.75);
+      const dust = hx(currentTrack.fog);
+      currentTrack.sky = [dust, dust, dust];
+      currentTrack.snow = 380;
+    }
   }
   /* even the thickest fog and the worst blizzard leave the road visible a little way ahead */
   currentTrack.fogD = [Math.max(currentTrack.fogD[0], 6.5), Math.max(currentTrack.fogD[1], 25)];
@@ -4644,8 +4790,14 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
               x: p[0],
               y: p[1],
               sc,
-              c1: shadeCol([110, 116, 128], p[2], t.x, t.z, 1),
-              c2: shadeCol(currentTrack.summer ? [140, 138, 128] : [228, 232, 240], p[2], t.x, t.z, 1)
+              c1: shadeCol(currentTrack.desert ? [150, 112, 78] : [110, 116, 128], p[2], t.x, t.z, 1),
+              c2: shadeCol(
+                currentTrack.desert ? [214, 176, 122] : currentTrack.summer ? [140, 138, 128] : [228, 232, 240],
+                p[2],
+                t.x,
+                t.z,
+                1
+              )
             });
           else if (t.k == 5)
             items.push({
@@ -4690,15 +4842,23 @@ function renderWorld(camP, camT, cars, focus, shake, flakes) {
                 sc,
                 v: t.v,
                 summer: currentTrack.summer,
-                c1: shadeCol(currentTrack.summer ? [64, 110, 50] : [50, 78, 60], p[2], t.x, t.z, 1),
+                c1: shadeCol(
+                  currentTrack.desert ? [142, 126, 70] : currentTrack.summer ? [64, 110, 50] : [50, 78, 60],
+                  p[2],
+                  t.x,
+                  t.z,
+                  1
+                ),
                 c2: shadeCol(
-                  currentTrack.summer
-                    ? t.v < 0.4
-                      ? [196, 84, 160]
-                      : t.v < 0.7
-                        ? [226, 206, 90]
-                        : [236, 236, 226]
-                    : [236, 240, 248],
+                  currentTrack.desert
+                    ? [178, 156, 96]
+                    : currentTrack.summer
+                      ? t.v < 0.4
+                        ? [196, 84, 160]
+                        : t.v < 0.7
+                          ? [226, 206, 90]
+                          : [236, 236, 226]
+                      : [236, 240, 248],
                   p[2],
                   t.x,
                   t.z,
