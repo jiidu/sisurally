@@ -9,8 +9,8 @@ import { makeSim, META } from './sim.mjs';
 /* the boards: every stage in TRACKS (js/data.js), then the test area lap.
    A time goes on a board only with its recorded run. With VERIFY = "1" (wrangler.jsonc) the run is driven again in the
    Verifier (a Durable Object, free plan included) and the time the replay gets is the one that counts.
-   With CHECKS = "1" the run's car, setup and length are checked. With CHECKS = "0" nothing is: every time a
-   named player sends goes straight on the board. */
+   With CHECKS = "1" the run's car, setup and length are checked. With CHECKS = "0" they are not: every time a
+   named player sends goes straight on the board, unless it is too short to be driven at all (META.minTimes). */
 const BOARDS = META.stages + 1;
 const RUN_BODY = 640 * 1024; /* a recorded run, packed: a test area session of 15 minutes fits */
 const TIME_TOL = 0.05; /* the replay's time may differ this much from the game's (other browsers' maths); the replay's own time is kept */
@@ -556,6 +556,10 @@ async function api(req, env, url, ctx) {
     const send = o => w.write(enc.encode(JSON.stringify(o) + '\n'));
     const job = (async () => {
       try {
+        if (t < META.minTimes[ti]) {
+          await sendToReview(env, b, send, 'impossible');
+          return;
+        }
         if (!checks) {
           const rounded = Math.round(t * 1000) / 1000;
           await saveTime(env, b, send, rounded, cleanSplits(b.s, rounded), b.run || null);

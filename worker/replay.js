@@ -4,6 +4,16 @@
    inside makeSim() in worker/sim.mjs, so it sees the game exactly as a browser does, one fresh copy per check.
    A run is driven again from its recorded inputs alone (physics.js: RS.vin); the finish time the game gets here is the official one. */
 
+/* nobody averages this much from a standing start (m/s, 216 km/h): the best real times are under 36 m/s on every stage */
+const IMPOSSIBLE_AVERAGE = 60;
+
+/* seconds: a time below this cannot have been driven. ti: a stage, or -1 for the test area */
+function shortestTime(ti) {
+  build(ti);
+  const metres = OPEN ? CUM[FIDX] - CUM[SIDX] : CUM[PN - 1] + SEGL[PN - 1];
+  return Math.round((metres / IMPOSSIBLE_AVERAGE) * 1000) / 1000;
+}
+
 /* what the checks need to know about the game, without driving anything */
 function simMeta() {
   return {
@@ -12,6 +22,7 @@ function simMeta() {
     names: TRACKS.map(t => t.n).concat(['TEST AREA']),
     classes: CLASSES.length,
     vinMax: VIN_MAX,
+    minTimes: TRACKS.map((t, ti) => shortestTime(ti)).concat([shortestTime(-1)]),
     splits: SPLITS.length,
     cars: CARS.map(d => d.id),
     parts: PARTS.map(p => p.id),
