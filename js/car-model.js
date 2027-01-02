@@ -78,10 +78,9 @@ function txtRuns(s) {
   }
   return out;
 }
-/* hood: 0 shut, 1 open (parked in the garage), 2 gone (torn off in a crash) */
-function carParts(def, look, pr, dmg, dirt, crack, hood) {
-  pr = pr || {};
-  look = look || defLook(def);
+/* the measures and colours of the car, and the ways to add a box (B), a flat face (Q) or a box on a side (SD) */
+function measureCar(car) {
+  const { def, look } = car;
   const R = rng((look.seed || 1) * 7 + 3),
     sh = def.sh;
   const A = sh.len,
@@ -96,10 +95,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
     c2 = PAINTS[look.pi2][1].slice(),
     c3 = PAINTS[look.pi3 != null ? look.pi3 : look.pi2][1].slice();
   if (look.rust) col = col.map(v => v * 0.7 + 40);
-  let p = [];
+  car.parts = [];
   const B = (a0, a1, b0, b1, h0, h1, cl, fc, e, f, L, bz, tp) =>
-      p.push([a0, a1, b0, b1, h0, h1, cl, fc, e, f, L || 0, bz || 0, tp]),
-    Q = (q, n, cl, e, L) => p.push({ q, n, c: cl, e: e || 0, L: L || 0 }),
+      car.parts.push([a0, a1, b0, b1, h0, h1, cl, fc, e, f, L || 0, bz || 0, tp]),
+    Q = (q, n, cl, e, L) => car.parts.push({ q, n, c: cl, e: e || 0, L: L || 0 }),
     SD = (a0, a1, sd, h0, h1, cl, e, L) =>
       sd > 0 ? B(a0, a1, Wd, Wd + e, h0, h1, cl, 0, 0, 3, L) : B(a0, a1, -Wd - e, -Wd, h0, h1, cl, 0, 0, 2, L);
   const blk = [16, 16, 18],
@@ -163,6 +162,38 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
     WR = sh.wr || 0.32,
     WK = WR / 0.32,
     ax = sh.mini ? [A - 0.19, -A + 0.19] : [A - 0.26, -A + 0.26];
+  Object.assign(car, {
+    R,
+    sh,
+    A,
+    Wd,
+    bl,
+    hd,
+    rf,
+    cF,
+    cR,
+    dk,
+    col,
+    c2,
+    c3,
+    B,
+    Q,
+    SD,
+    blk,
+    gl,
+    gf,
+    chrome,
+    lamp,
+    runs,
+    wc,
+    WR,
+    WK,
+    ax
+  });
+}
+/* the wheels in eight turns of a sixteenth each; the face is a pixel grid on the outside of the tyre */
+function addWheels(car) {
+  const { look, Wd, B, runs, wc, WR, WK, ax } = car;
   /* wheel face: a pixel grid on the tyre's outer face; style = rim pattern, sidewall = tyre ring */
   const WHEELS = [];
   {
@@ -220,7 +251,7 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
           return rr > 0.38 && rr < 0.56 && Math.cos(an * 6) > 0.3 ? wd : wc;
       }
     };
-    const p0 = p;
+    const p0 = car.parts;
     for (const a of ax)
       for (const sd of [-1, 1]) {
         const b0 = sd > 0 ? Wd - 0.07 : -Wd - 0.1,
@@ -228,7 +259,7 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
           W_ = { a, b: (b0 + b1) / 2, front: a > 0, ph: [] };
         for (let ph = 0; ph < 8; ph++) {
           PH = (-ph * Math.PI) / 16;
-          p = [];
+          car.parts = [];
           B(a - 0.18 * WK, a + 0.18 * WK, b0, b1, 0, WR, [22, 22, 24]);
           const du = WR / N,
             a0w = a - WR / 2;
@@ -239,17 +270,22 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
               ? B(a0w + c0 * du, a0w + c1 * du, b1, b1 + 0.012, h0, h1, cl, 0, 0, 3, 1.2)
               : B(a0w + c0 * du, a0w + c1 * du, b0 - 0.012, b0, h0, h1, cl, 0, 0, 2, 1.2);
           });
-          W_.ph.push(p);
+          W_.ph.push(car.parts);
         }
         WHEELS.push(W_);
       }
-    p = p0;
+    car.parts = p0;
     for (const W_ of WHEELS)
       for (const q of W_.ph[0]) {
         q.wh = 1;
-        p.push(q);
+        car.parts.push(q);
       }
   }
+  Object.assign(car, { WHEELS });
+}
+/* the sides of the body and the arches over the wheels */
+function addHull(car) {
+  const { look, sh, A, Wd, bl, col, c2, B, WR, WK, ax } = car;
   if (sh.mini) {
     const lc = look.stripes == 3 ? c2 : col.map(v => v * 0.7);
     B(-A + 0.04, A - 0.04, -Wd + 0.03, Wd - 0.03, 0.09, 0.15, lc);
@@ -283,12 +319,16 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
         B(a + fl - 0.035, a + fl, o0, o1, WR - 0.11, WR + 0.005, col);
       }
   }
+}
+/* the bonnet, a sloping back and the cabin */
+function addBonnetAndCabin(car) {
+  const { look, R, sh, A, Wd, bl, hd, rf, cF, cR, dk, col, c2, c3, B, gl } = car;
   let hc = look.rust && R() < 0.5 ? [132, 132, 124] : col;
   const bo = look.bonnet || 0;
   if (bo == 1) hc = [30, 30, 34];
   else if (bo == 2) hc = c3;
   else if (bo == 3) hc = [50, 52, 60];
-  const hb0 = p.length;
+  const hb0 = car.parts.length;
   if (sh.wedge) {
     B(cF, A - 0.26, -Wd + 0.03, Wd - 0.03, bl, hd, hc);
     B(A - 0.26, A, -Wd + 0.03, Wd - 0.03, bl, hd - 0.05, hc);
@@ -308,7 +348,7 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       0,
       sh.mini ? [0, 0.06, 0.03] : undefined
     );
-  const HOODB = p.slice(hb0);
+  const HOODB = car.parts.slice(hb0);
   let cM = cR;
   if (sh.fastback) {
     const s0 = sh.hatch ? -A + 0.03 : cR - 0.26,
@@ -347,6 +387,11 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       0.1
     );
   }
+  Object.assign(car, { hc, HOODB, cM, cB, tpF, tpR, tpB, rA0, rA1, rB, cH });
+}
+/* the side windows and the windscreen */
+function addWindows(car) {
+  const { bl, rf, cF, Q, gl, gf, cM, cB, tpF, tpR, tpB, cH } = car;
   /* glass: panes inset on the tapered cabin faces leave pillars in body colour */
   const lerp3 = (P0, P1, t) => [P0[0] + (P1[0] - P0[0]) * t, P0[1] + (P1[1] - P0[1]) * t, P0[2] + (P1[2] - P0[2]) * t],
     FQ = (BL, BR, TL, TR, o) => (u, v) => {
@@ -372,6 +417,11 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
   const WSF = FQ([cF, -cB, bl], [cF, cB, bl], [cF - tpF, -(cB - tpB), rf], [cF - tpF, cB - tpB, rf], [0.006, 0, 0.003]),
     wsn = [cH, 0, tpF];
   pane(WSF, 0.06, 0.94, 0.1, 0.86, wsn, gf, 1);
+  Object.assign(car, { FQ, pane, gHf, WSF, wsn });
+}
+/* a cracked windscreen */
+function addCracks(car) {
+  const { crack, Q, WSF, wsn } = car;
   /* cracked windscreen: thin light rays from the impact points */
   if (crack) {
     const CR = rng(crack * 29 + 7),
@@ -405,6 +455,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       }
     }
   }
+}
+/* the shine and the banner of the windscreen, and the rear window */
+function addRearWindow(car) {
+  const { look, sh, bl, rf, c3, Q, gl, cM, cB, tpR, tpB, cH, FQ, pane, gHf, WSF, wsn } = car;
   Q([WSF(0.22, 0.2), WSF(0.3, 0.2), WSF(0.4, 0.74), WSF(0.32, 0.74)], wsn, gHf, 0, 1.6);
   const bnr = look.banner || 0;
   if (bnr) pane(WSF, 0.06, 0.94, 0.7, 0.86, wsn, [0, [20, 20, 22], [236, 236, 232], c3][bnr], 2);
@@ -418,6 +472,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
     );
     pane(RWF, 0.08, 0.92, 0.16, 0.84, [-cH, 0, tpR], gl, 1);
   }
+}
+/* mirrors, an aerial and the boot */
+function addMirrors(car) {
+  const { sh, A, Wd, bl, rf, cF, cR, dk, col, B, cB, rA0, rB } = car;
   /* mirrors and an aerial */
   for (const sd of [-1, 1])
     B(
@@ -436,6 +494,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
     );
   B(rA0 + 0.02, rA0 + 0.03, rB - 0.06, rB - 0.05, rf + 0.03, rf + 0.22, [24, 24, 26], 0, 0, null, 0, 0.15);
   if (!sh.hatch) B(-A, cR, -Wd + 0.03, Wd - 0.03, bl, dk, col);
+}
+/* the stripes, flames and chequers of the paint shop */
+function addStripes(car) {
+  const { look, sh, A, Wd, hd, rf, cF, cR, dk, c2, c3, B, SD, rA0, rA1, rB } = car;
   if (look.stripes == 1) {
     B(-A + 0.08, A - 0.08, Wd, Wd + 0.012, 0.29, 0.33, c2);
     B(-A + 0.08, A - 0.08, -Wd - 0.012, -Wd, 0.29, 0.33, c2);
@@ -509,6 +571,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       SD(-A + 0.04, A - 0.04, sd, 0.255, 0.265, c2, 0.012);
       SD(-A + 0.04, A - 0.04, sd, 0.365, 0.375, c2, 0.012);
     }
+}
+/* rust and a door of another colour */
+function addRust(car) {
+  const { look, R, Wd, hd, B } = car;
   if (look.rust) {
     for (let i = 0; i < 5; i++) {
       const sd = R() < 0.5 ? -1 : 1,
@@ -527,6 +593,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
     const sd = R() < 0.5 ? -1 : 1;
     B(-0.36, 0.22, sd > 0 ? Wd : -Wd - 0.018, sd > 0 ? Wd + 0.018 : -Wd, 0.13, 0.39, [146, 146, 138]);
   }
+}
+/* the headlights, and what belongs to a classic Mini */
+function addHeadlights(car) {
+  const { sh, A, Wd, bl, hd, cF, col, B, SD, blk, chrome, WR, ax, cM } = car;
   const hl = sh.wedge ? hd - 0.12 : hd - 0.12;
   if (!sh.mini) {
     B(A, A + 0.02, -Wd + 0.06, -Wd + 0.18, hl - 0.06, hl + 0.02, [255, 246, 214], 0, 1, 1);
@@ -564,10 +634,15 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       B(A + 0.008, A + 0.012, -0.1, 0.1, hd - 0.19 + i * 0.035, hd - 0.175 + i * 0.035, blk, 0, 0, null, 0, 0.2);
     B(-A - 0.012, -A, -0.09, 0.09, 0.27, 0.33, [236, 236, 230], 0, 0, null, 0, 0.15);
   }
+  Object.assign(car, { hl });
+}
+/* the rear lights, bumpers and the exhaust pipe */
+function addBumpers(car) {
+  const { look, A, Wd, B, blk, chrome } = car;
   const TLC = [150, 26, 20],
     RVC = [70, 70, 74];
-  p.tail = TLC;
-  p.rev = RVC;
+  car.parts.tail = TLC;
+  car.parts.rev = RVC;
   B(-A - 0.02, -A, -Wd + 0.04, -Wd + 0.16, 0.3, 0.36, TLC, 0, 1, 0);
   B(-A - 0.02, -A, Wd - 0.16, Wd - 0.04, 0.3, 0.36, TLC, 0, 1, 0);
   B(-A - 0.02, -A, -Wd + 0.17, -Wd + 0.23, 0.31, 0.35, RVC, 0, 1, 0);
@@ -589,6 +664,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
     B(A + 0.06, A + 0.1, -0.34, 0.34, 0.17, 0.21, chrome, 0, 0, null, 0, Z);
     B(A + 0.02, A + 0.06, -0.3, 0.3, 0.3, 0.32, chrome, 0, 0, null, 0, Z);
   }
+}
+/* the rear spoiler */
+function addSpoiler(car) {
+  const { look, A, Wd, dk, c2, B, blk } = car;
   const sp = look.spoiler || 0;
   if (sp == 1) B(-A, -A + 0.1, -Wd + 0.04, Wd - 0.04, dk, dk + 0.04, c2, 0, 0, null, 0, 0.15);
   if (sp >= 2) {
@@ -616,6 +695,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       B(a0, -A + 0.1, Wd + 0.03, Wd + 0.06, top - 0.1, top + 0.06, c2, 0, 0, null, 0, Z);
     }
   }
+}
+/* extra lamps, and the vent or the rack on the roof */
+function addLampsAndRoof(car) {
+  const { look, A, hd, rf, B, blk, lamp, rA0, rA1 } = car;
   const li = look.lights || 0;
   if (li == 1 || li == 2) {
     const bs = li == 1 ? [-0.26, 0.14] : [-0.3, -0.14, 0.04, 0.2];
@@ -635,6 +718,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       B(rA0 + 0.03, rA1 - 0.03, b, b + 0.04, rf + 0.03, rf + 0.06, [60, 60, 64], 0, 0, null, 0, 0.15);
     B(-0.16, 0.14, -0.17, 0.17, rf + 0.06, rf + 0.14, [22, 22, 24], 0, 0, null, 0, 0.18);
   }
+}
+/* mud flaps behind the wheels */
+function addMudFlaps(car) {
+  const { look, A, Wd, col, c2, B, WR, WK, ax } = car;
   if (look.flaps) {
     const fc = [
       0,
@@ -682,6 +769,10 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       );
     }
   }
+}
+/* the scoop of a big engine, pop-up lamps and side intakes */
+function addScoops(car) {
+  const { pr, sh, A, Wd, hd, cF, B, blk, hc } = car;
   if (pr.eng2) B(cF + 0.08, cF + 0.3, -0.12, 0.12, hd, hd + 0.05, blk, 0, 0, null, 0, 0.15);
   else if (sh.scoop)
     B(
@@ -715,578 +806,19 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
   if (sh.intake)
     for (const sd of [-1, 1])
       B(-A + 0.3, -A + 0.5, sd > 0 ? Wd : -Wd - 0.03, sd > 0 ? Wd + 0.03 : -Wd, 0.26, 0.38, blk);
-  /* pixel grids painted on the body: fn(c,r) returns a colour (return the same array for equal colours) or null */
-
-  const SC_ = 32,
-    SR_ = 8,
-    su0 = -A + 0.05,
-    su1 = A - 0.05,
-    sv0 = 0.13,
-    sv1 = 0.39,
-    sdu = (su1 - su0) / SC_,
-    sdv = (sv1 - sv0) / SR_,
-    whl = (c, r) => {
-      const a = su1 - (c + 0.5) * sdu,
-        h = sv0 + (r + 0.5) * sdv;
-      return h < 0.34 && (Math.abs(a - ax[0]) < 0.24 || Math.abs(a - ax[1]) < 0.24);
-    };
-  const sideGrid = (fn, L) =>
-    runs(
-      SC_,
-      SR_,
-      (c, r) => (whl(c, r) ? null : fn(c, r)),
-      (c0, c1, r, cl) => {
-        const a1 = su1 - c0 * sdu,
-          a0 = su1 - c1 * sdu,
-          h0 = sv0 + r * sdv;
-        for (const sd of [-1, 1]) SD(a0, a1, sd, h0, h0 + sdv, cl, 0.012 + L * 0.002, L);
-      }
-    );
-  const topGrid = (x0, x1, y0, y1, h, cols, rows, fn, L) => {
-    const du = (x1 - x0) / cols,
-      dv = (y1 - y0) / rows;
-    runs(cols, rows, fn, (c0, c1, r, cl) =>
-      B(x1 - c1 * du, x1 - c0 * du, y0 + r * dv, y0 + (r + 1) * dv, h, h + 0.006, cl, 0, 0, 4, L)
-    );
-  };
-  const hfr = sh.wedge ? A - 0.26 : A,
-    FY = [255, 214, 60],
-    FO = [240, 120, 30],
-    FR = [200, 36, 24],
-    WH = [240, 240, 236];
-  const lv = look.livery || 0;
-  if (lv) {
-    const S1 = [250, 206, 60],
-      S2 = [240, 140, 40],
-      S3 = [214, 60, 40],
-      S4 = [120, 40, 110],
-      BY = [
-        [1, S4],
-        [2, S3],
-        [3, S2],
-        [4, S1]
-      ];
-    if (lv == 1) {
-      sideGrid((c, r) => {
-        const q = BY.find(x => x[0] == r - (c > 22 ? Math.min(2, (c - 22) >> 2) : 0));
-        return q ? q[1] : null;
-      }, 0.2);
-      const bands = [
-        [S1, -0.15, -0.09],
-        [S2, -0.09, -0.03],
-        [S3, -0.03, 0.03],
-        [S4, 0.03, 0.09]
-      ];
-      for (const [cl, b0, b1] of bands) {
-        B(cF, hfr, b0, b1, hd + 0.004, hd + 0.008, cl, 0, 0, 4, 0.2);
-        B(rA0, rA1, b0, b1, rf + 0.034, rf + 0.038, cl, 0, 0, 4, 0.2);
-        if (!sh.hatch) B(-A, cR, b0, b1, dk + 0.004, dk + 0.008, cl, 0, 0, 4, 0.2);
-      }
-    } else if (lv == 2) {
-      sideGrid((c, r) => {
-        const k = 4 + (c > 20 ? (c - 20) * 0.25 : 0);
-        return Math.abs(r - k) < 1 ? c2 : Math.abs(r - (k - 1.8)) < 0.5 ? c3 : null;
-      }, 0.2);
-      for (const [cl, b0, b1] of [
-        [c2, -0.16, -0.06],
-        [c3, -0.03, 0],
-        [c2, 0.03, 0.13]
-      ]) {
-        B(cF, hfr, b0, b1, hd + 0.004, hd + 0.008, cl, 0, 0, 4, 0.2);
-        B(rA0, rA1, b0, b1, rf + 0.034, rf + 0.038, cl, 0, 0, 4, 0.2);
-      }
-    } else if (lv == 3) sideGrid((c, r) => (c > 11 + r * 1.6 ? c2 : c > 10 + r * 1.6 ? c3 : null), 0.2);
-    else if (lv == 4) {
-      const BM = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-      sideGrid((c, r) => (BM[(r & 3) * 4 + (c & 3)] / 16 < (1 - r / 7.5) * 0.95 ? c2 : null), 0.2);
-    } else if (lv == 5) {
-      sideGrid((c, r) => (c < 15 ? c2 : c < 16 ? c3 : null), 0.2);
-      B(cF, hfr, -Wd + 0.04, Wd - 0.04, hd + 0.004, hd + 0.008, c2, 0, 0, 4, 0.2);
-    }
-  }
-  const dc = look.decal || 0;
-  if (dc) {
-    const hl3 = c3.map(v => Math.min(255, v * 0.45 + 140));
-    if (dc == 1 || dc == 2) {
-      const LN = [22, 28, 18, 25, 14, 20, 9, 13];
-      sideGrid((c, r) => {
-        const L = LN[r];
-        if (c >= L) return null;
-        const f = c / L;
-        return dc == 1 ? (f < 0.35 ? FY : f < 0.7 ? FO : FR) : f < 0.4 ? hl3 : c3;
-      }, 0.5);
-      const LH = [0.55, 0.85, 0.62, 0.95, 0.7, 0.8, 0.5];
-      topGrid(
-        cF,
-        hfr,
-        -Wd + 0.08,
-        Wd - 0.08,
-        hd + 0.008,
-        16,
-        7,
-        (c, r) => {
-          const L = LH[r] * 16;
-          if (c >= L) return null;
-          const f = c / L;
-          return dc == 1 ? (f < 0.35 ? FY : f < 0.7 ? FO : FR) : f < 0.4 ? hl3 : c3;
-        },
-        0.5
-      );
-    } else if (dc == 3)
-      sideGrid((c, r) => {
-        const ph = c % 10,
-          y = ph < 5 ? 2.5 + ph * 0.7 : 6 - (ph - 5) * 0.7,
-          th = 1.3 * (1 - c / 40);
-        return Math.abs(r + 0.5 - y) < th * 0.45 ? WH : Math.abs(r + 0.5 - y) < th ? c3 : null;
-      }, 0.5);
-    else if (dc == 4)
-      sideGrid((c, r) => {
-        const w = r < 2 ? 2.4 : r < 5 ? 1.6 : 0.9;
-        return (c + (7 - r) * 0.7) % 6.5 < w ? c3 : null;
-      }, 0.5);
-    else if (dc == 5) {
-      const ST = [
-        [4, 4],
-        [11, 2],
-        [17, 5],
-        [24, 3],
-        [29, 5]
-      ];
-      sideGrid((c, r) => {
-        for (const [x, y] of ST) {
-          if (c == x && r == y) return hl3;
-          if (Math.abs(c - x) + Math.abs(r - y) == 1) return c3;
-        }
-        return null;
-      }, 0.5);
-      topGrid(
-        rA0,
-        rA1,
-        -rB,
-        rB,
-        rf + 0.04,
-        7,
-        7,
-        (c, r) =>
-          c == 3 && r == 3
-            ? hl3
-            : Math.abs(c - 3) + Math.abs(r - 3) <= 1 || (Math.abs(c - 3) == Math.abs(r - 3) && Math.abs(c - 3) == 2)
-              ? c3
-              : null,
-        0.5
-      );
-    } else if (dc == 6) {
-      const hs = (x, y) => ((x * 73 + y * 151) % 97) / 97;
-      sideGrid((c, r) => {
-        const cx = c >> 1,
-          ry = r >> 1;
-        return (cx + ry) % 2 == 0 && hs(cx, ry) < (c - 6) / 22 ? blk : null;
-      }, 0.5);
-    }
-  }
-  const fg = look.flag || 0,
-    fp = look.flagpos || 0;
-  let flagHood = false;
-  if (fg) {
-    const FW = [255, 255, 255],
-      FB = [0, 53, 128],
-      FBS = [0, 106, 167],
-      FYS = [254, 204, 0],
-      FRN = [186, 12, 47],
-      FNB = [0, 32, 91],
-      FRD = [200, 16, 46],
-      FIB = [2, 82, 156],
-      FIR = [220, 30, 53],
-      FEB = [0, 114, 206],
-      FK = [0, 0, 0],
-      FJR = [188, 0, 45],
-      FUR = [200, 16, 46],
-      FUB = [1, 33, 105];
-    const nord = (bg, cr, out, x, y) => {
-      const cx = Math.abs(x * 18 - 6.5),
-        cy = Math.abs(y * 11 - 5.5);
-      if (out) {
-        if (cx < 1 || cy < 1) return cr;
-        if (cx < 2 || cy < 2) return out;
-        return bg;
-      }
-      return cx < 1.5 || cy < 1.5 ? cr : bg;
-    };
-    const FL = [
-      null,
-      (x, y) => nord(FW, FB, 0, x, y),
-      (x, y) => nord(FBS, FYS, 0, x, y),
-      (x, y) => nord(FRN, FNB, FW, x, y),
-      (x, y) => nord(FRD, FW, 0, x, y),
-      (x, y) => nord(FIB, FIR, FW, x, y),
-      (x, y) => (y < 1 / 3 ? FEB : y < 2 / 3 ? FK : FW),
-      (x, y) => (Math.hypot((x - 0.5) * 1.6, y - 0.5) < 0.3 ? FJR : FW),
-      (x, y) => {
-        const X = (x - 0.5) * 2,
-          Y = (y - 0.5) * 2,
-          ax_ = Math.abs(X),
-          ay = Math.abs(Y);
-        if (ax_ < 0.11 || ay < 0.18) return FUR;
-        if (ax_ < 0.19 || ay < 0.32) return FW;
-        const d1 = Math.abs(X - Y) * 0.5,
-          d2 = Math.abs(X + Y) * 0.5;
-        if (Math.min(d1, d2) < 0.07) return FUR;
-        if (Math.min(d1, d2) < 0.15) return FW;
-        return FUB;
-      },
-      (x, y) => ((Math.floor(x * 8) + Math.floor(y * 5)) % 2 ? FK : FW),
-      (x, y) => (y < 0.25 || y >= 0.75 ? [170, 21, 27] : [241, 191, 0]),
-      (x, y) => (x < 1 / 3 ? [0, 35, 149] : x < 2 / 3 ? FW : [237, 41, 57]),
-      (x, y) => (y < 1 / 3 ? FK : y < 2 / 3 ? [221, 0, 0] : [255, 206, 0]),
-      /* more of the world */
-      (x, y) => (x < 1 / 3 ? [0, 146, 70] : x < 2 / 3 ? FW : [206, 43, 55]) /* italy */,
-      (x, y) => (y < 1 / 3 ? [174, 28, 40] : y < 2 / 3 ? FW : [33, 70, 139]) /* netherlands */,
-      (x, y) => (x < 1 / 3 ? FK : x < 2 / 3 ? [253, 218, 36] : [239, 51, 64]) /* belgium */,
-      (x, y) => (y < 1 / 3 || y >= 2 / 3 ? [200, 16, 46] : FW) /* austria */,
-      (x, y) => (y < 0.5 ? FW : [220, 20, 60]) /* poland */,
-      (x, y) => (x < 0.5 * (1 - Math.abs(y - 0.5) * 2) ? [17, 69, 126] : y < 0.5 ? FW : [215, 20, 26]) /* czechia */,
-      (x, y) => (y < 1 / 3 ? [205, 42, 62] : y < 2 / 3 ? FW : [67, 111, 77]) /* hungary */,
-      (x, y) => (x < 1 / 3 ? [22, 155, 98] : x < 2 / 3 ? FW : [255, 136, 62]) /* ireland */,
-      (x, y) => {
-        const cx = Math.abs(x - 0.5) * 1.6,
-          cy = Math.abs(y - 0.5);
-        return (cx < 0.09 && cy < 0.32) || (cy < 0.09 && cx < 0.32) ? FW : [218, 41, 28];
-      } /* switzerland */,
-      (x, y) =>
-        x < 0.42 && y < 0.54
-          ? (Math.floor(x * 20) + Math.floor(y * 12)) % 2
-            ? [60, 59, 110]
-            : FW
-          : Math.floor(y * 13) % 2
-            ? FW
-            : [178, 34, 52] /* usa */,
-      (x, y) =>
-        x < 0.25 || x >= 0.75
-          ? [216, 6, 33]
-          : Math.hypot((x - 0.5) * 1.6, y - 0.5) < 0.2
-            ? [216, 6, 33]
-            : FW /* canada */,
-      (x, y) =>
-        x < 0.4 && y < 5 / 9
-          ? Math.abs(x - 0.2) < 0.05 || Math.abs(y - 5 / 18) < 0.08
-            ? FW
-            : [13, 94, 175]
-          : Math.floor(y * 9) % 2
-            ? FW
-            : [13, 94, 175] /* greece */,
-      (x, y) => (x < 0.4 ? [0, 102, 0] : [255, 0, 0]) /* portugal */,
-      (x, y) => (Math.abs(y - 0.5) < 0.1 ? FW : [158, 48, 57]) /* latvia */,
-      (x, y) => (y < 1 / 3 ? [253, 185, 19] : y < 2 / 3 ? [0, 106, 68] : [193, 39, 45]) /* lithuania */,
-      (x, y) => (y < 0.5 ? [0, 87, 183] : [255, 215, 0]) /* ukraine */,
-      (x, y) => (y < 0.5 ? [206, 17, 38] : FW) /* monaco */,
-      (x, y) =>
-        Math.abs(x - 0.5) * 1.25 + Math.abs(y - 0.5) < 0.42
-          ? Math.hypot((x - 0.5) * 1.6, y - 0.5) < 0.2
-            ? [0, 39, 118]
-            : [254, 221, 0]
-          : [0, 155, 58] /* brazil */
-    ][fg];
-    /* a flag (aspect 1.6) fitted into a rectangle on a top surface, hoist towards the front */
-    const topFlag = (x0, x1, y0, y1, h, L) => {
-      let fl = x1 - x0,
-        fw = y1 - y0;
-      if (fl / fw > 1.6) fl = fw * 1.6;
-      else fw = fl / 1.6;
-      if (fl < 0.08) return;
-      const xm = (x0 + x1) / 2,
-        ym = (y0 + y1) / 2,
-        cols = 24,
-        rows = 15;
-      topGrid(
-        xm - fl / 2,
-        xm + fl / 2,
-        ym - fw / 2,
-        ym + fw / 2,
-        h,
-        cols,
-        rows,
-        (c, r) => FL((c + 0.5) / cols, (r + 0.5) / rows),
-        L
-      );
-    };
-    if (fp == 0) {
-      const fl = 0.26,
-        fw = fl / 1.6,
-        cols = 16,
-        rows = 10,
-        h0 = 0.25,
-        du = fl / cols,
-        dv = fw / rows;
-      runs(
-        cols,
-        rows,
-        (c, r) => FL((c + 0.5) / cols, 1 - (r + 0.5) / rows),
-        (c0, c1, r, cl) => {
-          for (const sd of [-1, 1])
-            SD(0.13 - c1 * du, 0.13 - c0 * du, sd, h0 + r * dv, h0 + (r + 1) * dv, cl, 0.016, 1.5);
-        }
-      );
-    }
-    if (fp == 1 || fp == 4) topFlag(rA0 + 0.01, rA1 - 0.01, -rB + 0.01, rB - 0.01, rf + 0.04, 1.5);
-    if (fp == 2 || fp == 4) {
-      topFlag(cF + 0.03, hfr - 0.03, -Wd + 0.05, Wd - 0.05, hd + 0.01, 1.5);
-      flagHood = true;
-    }
-    if (fp == 3) {
-      const de = sh.fastback ? cR - 0.28 : cR - 0.02;
-      if (!sh.hatch && de - (-A + 0.04) > 0.12) topFlag(-A + 0.04, de, -Wd + 0.05, Wd - 0.05, dk + 0.01, 1.5);
-      else {
-        const fw = 0.16,
-          fl = fw * 1.6,
-          cols = 24,
-          rows = 15,
-          du = fl / cols,
-          dv = fw / rows;
-        runs(
-          cols,
-          rows,
-          (c, r) => FL((c + 0.5) / cols, (r + 0.5) / rows),
-          (c0, c1, r, cl) =>
-            B(
-              -A - 0.016,
-              -A,
-              -fl / 2 + c0 * du,
-              -fl / 2 + c1 * du,
-              bl - 0.02 - (r + 1) * dv,
-              bl - 0.02 - r * dv,
-              cl,
-              0,
-              0,
-              0,
-              1.5
-            )
-        );
-      }
-    }
-  }
-  const tx = (look.txt || '').slice(0, 10);
-  if (tx) {
-    const tc = PAINTS[look.pt || 0][1],
-      ru = txtRuns(tx),
-      n = tx.length * 4 - 1,
-      hasN = !!look.number,
-      px = Math.min(look.stripes == 6 ? 0.018 : 0.024, hasN ? (A - 0.3) / n : Math.min(0.62, 2 * A - 0.4) / n),
-      a0 = (-n * px) / 2,
-      band = look.stripes == 6,
-      h0 = band ? 0.315 + 2.5 * Math.min(px, 0.018) : 0.395,
-      /* with a door number the name moves behind it, so the two do not overlap */ off = hasN ? 0.14 + (n * px) / 2 : 0;
-    for (const [c0, c1, r] of ru) {
-      const h1 = h0 - r * px,
-        hh = h1 - px;
-      /* drawn later than the long band beneath it */ const tL = band ? 4.5 : 1;
-      SD(off + a0 + c0 * px, off + a0 + c1 * px, 1, hh, h1, tc, 0.02, tL);
-      SD(off - a0 - c1 * px, off - a0 - c0 * px, -1, hh, h1, tc, 0.02, tL);
-    }
-    const pr2 = Math.min(0.03, (2 * Wd - 0.24) / n, (rA1 - rA0 - 0.06) / 5),
-      ac = (rA0 + rA1) / 2 + 2.5 * pr2,
-      b0 = (-n * pr2) / 2;
-    for (const [c0, c1, r] of ru)
-      B(ac - (r + 1) * pr2, ac - r * pr2, b0 + c0 * pr2, b0 + c1 * pr2, rf + 0.03, rf + 0.042, tc, 0, 0, 4, 1);
-  }
-  const spn = (look.spon || [])
-    .map(id => SPONSORS.find(q => q.id == id))
-    .filter(Boolean)
-    .sort((x, y) => y.per - x.per);
-  if (spn.length) {
-    const BX = (S, u0, u1, v0, v1, e0, e1, cl, Ly) => {
-      if (S.k == 'R') B(u0, u1, Wd + e0, Wd + e1, v0, v1, cl, 0, 0, 3, Ly);
-      else if (S.k == 'L') B(-u1, -u0, -Wd - e1, -Wd - e0, v0, v1, cl, 0, 0, 2, Ly);
-      else if (S.k == 'T') B(v0, v1, u0, u1, S.h + e0, S.h + e1, cl, 0, 0, 4, Ly);
-      else if (S.k == 'W')
-        Q(
-          [
-            WSF(0.5 - u1 / (2 * cB), (v0 - bl) / cH),
-            WSF(0.5 - u0 / (2 * cB), (v0 - bl) / cH),
-            WSF(0.5 - u0 / (2 * cB), (v1 - bl) / cH),
-            WSF(0.5 - u1 / (2 * cB), (v1 - bl) / cH)
-          ].map(q => [q[0] + e1 * 0.5, q[1], q[2] + e1 * 0.3]),
-          wsn,
-          cl,
-          0,
-          Ly + 1.5
-        );
-      else if (S.k == 'F') B(S.a + e0, S.a + e1, -u1, -u0, v0, v1, cl, 0, 0, 1, Ly);
-      else B(S.a - e1, S.a - e0, u0, u1, v0, v1, cl, 0, 0, 0, Ly);
-    };
-    const PLT = (S, uc, vc, w, h, sp) => {
-      if (!sp || w < 0.08 || h < 0.03) return;
-      BX(S, uc - w / 2, uc + w / 2, vc - h / 2, vc + h / 2, 0, 0.012, sp.col, 1);
-      const s = sp.s,
-        lg = LOGOS[sp.logo],
-        cw = (lg ? 6 : 0) + s.length * 4 - 1,
-        px = Math.min((h * 0.72) / 5, (w * 0.9) / cw),
-        u0 = uc - (cw * px) / 2,
-        vt = vc + 2.5 * px;
-      const put = (c0, c1, r, cl) =>
-        BX(S, u0 + c0 * px, u0 + c1 * px, vt - (r + 1) * px, vt - r * px, 0.012, 0.02, cl, 2);
-      if (lg) for (const [c0, c1, r] of bmRuns(lg)) put(c0, c1, r, sp.tc);
-      for (const [c0, c1, r] of txtRuns(s)) put(c0 + (lg ? 6 : 0), c1 + (lg ? 6 : 0), r, sp.tc);
-    };
-    const hf = sh.wedge ? A - 0.26 : A,
-      qa = -A + 0.06,
-      qb = -0.33,
-      fa = 0.33,
-      fb = A - 0.06;
-    PLT({ k: 'W' }, 0, rf - 0.04, 2 * cB - 2 * tpB - 0.06, 0.065, spn[0]);
-    if (!flagHood)
-      PLT({ k: 'T', h: hd }, 0, (cF + hf) / 2, Math.min(2 * Wd - 0.16, 0.62), Math.min(hf - cF - 0.1, 0.2), spn[1]);
-    if (qb - qa > 0.14) {
-      const ac = (qa + qb) / 2,
-        w = Math.min(0.34, qb - qa - 0.03);
-      PLT({ k: 'R' }, ac, 0.357, w, 0.07, spn[2]);
-      PLT({ k: 'L' }, -ac, 0.357, w, 0.07, spn[2]);
-    }
-    if (fb - fa > 0.14) {
-      const ac = (fa + fb) / 2,
-        w = Math.min(0.3, fb - fa - 0.03);
-      PLT({ k: 'R' }, ac, 0.357, w, 0.07, spn[3]);
-      PLT({ k: 'L' }, -ac, 0.357, w, 0.07, spn[3]);
-    }
-    PLT({ k: 'K', a: -A }, 0, 0.27, 2 * Wd - 0.42, 0.06, spn[spn.length > 4 ? 4 : 2]);
-    PLT({ k: 'F', a: A + ((look.bumper || 0) == 1 ? 0.08 : 0.04) }, 0, 0.17, 0.5, 0.05, spn[spn.length > 5 ? 5 : 1]);
-  }
-  if (dmg) {
-    const D = rng(dmg * 13 + 5),
-      dk2 = col.map(v => v * 0.5);
-    for (let i = 0; i < Math.min(dmg, 10); i++) {
-      const t = (i * 7 + 3) % 6,
-        sd = D() < 0.5 ? -1 : 1;
-      if (t == 0)
-        B(
-          -0.5 + D() * 0.9,
-          -0.3 + D() * 0.9,
-          sd > 0 ? Wd - 0.01 : -Wd - 0.012,
-          sd > 0 ? Wd + 0.012 : -Wd + 0.01,
-          0.16 + D() * 0.1,
-          0.26 + D() * 0.12,
-          dk2
-        );
-      else if (t == 1)
-        B(cF + 0.05 + D() * 0.3, cF + 0.2 + D() * 0.3, -0.25 + D() * 0.3, -0.1 + D() * 0.3, hd, hd + 0.008, dk2);
-      else if (t == 2)
-        B(
-          A + 0.02,
-          A + 0.035,
-          sd > 0 ? Wd - 0.19 : -Wd + 0.05,
-          sd > 0 ? Wd - 0.05 : -Wd + 0.19,
-          hl - 0.07,
-          hl + 0.03,
-          [48, 48, 52]
-        );
-      else if (t == 3) {
-        B(A - 0.02, A + 0.05, sd > 0 ? 0.05 : -Wd, sd > 0 ? Wd : -0.05, 0.04, 0.1, [40, 40, 44]);
-      } else if (t == 4) {
-        for (let k = 0; k < 3; k++)
-          B(
-            cF + 0.003,
-            cF + 0.008,
-            -0.25 + D() * 0.4,
-            -0.2 + D() * 0.4,
-            bl + 0.05 + D() * 0.15,
-            bl + 0.07 + D() * 0.15,
-            [210, 220, 230]
-          );
-      } else
-        for (let k = 0; k < 3; k++)
-          B(
-            -A + 0.1 + D() * 1.2,
-            -A + 0.2 + D() * 1.2,
-            sd > 0 ? Wd : -Wd - 0.013,
-            sd > 0 ? Wd + 0.013 : -Wd,
-            0.25 + D() * 0.1,
-            0.262 + D() * 0.1,
-            [180, 182, 186]
-          );
-    }
-  }
-  /* rally number roundel on both doors */
-  const nm = look.number ? KIT.number.o[look.number] : '';
-  if (nm) {
-    const NR = 14,
-      ru = txtRuns(nm),
-      nw = nm.length * 4 - 1,
-      c0 = ((NR - nw) / 2) | 0,
-      WHT = [240, 240, 236],
-      BLK = [18, 18, 20],
-      ra = look.flag && !(look.flagpos || 0) ? -0.25 : 0,
-      rh = 0.265,
-      rs = 0.22,
-      du = rs / NR;
-    const fn = (c, r) => {
-      const x = ((c + 0.5) / NR) * 2 - 1,
-        y = ((r + 0.5) / NR) * 2 - 1;
-      if (x * x + y * y > 1) return null;
-      const cc = c - c0,
-        rr_ = r - 4;
-      if (rr_ >= 0 && rr_ < 5 && ru.some(q => q[2] == rr_ && cc >= q[0] && cc < q[1])) return BLK;
-      return WHT;
-    };
-    runs(NR, NR, fn, (k0, k1, r, cl) => {
-      const h1 = rh + rs / 2 - r * du,
-        h0 = h1 - du;
-      SD(ra - rs / 2 + k0 * du, ra - rs / 2 + k1 * du, 1, h0, h1, cl, 0.02, 1.4);
-      SD(-(ra - rs / 2 + k1 * du), -(ra - rs / 2 + k0 * du), -1, h0, h1, cl, 0.02, 1.4);
-    });
-  }
-  /* road dirt creeping up the sides */
-  if (dirt && dirt.v > 0.05) {
-    const DC = {
-      gravel: [
-        [118, 92, 62],
-        [92, 72, 50]
-      ],
-      mud: [
-        [84, 64, 42],
-        [64, 50, 34]
-      ],
-      snow: [
-        [230, 234, 242],
-        [206, 214, 228]
-      ],
-      packed: [
-        [226, 230, 238],
-        [200, 208, 222]
-      ],
-      ice: [
-        [200, 214, 232],
-        [176, 196, 222]
-      ],
-      tarmac: [
-        [120, 118, 114],
-        [96, 96, 94]
-      ]
-    }[dirt.s] || [
-      [118, 92, 62],
-      [92, 72, 50]
-    ];
-    const hs = (x, y) => ((((x * 73 + y * 151 + x * y * 7) % 97) + 97) % 97) / 97,
-      lv = dirt.v;
-    sideGrid((c, r) => {
-      const n = hs(c, r),
-        th = lv * (1.35 - r / 5.5);
-      return n < th ? (n < th * 0.45 ? DC[1] : DC[0]) : null;
-    }, 0.8);
-    for (const a of [-A - 0.006, A + 0.006]) {
-      const fa = a > 0 ? 1 : 0;
-      for (let i = 0; i < 10; i++) {
-        const b0 = -Wd + 0.04 + (i * (2 * Wd - 0.08)) / 10,
-          b1 = b0 + (2 * Wd - 0.08) / 10,
-          hh = 0.12 + lv * 0.16 * hs(i, 7);
-        if (hs(i, 3) < lv + 0.2) B(a > 0 ? A : a, a > 0 ? a : -A, b0, b1, 0.12, hh, DC[i & 1], 0, 0, fa, 0.8);
-      }
-    }
-  }
+}
+/* the end of the exhaust pipe */
+function addExhaust(car) {
+  const { A, Wd, B } = car;
   {
     const eb = Wd * 0.42;
     B(-A - 0.09, -A + 0.06, eb, eb + 0.07, 0.09, 0.15, [84, 84, 90], 0, 0, null, 0, 0.1);
     B(-A - 0.094, -A - 0.09, eb + 0.012, eb + 0.058, 0.1, 0.14, [10, 10, 12], 0, 0, 0);
   }
-  /* the bonnet open in the garage or torn off: everything on top of it goes, and the engine bay shows */
+}
+/* the bonnet open in the garage or torn off: everything on top of it goes, and the engine bay shows */
+function openBonnet(car) {
+  const { def, look, pr, hood, A, Wd, bl, hd, cF, B, Q, hc, HOODB } = car;
   if (hood) {
     const onTop = q =>
       !q.q &&
@@ -1297,11 +829,11 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       q[3] < Wd &&
       q[4] >= hd - 0.06 &&
       q[4] <= hd + 0.08;
-    const tl_ = p.tail,
-      rv_ = p.rev;
-    p = p.filter(q => !HOODB.includes(q) && !onTop(q));
-    p.tail = tl_;
-    p.rev = rv_;
+    const tl_ = car.parts.tail,
+      rv_ = car.parts.rev;
+    car.parts = car.parts.filter(q => !HOODB.includes(q) && !onTop(q));
+    car.parts.tail = tl_;
+    car.parts.rev = rv_;
     const Lb = A - cF,
       e0 = cF + 0.06,
       e1 = cF + 0.06 + Lb * 0.46,
@@ -1365,15 +897,23 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
       B(ra - 0.008, ra + 0.008, w - 0.07, w - 0.055, bl, hd + Lb * 0.62 * Math.sin(th), [150, 150, 156]);
     }
   }
+}
+/* the finish of the paint (matt, metallic...) on every painted box */
+function markPaint(car) {
+  const { look, col, c2, c3, hc } = car;
   {
     const fin = 1 + (look.rust ? 1 : look.finish || 0),
       hcBody = hc === col;
-    for (const q of p) {
+    for (const q of car.parts) {
       if (q.q) continue;
       const c_ = q[6];
       if (c_ === col || c_ === c2 || c_ === c3 || (hcBody && c_ === hc)) q[13] = fin;
     }
   }
+}
+/* cars that are bigger or smaller than their model */
+function scaleCar(car) {
+  const { def, WHEELS } = car;
   const sc = def.sc || 1;
   if (sc != 1) {
     const scq = q => {
@@ -1384,21 +924,60 @@ function carParts(def, look, pr, dmg, dirt, crack, hood) {
         if (q[12]) q[12] = q[12].map(v => v * sc);
       }
     };
-    for (const q of p) if (!q.wh) scq(q);
+    for (const q of car.parts) if (!q.wh) scq(q);
     for (const W_ of WHEELS) {
       W_.a *= sc;
       W_.b *= sc;
       for (const ph of W_.ph) for (const q of ph) scq(q);
     }
   }
-  p.lo = p.filter(q => !(q[10] >= 2) && !(q.L >= 2));
-  p.body = p.filter(q => !q.wh);
-  p.bodyLo = p.lo.filter(q => !q.wh);
-  /* very far away the painted flags and number roundels (hundreds of tiny boxes) are left out */ p.bodyLo2 =
-    p.bodyLo.filter(q => !(q[10] >= 1.4) && !(q.L >= 1.4));
-  p.lo2 = p.lo.filter(q => !(q[10] >= 1.4) && !(q.L >= 1.4));
-  p.wheels = WHEELS;
-  return p;
+}
+/* the same car with fewer boxes, for seeing it from further away */
+function addDetailLevels(car) {
+  const { WHEELS } = car;
+  car.parts.lo = car.parts.filter(q => !(q[10] >= 2) && !(q.L >= 2));
+  car.parts.body = car.parts.filter(q => !q.wh);
+  car.parts.bodyLo = car.parts.lo.filter(q => !q.wh);
+  /* very far away the painted flags and number roundels (hundreds of tiny boxes) are left out */ car.parts.bodyLo2 =
+    car.parts.bodyLo.filter(q => !(q[10] >= 1.4) && !(q.L >= 1.4));
+  car.parts.lo2 = car.parts.lo.filter(q => !(q[10] >= 1.4) && !(q.L >= 1.4));
+  car.parts.wheels = WHEELS;
+}
+function carParts(def, look, pr, dmg, dirt, crack, hood) {
+  pr = pr || {};
+  look = look || defLook(def);
+  const car = { def, look, pr, dmg, dirt, crack, hood };
+  measureCar(car);
+  addWheels(car);
+  addHull(car);
+  addBonnetAndCabin(car);
+  addWindows(car);
+  addCracks(car);
+  addRearWindow(car);
+  addMirrors(car);
+  addStripes(car);
+  addRust(car);
+  addHeadlights(car);
+  addBumpers(car);
+  addSpoiler(car);
+  addLampsAndRoof(car);
+  addMudFlaps(car);
+  addScoops(car);
+  preparePaintGrids(car);
+  addLivery(car);
+  addDecal(car);
+  addFlag(car);
+  addCarName(car);
+  addSponsors(car);
+  addDents(car);
+  addDoorNumber(car);
+  addDirt(car);
+  addExhaust(car);
+  openBonnet(car);
+  markPaint(car);
+  scaleCar(car);
+  addDetailLevels(car);
+  return car.parts;
 }
 
 const FI = [
