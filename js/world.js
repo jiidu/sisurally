@@ -316,6 +316,24 @@ function findRunIns(site) {
   }
   Object.assign(site, { CA });
 }
+/* the road point nearest to (x,z), looking at every second one; raiseTerrain asks this for every corner of the ground,
+   so it is a small function of its own that the browser can make fast */
+function nearestRoadPoint(x, z) {
+  const xs = roadX,
+    zs = roadZ;
+  let nearest = 0,
+    best = 1e9;
+  for (let k = 0; k < ROAD_POINTS; k += 2) {
+    const dx = xs[k] - x,
+      dz = zs[k] - z,
+      dd = dx * dx + dz * dz;
+    if (dd < best) {
+      best = dd;
+      nearest = k;
+    }
+  }
+  return nearest;
+}
 /* the heights of the ground, with the road levelled into it */
 function raiseTerrain(site) {
   const { JH, CA } = site;
@@ -326,18 +344,8 @@ function raiseTerrain(site) {
     RH = rng(currentTrack.seed * 17 + 3);
   for (let i = 0; i < M; i++)
     for (let j = 0; j < M; j++) {
-      let d = 1e9,
-        kb = 0;
-      for (let k = 0; k < ROAD_POINTS; k += 2) {
-        const dx = roadX[k] - i,
-          dz = roadZ[k] - j,
-          dd = dx * dx + dz * dz;
-        if (dd < d) {
-          d = dd;
-          kb = k;
-        }
-      }
-      d = Math.sqrt(d);
+      let kb = nearestRoadPoint(i, j),
+        d = Math.sqrt((roadX[kb] - i) * (roadX[kb] - i) + (roadZ[kb] - j) * (roadZ[kb] - j));
       td[i * M + j] = d;
       let h = currentTrack.h(i, j);
       {

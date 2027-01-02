@@ -12,7 +12,7 @@ const MAG_FILES = [
   ['start.js', 77, 2282],
   ['core.js', 191, 6534],
   ['data.js', 2556, 85869],
-  ['world.js', 600, 20222],
+  ['world.js', 608, 20584],
   ['track-sides.js', 423, 14421],
   ['props.js', 843, 28645],
   ['car-model.js', 1192, 39236],
