@@ -7,9 +7,10 @@
 'use strict';
 const fs = require('fs'),
   path = require('path'),
-  { pathToFileURL } = require('url');
+  { pathToFileURL } = require('url'),
+  { gameScripts } = require('./game-scripts.js');
 const ROOT = path.resolve(__dirname, '..');
-const FILES = ['core', 'data', 'world', 'physics', 'screens', 'online', 'main'];
+const FILES = gameScripts(ROOT);
 const OUT = path.join(ROOT, 'worker', 'sim.mjs');
 
 /* stand-ins for what the game touches in a browser: drawing, sound, input and storage do nothing */
