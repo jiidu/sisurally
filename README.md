@@ -33,6 +33,9 @@ Measured in headless Chromium in a 1920x1200 window with DETAIL on HIGH, on an I
 ## Music
 Almost all the music is synthesised as you play. Some of the songs are made with [Lyrebird](https://github.com/jiidu/lyrebird), my own music generator: they are the two recordings in `audio/`, listed in `RECORDINGS` in `js/main.js`. If they cannot be loaded, the game plays its synthesised music instead.
 
+## Tests
+`npm test` needs Node.js 24 or newer and nothing else. It joins the game's scripts like a deploy does (`tools/build-sim.js`), starts every stage, drives recorded inputs again and sends times to the leaderboard's worker with a database in memory. GitHub runs the tests on every pull request.
+
 ## Code style
 The code is formatted with [Prettier](https://prettier.io/) (settings in `.prettierrc.json`). To format it after a change:
 
