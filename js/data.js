@@ -34,7 +34,8 @@ const PATCH = [
     date: '2027-01-02',
     d: [
       'A new stage, DAKAR: over the dunes, past camels and palm trees, to the finish by the pink lake. Watch out for sandstorms.',
-      'DAKAR has a world leaderboard of its own. Like every stage, it must be won to move up a class.'
+      'DAKAR has a world leaderboard of its own. Like every stage, it must be won to move up a class.',
+      'Driving is calculated exactly alike in every browser.'
     ]
   },
   {
