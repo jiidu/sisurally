@@ -226,7 +226,7 @@
     function play(){if(on)return;on=true;document.body.classList.add('playing');scrollTo(0,0);
       if(matchMedia('(pointer:coarse)').matches){try{const d=document.documentElement,q=d.requestFullscreen&&d.requestFullscreen({navigationUI:'hide'});
         if(q&&q.then)q.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
-      for(const f of['core','data','world','physics','save','title','garage','settings','visitors','screens','shop-models','finn','magazine','results','replay','online','main']){const s=document.createElement('script');s.src='js/'+f+'.js';s.async=false;document.body.appendChild(s)}}
+      for(const f of['core','data','world','physics','save','title','garage','settings','visitors','screens','shop-models','finn','magazine','results','replay','online','sound','radio-beats','songs','band','radio','sounds','voices','input','car-sound','main']){const s=document.createElement('script');s.src='js/'+f+'.js';s.async=false;document.body.appendChild(s)}}
     document.getElementById('play').addEventListener('click',play);
     /* a link straight to the game: sisurally.net/#play */
     if(location.hash=='#play')play();

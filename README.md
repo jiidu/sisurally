@@ -1,4 +1,9 @@
 # Sisu Rally
+
+[![Tests](https://github.com/jiidu/sisurally/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/jiidu/sisurally/actions/workflows/test.yml)
+[![License: GPLv3](https://img.shields.io/badge/license-GPLv3-e0a820.svg)](LICENSE)
+[![Play: sisurally.net](https://img.shields.io/badge/play-sisurally.net-e0a820.svg)](https://sisurally.net/)
+
 A free, open source browser rally game, built on its own engine, SisuEngine.
 
 Play: https://sisurally.net/
@@ -31,10 +36,10 @@ Time to draw one frame while driving, in milliseconds (less is better, 60 frames
 Measured in headless Chromium in a 1920x1200 window with DETAIL on HIGH, on an Intel Core i7-6700 with an NVIDIA GeForce GTX 1080. The figures are medians of about 150 frames from a prototype of the setting; the finished one came within 2.5 ms of them, so small differences are only noise. With a graphics card the resolution makes hardly any difference; without one it does.
 
 ## Music
-Almost all the music is synthesised as you play. Some of the songs are made with [Lyrebird](https://github.com/jiidu/lyrebird), my own music generator: they are the two recordings in `audio/`, listed in `RECORDINGS` in `js/main.js`. If they cannot be loaded, the game plays its synthesised music instead.
+Almost all the music is synthesised as you play. Some of the songs are made with [Lyrebird](https://github.com/jiidu/lyrebird), my own music generator: they are the two recordings in `audio/`, listed in `RECORDINGS` in `js/radio.js`. If they cannot be loaded, the game plays its synthesised music instead.
 
 ## Files
-The scripts in `js/` are classic scripts that share one scope. `index.html` lists them in load order, and the tools read the list from there. A file may use something from a later file only after all of them have loaded. `core.js`, `data.js`, `world.js` and `physics.js` are the engine, `online.js` is the leaderboard, `main.js` has the sound and the main loop, and the rest are the screens, one file for each feature.
+The scripts in `js/` are classic scripts that share one scope. `index.html` lists them in load order, and the tools read the list from there. A file may use something from a later file only after all of them have loaded. `core.js`, `data.js`, `world.js` and `physics.js` are the engine, `online.js` is the leaderboard, `input.js` the keyboard, mouse, touch and gamepad, and `main.js` the main loop. `sound.js` has the audio graph and the basic tones; `songs.js`, `band.js`, `radio-beats.js` and `radio.js` make the music, and `sounds.js`, `voices.js` and `car-sound.js` the rest of the sound. The other files are the screens, one for each feature.
 
 ## Tests
 `npm test` needs Node.js 24 or newer and nothing else. It joins the game's scripts like a deploy does (`tools/build-sim.js`), starts every stage, drives recorded inputs again and sends times to the leaderboard's worker with a database in memory. GitHub runs the tests on every pull request.
