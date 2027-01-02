@@ -8,7 +8,8 @@ const MAG = { files: null },
   MAG_N = 5;
 /* the game's own files, counted when this version was made (refresh with the line counter before a release): [name, lines, bytes] */
 const MAG_FILES = [
-  /*MAGSTATS*/ ['index.html', 236, 21064],
+  /*MAGSTATS*/ ['index.html', 223, 19852],
+  ['start.js', 74, 2227],
   ['core.js', 191, 6534],
   ['data.js', 2556, 85869],
   ['world.js', 920, 32902],
@@ -27,7 +28,7 @@ const MAG_FILES = [
   ['screens.js', 2111, 67007],
   ['shop-models.js', 392, 12812],
   ['finn.js', 543, 17350],
-  ['magazine.js', 1084, 34812],
+  ['magazine.js', 1085, 34838],
   ['results.js', 390, 14031],
   ['replay.js', 1228, 36131],
   ['online.js', 1142, 35161],

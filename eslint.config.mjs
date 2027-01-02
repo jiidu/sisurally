@@ -25,6 +25,8 @@ export default [
       'no-useless-assignment': 'off'
     }
   },
+  /* the scripts of the pages themselves, outside the game */
+  { files: ['js/start.js', 'js/next-patch.js'], languageOptions: { sourceType: 'script', globals: globals.browser } },
   { files: ['worker/index.js'], languageOptions: { globals: globals.serviceworker } },
   { files: ['tools/*.js'], languageOptions: { sourceType: 'commonjs', globals: globals.node } },
   { files: ['test/**', '**/*.mjs'], languageOptions: { globals: globals.node } }
