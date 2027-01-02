@@ -5,7 +5,7 @@ Play: https://sisurally.net/
 
 ![Driving through a snowy forest stage, seen from behind the car](img/chase.png)
 
-More games by me: [jiidusoft](https://jiidu.github.io/games/).
+More games by me: [Jiidu's Workshop](https://jiidu.github.io/workshop/#games).
 
 ## Running it yourself
 The game is plain HTML and JavaScript with no build step: serve the folder with any static web server and open `index.html`.
