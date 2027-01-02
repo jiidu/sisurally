@@ -33,6 +33,9 @@ Measured in headless Chromium in a 1920x1200 window with DETAIL on HIGH, on an I
 ## Music
 Almost all the music is synthesised as you play. Some of the songs are made with [Lyrebird](https://github.com/jiidu/lyrebird), my own music generator: they are the two recordings in `audio/`, listed in `RECORDINGS` in `js/main.js`. If they cannot be loaded, the game plays its synthesised music instead.
 
+## Files
+The scripts in `js/` are classic scripts that share one scope. `index.html` lists them in load order, and the tools read the list from there. A file may use something from a later file only after all of them have loaded. `core.js`, `data.js`, `world.js` and `physics.js` are the engine, `online.js` is the leaderboard, `main.js` has the sound and the main loop, and the rest are the screens, one file for each feature.
+
 ## Tests
 `npm test` needs Node.js 24 or newer and nothing else. It joins the game's scripts like a deploy does (`tools/build-sim.js`), starts every stage, drives recorded inputs again and sends times to the leaderboard's worker with a database in memory. GitHub runs the tests on every pull request.
 
@@ -40,7 +43,7 @@ Almost all the music is synthesised as you play. Some of the songs are made with
 The code is formatted with [Prettier](https://prettier.io/) (settings in `.prettierrc.json`). To format it after a change:
 
 ```
-npx prettier --write js/*.js worker/index.js worker/replay.js tools/build-sim.js
+npx prettier --write js/*.js worker/index.js worker/replay.js tools/*.js test/*.mjs
 ```
 
 Before a release, `node tools/mag-stats.js` counts the game's files again for the HOT STUFF magazine in the game.
