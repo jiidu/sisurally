@@ -4,7 +4,7 @@
 /* Game data: surfaces, tyres, tracks, classes, cars, parts, people. */
 /* kept on one line exactly like this: older copies of the game look for it in this file to see that an update is out */
 // prettier-ignore
-const VERSION='0.4.54';
+const VERSION='0.4.55';
 /* hints shown in the garage, two lines at most. KEY_HINTS are left out on a touch screen */
 const HINTS = [
   'Resolution, draw distance, volumes and much more can be changed in SETTINGS on the bookshelf.',
@@ -29,6 +29,11 @@ const KEY_HINTS = [
 ];
 /* patch notes, newest first: shown from the bookshelf */
 const PATCH = [
+  {
+    v: '0.4.55',
+    date: '2027-01-02',
+    d: ['The rivals and their cars in a race are now the same in every browser.']
+  },
   {
     v: '0.4.54',
     date: '2026-12-27',
@@ -1743,8 +1748,11 @@ function aiLook(cls, R, seed) {
     });
   if (L.pi2 == L.pi) L.pi2 = (L.pi + 5) % PAINTS.length;
   if (cls > 0 || pk(2))
-    L.spon = SPONSORS.filter(q => Math.abs(q.cls - cls) <= 1)
-      .sort(() => R() - 0.5)
+    /* shuffleR and not a random sort: that draws a different number of times in each browser, and the rivals' cars would change with it */
+    L.spon = shuffleR(
+      SPONSORS.filter(q => Math.abs(q.cls - cls) <= 1),
+      R
+    )
       .slice(0, 1 + pk(cls > 0 ? 4 : 2))
       .map(q => q.id);
   return L;
