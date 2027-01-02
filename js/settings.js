@@ -10,7 +10,9 @@ const SET_TABS = ['GRAPHICS', 'SOUND', 'OTHER'],
 function lsSet(k, v) {
   try {
     localStorage.setItem(k, v);
-  } catch (e) {}
+  } catch (e) {
+    /* storage is full or blocked: the game goes on, only without remembering this */
+  }
 }
 /* each row: l the label, v the value shown, f(d) changes it one step (d -1 or 1); vol rows are 0-10 bars */
 function setRows() {
@@ -398,18 +400,6 @@ function btn(label, x, y, w, cb, lit) {
   g.lineWidth = 0.8;
   g.strokeRect(x + 0.5, y + 0.5, w - 1, 10);
   txt(label, x + w / 2, y + 8, PAL.txt, 7, 'center', 0);
-}
-function keycap(x, y, lab, w) {
-  w = w || Math.max(12, lab.length * 4.6 + 6);
-  g.fillStyle = '#d8d4c8';
-  g.fillRect(x, y, w, 11);
-  g.fillStyle = '#a8a498';
-  g.fillRect(x, y + 9, w, 2);
-  g.strokeStyle = '#4a4840';
-  g.lineWidth = 0.6;
-  g.strokeRect(x + 0.3, y + 0.3, w - 0.6, 10.4);
-  txt(lab, x + w / 2, y + 7.6, '#222', 6.5, 'center', 0);
-  return w;
 }
 function stageKm(ti) {
   const t = TRACKS[ti];

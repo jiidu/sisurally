@@ -1337,7 +1337,9 @@ function takePhoto(q) {
     }
     localStorage.setItem(photoKey(), JSON.stringify(L));
     PHOTOS = null;
-  } catch (e) {}
+  } catch (e) {
+    /* storage is full or blocked: the race goes on without the photo */
+  }
 }
 function collideCars(cars) {
   for (let i = 0; i < cars.length; i++)
@@ -1394,9 +1396,6 @@ function wreckCar(cr, isP, f) {
   session.msg2 = isP ? 'LIMP IT TO THE FINISH' : '';
   session.msgT = 200;
   if (isP) sfxThump(0.2);
-}
-function noteWord(n) {
-  return n.type == 'jump' ? 'JUMP' : n.sev + ' ' + (n.dir > 0 ? 'RIGHT' : 'LEFT');
 }
 function addDamage(cr) {
   if (cr.dmg >= 12) return;
@@ -1484,7 +1483,9 @@ try {
   }
   localStorage.removeItem('sisurally_gh_timo');
   localStorage.removeItem('sisurally_gh_best');
-} catch (e) {}
+} catch (e) {
+  /* storage is blocked: there is nothing old to move */
+}
 function loadBestSplits(ti) {
   try {
     return JSON.parse(localStorage.getItem(spKey(ti)));
@@ -1546,9 +1547,7 @@ function saveSplits(R) {
   if (p.fin == null) return;
   const old = loadBestSplits(R.ti);
   if (old && old.t <= p.fin) return;
-  try {
-    localStorage.setItem(spKey(R.ti), JSON.stringify({ t: p.fin, s: (R.spl || []).slice() }));
-  } catch (e) {}
+  lsSet(spKey(R.ti), JSON.stringify({ t: p.fin, s: (R.spl || []).slice() }));
 }
 function hitFx(force, tr) {
   session.shake = Math.min(10, session.shake + force * 0.8);
@@ -2325,9 +2324,7 @@ function onPlayerLap(lt) {
         const sp = lsp.length == SPLITS.length ? lsp : null;
         if (sp) {
           R.bestSp = { t: lt, s: sp };
-          try {
-            localStorage.setItem(spKey(R.ti), JSON.stringify(R.bestSp));
-          } catch (e) {}
+          lsSet(spKey(R.ti), JSON.stringify(R.bestSp));
         }
         if (typeof lbQueue == 'function') {
           if (R.vrec) lbQueue(LB_TEST, lt, save.car, sp, runPack(R, { lap: p.laps }));

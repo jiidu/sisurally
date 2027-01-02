@@ -12,9 +12,7 @@ const prefGet = (k, d) => {
     }
   },
   prefSet = (k, v) => {
-    try {
-      localStorage.setItem(k, v ? '1' : '0');
-    } catch (e) {}
+    lsSet(k, v ? '1' : '0');
   };
 let MX = -1,
   MY = -1,
@@ -373,8 +371,6 @@ let rTalk = false,
   acMain = null,
   acRad = null,
   talkBus = null,
-  talkT = 0,
-  talkSp = 0,
   rCh = 0,
   rReset = false;
 /* the second instrument plays the nearest chord tone under the melody */
@@ -2728,10 +2724,6 @@ const Dk = (t, v) => kick(t, v, pdOut),
     nzb(t + 0.033, 0.14, 0.08 * v, 'bandpass', 1400, pdOut, 1);
   },
   Dhh = (t, v, open) => nzb(t, open ? 0.2 : 0.035, 0.055 * v, 'highpass', open ? 6500 : 8000, pdOut),
-  Drim = (t, v) => {
-    nzb(t, 0.03, 0.14 * v, 'bandpass', 3300, pdOut, 3);
-    nt(820, t, 0.03, 0.04 * v, 'square', pdOut);
-  },
   Dcr = (t, v) => nzb(t, 1.5, 0.12 * v, 'highpass', 4500, pdOut),
   Dtom = (t, f, v) => {
     const o = nt(f, t, 0.25, 0.16 * v, 'sine', pdOut, 0.002);
@@ -3496,7 +3488,9 @@ function adStop() {
   if (adG) {
     try {
       adG.disconnect();
-    } catch (e) {}
+    } catch (e) {
+      /* already disconnected */
+    }
     adG = null;
   }
 }
@@ -4167,7 +4161,9 @@ function speak(t) {
     const v = speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
     if (v) u.voice = v;
     speechSynthesis.speak(u);
-  } catch (e) {}
+  } catch (e) {
+    /* no speech on this device: the game goes on without it */
+  }
 }
 function buzz() {
   const t = AC.currentTime,
@@ -4203,9 +4199,7 @@ function applyVol() {
 }
 function applyMute() {
   applyVol();
-  try {
-    localStorage.setItem('sunrise_mute', muted ? '1' : '0');
-  } catch (e) {}
+  lsSet('sunrise_mute', muted ? '1' : '0');
 }
 function blip(f, d, v, type) {
   if (!AC) return;
@@ -4529,9 +4523,13 @@ function touchFirst() {
       q.then(() => {
         try {
           screen.orientation.lock('landscape').catch(() => {});
-        } catch (e) {}
+        } catch (e) {
+          /* not every browser can lock the orientation */
+        }
       }).catch(() => {});
-  } catch (e) {}
+  } catch (e) {
+    /* no full screen here: the game runs in the page */
+  }
 }
 c.addEventListener(
   'touchstart',
@@ -4873,9 +4871,13 @@ function callVoxStop() {
       setTimeout(() => {
         try {
           g0.disconnect();
-        } catch (e) {}
+        } catch (e) {
+          /* already disconnected */
+        }
       }, 300);
-    } catch (e) {}
+    } catch (e) {
+      /* the audio was closed while the voice was fading */
+    }
   }
 }
 function callVoxText(e) {

@@ -7,7 +7,6 @@ let loadPick = 0,
   scr = 'title',
   sel = 0,
   callOpen = null,
-  evMode = 0,
   evSel = 0,
   tuneRet = null,
   pending = null,
@@ -20,7 +19,6 @@ let loadPick = 0,
   tuneTrack = 0,
   tuneLast = null,
   nbPage = 0,
-  evTrack = 0,
   wipeAsk = false,
   tipIdx = 0,
   msgBox = null,
@@ -50,9 +48,7 @@ const slotKey = n => 'sunrise_rally_save_v1' + (n ? '_s' + (n + 1) : '');
 function setSlot(n) {
   SLOT = n;
   PHOTOS = null;
-  try {
-    localStorage.setItem('sisurally_slot', n);
-  } catch (e) {}
+  lsSet('sisurally_slot', n);
 }
 let save = null;
 /* the garage's comments: a few to choose from, never the same one twice in a row */
@@ -487,14 +483,14 @@ function loadSave(n) {
       }
       return s;
     }
-  } catch (e) {}
+  } catch (e) {
+    /* blocked storage or a damaged save: handled below as no save */
+  }
   return null;
 }
 function writeSave() {
   SLOTC = null;
-  try {
-    localStorage.setItem(slotKey(SLOT), JSON.stringify(save));
-  } catch (e) {}
+  lsSet(slotKey(SLOT), JSON.stringify(save));
 }
 /* autosave at sensible moments (after a race, a purchase, a deal, leaving the tuning bench) with a small note in the corner */
 let saveMsg = null;

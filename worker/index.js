@@ -181,7 +181,9 @@ async function ensure(env) {
   /* the split column came later: adding it fails once it is there */
   try {
     await env.DB.prepare('ALTER TABLE times ADD COLUMN s TEXT').run();
-  } catch (e) {}
+  } catch (e) {
+    /* the column is already there */
+  }
   await env.DB.batch([
     env.DB.prepare(
       'CREATE TABLE IF NOT EXISTS seen (pid TEXT PRIMARY KEY, ts INTEGER NOT NULL, first INTEGER NOT NULL)'
@@ -404,7 +406,10 @@ async function logReject(env, b, why, rt) {
       ),
       env.DB.prepare('DELETE FROM rejects WHERE id <= (SELECT MAX(id) FROM rejects) - 500')
     ]);
-  } catch (e) {}
+  } catch (e) {
+    /* the player gets an answer either way */
+    console.error('reject not saved', e);
+  }
 }
 
 /* A time that does not pass is not thrown away: it is kept in rejects for the admins to look at and approve
@@ -594,18 +599,25 @@ async function api(req, env, url, ctx) {
                 }
               }
             }
-          } catch (e) {}
+          } catch (e) {
+            /* done stays false, so the cheaper check below runs instead */
+            console.error('verifier', e);
+          }
           if (!done) await logReject(env, b, 'noreplay');
         }
         if (!done) await verifyTime(env, b, send, false);
       } catch (e) {
         try {
           await sendToReview(env, b, send, 'server');
-        } catch (e2) {}
+        } catch (e2) {
+          /* the player has gone or the database is down: nobody is left to tell */
+        }
       } finally {
         try {
           await w.close();
-        } catch (e) {}
+        } catch (e) {
+          /* the player has already gone */
+        }
       }
     })();
     if (ctx && ctx.waitUntil) ctx.waitUntil(job);
@@ -632,7 +644,9 @@ export class Verifier {
     let b = null;
     try {
       b = await req.json();
-    } catch (e) {}
+    } catch (e) {
+      /* no body: turned down below */
+    }
     if (!b || typeof b !== 'object') return bad('body');
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter(),
@@ -645,11 +659,15 @@ export class Verifier {
       } catch (e) {
         try {
           await sendToReview(this.env, b, send, 'server');
-        } catch (e2) {}
+        } catch (e2) {
+          /* the player has gone or the database is down: nobody is left to tell */
+        }
       } finally {
         try {
           await w.close();
-        } catch (e) {}
+        } catch (e) {
+          /* the player has already gone */
+        }
       }
     })();
     return new Response(readable, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8' } });
