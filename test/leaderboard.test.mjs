@@ -66,7 +66,7 @@ test('a possible time goes on the board when the checks are off', async () => {
 });
 
 test('a time too short to be driven waits for the admins on every board', async () => {
-  for (let ti = 0; ti <= META.stages; ti++) {
+  for (let ti = 0; ti < META.boards.length; ti++) {
     const server = createServer();
     const { lines } = await server.sendTime({ ti, t: META.minTimes[ti] - 0.001 });
     assert.equal(lines.at(-1).ok, false);
@@ -74,6 +74,41 @@ test('a time too short to be driven waits for the admins on every board', async 
     const count = table => server.env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first();
     assert.equal((await count('times')).n, 0);
     assert.equal((await count('rejects')).n, 1);
+  }
+});
+
+/* the numbers are in the database: a board that moved would give its times to another stage */
+test('the boards keep their numbers when stages are added', () => {
+  assert.deepEqual(META.names, [
+    'MUSTALAMPI',
+    'SARRIOJÄRVI',
+    'OUNINPOHJA',
+    'AITTAJÄRVI',
+    'HIMOS',
+    'MÖKKIPERÄ',
+    'MONACO',
+    'KAAMOS',
+    'VESIVEHMAA',
+    'TEST AREA',
+    'DAKAR'
+  ]);
+  assert.equal(META.boards[META.testBoard], -1);
+});
+
+test('a run goes to the board of its own stage only', async () => {
+  const { t, run } = await createRun();
+  for (let board = 0; board < META.boards.length; board++) {
+    const isTest = board === META.testBoard;
+    const own = {
+      ...run,
+      lap: isTest ? 1 : 0,
+      cfg: runConfig({ ti: META.boards[board], mode: isTest ? 'test' : 'attack' })
+    };
+    const answer = async sent =>
+      (await createServer({ checks: '1' }).sendTime({ ti: board, t, run: sent })).lines.at(-1);
+    assert.notEqual((await answer(own)).why, 'stage', META.names[board]);
+    const other = { ...own, cfg: { ...own.cfg, ti: META.boards[(board + 1) % META.boards.length] } };
+    assert.equal((await answer(other)).why, 'stage', META.names[board]);
   }
 });
 

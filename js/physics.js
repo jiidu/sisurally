@@ -1653,7 +1653,11 @@ function exhaustFlame(pipe, power) {
    stones on winter gravel, grass and soil on a summer verge, snow on snow, ice crystals on ice */
 function groundKind(cr) {
   if (cr.off)
-    return currentTrack.surf == 'tarmac' || currentTrack.city ? 'sand' : currentTrack.summer ? 'grass' : 'snow';
+    return currentTrack.surf == 'tarmac' || currentTrack.city || currentTrack.desert
+      ? 'sand'
+      : currentTrack.summer
+        ? 'grass'
+        : 'snow';
   if (currentTrack.surf == 'tarmac' || isAsphaltAt[cr.idx]) return 'tarmac';
   if (currentTrack.surf == 'gravel') return currentTrack.summer ? 'sand' : 'gravel';
   return currentTrack.surf == 'ice' ? 'ice' : 'snow';
@@ -1923,6 +1927,14 @@ function natFlag(L, nm, R) {
   return L;
 }
 
+/* Browsers may differ in the last decimal of Math.sin and the like. Over a long stage that grew until the leaderboard's replay
+   took another line than the run it checked. Rounding each car's motion to single precision every tick (about 0.01 mm) stops
+   the difference from building up. */
+const MOTION = ['x', 'z', 'y', 'yc', 'vy', 'h', 'vx', 'vz', 'r', 'delta', 'ax', 'u', 'vlat', 'spd', 'aF', 'aR', 'lat'];
+function roundMotion(cr) {
+  for (const key of MOTION) if (typeof cr[key] === 'number') cr[key] = Math.fround(cr[key]);
+}
+
 /* one tick of a session: the countdown, every car (input, physics, laps, mishaps), the cars touching, the recording, the splits,
    the smoke and sparks, and the camera */
 function stepRace() {
@@ -1975,6 +1987,7 @@ function stepRace() {
     dirtStep(cr);
   }
   collideCars(R.cars);
+  R.cars.forEach(roundMotion);
   recFrame(R);
   splitStep(R);
   if (R.msgT > 0) R.msgT--;

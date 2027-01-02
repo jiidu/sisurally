@@ -535,10 +535,12 @@ const SCREENS = {
       const d = curDef(),
         C = CLASSES[save.cls];
       panel(8, 14, 304, 172, 'CHOOSE A STAGE  -  ' + clsFull(save.cls));
+      /* the rows get closer together as stages are added, so the text under them always fits */
+      const rowH = Math.min(11.6, 104 / TRACKS.length);
       TRACKS.forEach((tr, i) => {
-        const y = 37 + i * 11.6;
-        selRow(12, y - 8.3, 152, 11, sel == i);
-        hot(12, y - 8.3, 152, 11, touchUI ? { i, noHover: 1 } : { i, act: 1 });
+        const y = 37 + i * rowH;
+        selRow(12, y - 8.3, 152, rowH - 0.6, sel == i);
+        hot(12, y - 8.3, 152, rowH - 0.6, touchUI ? { i, noHover: 1 } : { i, act: 1 });
         g.fillStyle =
           tr.surf == 'tarmac'
             ? '#70747e'
@@ -556,7 +558,7 @@ const SCREENS = {
       });
       {
         const wins = TRACKS.filter((t, i) => save.results[i + '_' + save.cls] == 1).length;
-        let yy = Math.max(114, 37 + TRACKS.length * 11.6 + 4);
+        let yy = Math.max(114, 37 + TRACKS.length * rowH + 4);
         txt(clsN(save.cls) + ' WINS: ' + wins + ' / ' + TRACKS.length, 16, yy, PAL.warm, 7);
         yy += 10;
         yy +=
