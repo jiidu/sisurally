@@ -13,7 +13,7 @@
   // on the free plan too, where a plain worker request has 10 ms. "0": only the cheap checks (a recorded run whose length
   // fits the time, a car and setup the game allows).
   // "0" for now (issue #63): the replay turned down some honest runs. Back to "1" if cheating becomes a problem.
-  // CHECKS "0" for now: no checks at all, every time goes on the board (they stopped honest runs too). "1": the cheap checks, and the replay if VERIFY is "1" as well.
+  // CHECKS "0" for now: every time goes on the board (the checks stopped honest runs too), unless it is too short to be driven at all. "1": the cheap checks, and the replay if VERIFY is "1" as well.
   "vars": { "CHECKS": "0", "VERIFY": "0" },
   "durable_objects": { "bindings": [{ "name": "VERIFIER", "class_name": "Verifier" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Verifier"] }],

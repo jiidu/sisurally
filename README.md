@@ -12,7 +12,7 @@ The game is plain HTML and JavaScript with no build step: serve the folder with 
 
 The world leaderboard is a Cloudflare Worker with a D1 database (`worker/index.js`, `worker/schema.sql`, `wrangler.jsonc`). A copy of the game needs its own D1 database: put its id in `wrangler.jsonc` before deploying. Without the worker the game plays normally and says the leaderboard is offline.
 
-Every time on the world leaderboard comes with the run's recorded inputs. All checks are off for now (`CHECKS` is `"0"` in `wrangler.jsonc`): every time a named player sends goes on the board. With `CHECKS` set to `"1"` the worker checks that the run fits the time and that the car and setup are ones the game allows. A time driven with an older version of the game (a page opened before an update) counts too. With `VERIFY` set to `"1"` too, it also drives a run of the current version again with the game's own scripts before the time goes on the board, so a time cannot be made up. That replay is off for now (`"0"`), because it turned down some honest runs. The replay runs in a Durable Object (`Verifier`), and `wrangler deploy` first builds the game's scripts into it (`node tools/build-sim.js`, which writes `worker/sim.mjs`).
+Every time on the world leaderboard comes with the run's recorded inputs. The checks are off for now (`CHECKS` is `"0"` in `wrangler.jsonc`): every time a named player sends goes on the board, unless it is too short to be driven at all. With `CHECKS` set to `"1"` the worker checks that the run fits the time and that the car and setup are ones the game allows. A time driven with an older version of the game (a page opened before an update) counts too. With `VERIFY` set to `"1"` too, it also drives a run of the current version again with the game's own scripts before the time goes on the board, so a time cannot be made up. That replay is off for now (`"0"`), because it turned down some honest runs. The replay runs in a Durable Object (`Verifier`), and `wrangler deploy` first builds the game's scripts into it (`node tools/build-sim.js`, which writes `worker/sim.mjs`).
 
 A time that does not pass the checks is not thrown away: it is kept in the `rejects` table, and the game tells the player that the admins will check it.
 
@@ -32,6 +32,9 @@ Measured in headless Chromium in a 1920x1200 window with DETAIL on HIGH, on an I
 
 ## Music
 Almost all the music is synthesised as you play. Some of the songs are made with [Lyrebird](https://github.com/jiidu/lyrebird), my own music generator: they are the two recordings in `audio/`, listed in `RECORDINGS` in `js/main.js`. If they cannot be loaded, the game plays its synthesised music instead.
+
+## Tests
+`npm test` needs Node.js 24 or newer and nothing else. It joins the game's scripts like a deploy does (`tools/build-sim.js`), starts every stage, drives recorded inputs again and sends times to the leaderboard's worker with a database in memory. GitHub runs the tests on every pull request.
 
 ## Code style
 The code is formatted with [Prettier](https://prettier.io/) (settings in `.prettierrc.json`). To format it after a change:

@@ -9,3 +9,6 @@ README.md
 CONTRIBUTING.md
 tools
 .gitignore
+test
+.github
+package.json
