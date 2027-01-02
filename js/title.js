@@ -323,7 +323,10 @@ let tcCache = {};
 /* every visit to the title screen brings a different pack: three different cars, each in its own random paint and kit */
 function shuffleTitleCars() {
   const R = rng((Math.random() * 1e9) | 0),
-    ids = CARS.map(c => c.id).sort(() => R() - 0.5);
+    ids = shuffleR(
+      CARS.map(c => c.id),
+      R
+    );
   const pk = a => a[(R() * a.length) | 0],
     flag = () => 1 + ((R() * (KIT.flag.o.length - 1)) | 0),
     /* everyday car colours: white, cream, silver, black, red, dark red, yellow, green, blue, navy, graphite, brown */ BASIC =

@@ -28,3 +28,21 @@ for (let ti = 0; ti < META.stages; ti++) {
     assert.ok(result.t > META.minTimes[ti] || result.why === 'nofinish', JSON.stringify(result));
   });
 }
+
+test('no list is put in order at random, as the browsers would each do it differently', async () => {
+  const builtInSort = Array.prototype.sort;
+  const unsteady = [];
+  Array.prototype.sort = function (compare) {
+    if (compare && this.length > 1) {
+      const answers = new Set(Array.from({ length: 20 }, () => Math.sign(compare(this[0], this[1]))));
+      if (answers.size > 1) unsteady.push(compare.toString());
+    }
+    return builtInSort.call(this, compare);
+  };
+  try {
+    for (let cls = 0; cls < META.classes; cls++) await replay({ mode: 'race', cls }, 5);
+  } finally {
+    Array.prototype.sort = builtInSort;
+  }
+  assert.deepEqual(unsteady, []);
+});
