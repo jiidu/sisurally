@@ -125,11 +125,11 @@ function callVoxStop() {
       setTimeout(() => {
         try {
           g0.disconnect();
-        } catch (e) {
+        } catch {
           /* already disconnected */
         }
       }, 300);
-    } catch (e) {
+    } catch {
       /* the audio was closed while the voice was fading */
     }
   }

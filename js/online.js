@@ -42,7 +42,7 @@ async function lbCall(path, body) {
   let j = null;
   try {
     j = await r.json();
-  } catch (e) {
+  } catch {
     /* not JSON: handled below as no answer */
   }
   if (!r.ok) {
@@ -120,7 +120,7 @@ async function lbPack(run) {
         await new Response(new Blob([run.bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
       );
       z = 'gz';
-    } catch (e) {
+    } catch {
       b = run.bytes;
       z = 'raw';
     }
@@ -141,7 +141,7 @@ async function lbSend(body, V) {
     let j = null;
     try {
       j = await r.json();
-    } catch (e) {
+    } catch {
       /* not JSON: handled below as no answer */
     }
     const e = new Error((j && j.error) || 'http');
@@ -163,7 +163,7 @@ async function lbSend(body, V) {
       let m = null;
       try {
         m = JSON.parse(ln);
-      } catch (e) {
+      } catch {
         /* half a line or not JSON: the next line tells more */
       }
       if (!m) continue;

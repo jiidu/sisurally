@@ -270,43 +270,6 @@ function acNote(m, t0, dur, acc, slide, cut, hard) {
   o.start(t0);
   o.stop(t0 + dur + 0.08);
 }
-/* reese: two detuned saws, slow filter wobble, long notes */
-function reese(m, t0, dur, cut) {
-  const f = AC.createBiquadFilter(),
-    gg = AC.createGain();
-  f.type = 'lowpass';
-  f.Q.value = 3;
-  f.frequency.setValueAtTime(cut * 0.6, t0);
-  f.frequency.linearRampToValueAtTime(cut * 1.5, t0 + dur * 0.5);
-  f.frequency.linearRampToValueAtTime(cut * 0.7, t0 + dur);
-  gg.gain.setValueAtTime(0, t0);
-  gg.gain.linearRampToValueAtTime(0.16, t0 + 0.02);
-  gg.gain.setValueAtTime(0.16, t0 + dur * 0.85);
-  gg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.05);
-  for (const d of [-14, 14]) {
-    const o = AC.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.value = mF(m);
-    o.detune.value = d;
-    o.connect(f);
-    o.start(t0);
-    o.stop(t0 + dur + 0.1);
-  }
-  const sb = AC.createOscillator(),
-    sg = AC.createGain();
-  sb.type = 'sine';
-  sb.frequency.value = mF(m - 12);
-  sg.gain.setValueAtTime(0, t0);
-  sg.gain.linearRampToValueAtTime(0.18, t0 + 0.02);
-  sg.gain.setValueAtTime(0.18, t0 + dur * 0.85);
-  sg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.05);
-  sb.connect(sg);
-  sg.connect(acG);
-  sb.start(t0);
-  sb.stop(t0 + dur + 0.1);
-  f.connect(gg);
-  gg.connect(acG);
-}
 /* hoover: detuned saws dropping in pitch */
 function hoover(m, t0) {
   for (const d of [-20, 0, 20]) {

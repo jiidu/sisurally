@@ -26,7 +26,7 @@ function writeStats() {
         .map((r, i) => (i ? '  ' : '  /*MAGSTATS*/ ') + JSON.stringify(r).replace(/"/g, "'").replace(/,/g, ', '))
         .join(',\n'),
       src = fs.readFileSync(MAGAZINE, 'utf8'),
-      next = src.replace(/  \/\*MAGSTATS\*\/[\s\S]*?\n\];/, block + '\n];');
+      next = src.replace(/ {2}\/\*MAGSTATS\*\/[\s\S]*?\n\];/, block + '\n];');
     if (next === src) return rows;
     fs.writeFileSync(MAGAZINE, next);
   }

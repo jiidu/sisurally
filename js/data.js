@@ -518,7 +518,6 @@ const CITY_C = {
   city: 1,
   trees: 0
 };
-const wv = (a, f, p) => t => a * Math.sin(TAU * f * t + (p || 0));
 function stage(o) {
   return Object.assign(
     { open: 1, bumpTxt: o.bump > 0.5 ? 'VERY BUMPY' : o.bump > 0.3 ? 'ROLLING' : 'SMOOTH', trees: 0.24 },

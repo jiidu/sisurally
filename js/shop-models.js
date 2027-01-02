@@ -295,7 +295,7 @@ function touchText() {
   let t = null;
   try {
     t = prompt('TEXT ON THE CAR (MAX 10 LETTERS)', draft.txt || '');
-  } catch (e) {
+  } catch {
     /* prompts are blocked: the text stays as it was */
   }
   if (t == null) return;

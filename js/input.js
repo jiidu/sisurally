@@ -273,11 +273,11 @@ function touchFirst() {
       q.then(() => {
         try {
           screen.orientation.lock('landscape').catch(() => {});
-        } catch (e) {
+        } catch {
           /* not every browser can lock the orientation */
         }
       }).catch(() => {});
-  } catch (e) {
+  } catch {
     /* no full screen here: the game runs in the page */
   }
 }

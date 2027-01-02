@@ -8,18 +8,6 @@ const GRR = rng(99),
   OIL = [];
 for (let i = 0; i < 34; i++) KNOTS.push([(GRR() * 320) | 0, (GRR() * 120) | 0]);
 for (let i = 0; i < 9; i++) OIL.push([124 + GRR() * 180, 138 + GRR() * 52, 5 + GRR() * 14, 1.5 + GRR() * 3.5]);
-function sign(x, y, w, h, bg, bd, lines, col, sz) {
-  g.fillStyle = bd;
-  g.fillRect(x - 1, y - 1, w + 2, h + 2);
-  g.fillStyle = bg;
-  g.fillRect(x, y, w, h);
-  const lh = sz + 1.5,
-    y0 = y + h / 2 - (lines.length * lh) / 2 + sz * 0.82;
-  lines.forEach((l, i) => txt(l, x + w / 2, y0 + i * lh, col, sz, 'center', 0));
-  g.fillStyle = '#8a8a86';
-  g.fillRect(x + 1.5, y + 1.5, 1, 1);
-  g.fillRect(x + w - 2.5, y + 1.5, 1, 1);
-}
 let garageParts = null,
   garageOpen = null,
   garageKey = '';
@@ -1512,7 +1500,6 @@ function washCar() {
 function drawBucket() {
   const x = 78,
     y = 158,
-    o = save && curOwn(),
     soap = washT > 0;
   g.fillStyle = 'rgba(0,0,0,.28)';
   g.beginPath();

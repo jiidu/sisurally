@@ -47,7 +47,7 @@ function makinenParts() {
     try {
       const d = carBy('minni');
       makP = greyParts(carParts(d, defLook(d), {}, 0, null));
-    } catch (e) {
+    } catch {
       makP = [];
     }
   }

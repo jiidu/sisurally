@@ -30,7 +30,7 @@ function deleteProfile(n) {
   try {
     localStorage.removeItem(slotKey(n));
     localStorage.removeItem('sisurally_photos' + (n ? '_' + (n + 1) : ''));
-  } catch (e) {
+  } catch {
     /* storage is blocked: there is nothing to delete */
   }
   SLOTC = null;
@@ -59,12 +59,10 @@ function startCareer(n) {
   writeSave();
   try {
     localStorage.removeItem(photoKey());
-  } catch (e) {
+  } catch {
     /* storage is blocked: there is nothing to delete */
   }
   PHOTOS = null;
-  wipeAsk = false;
-  tSlot = -1;
   storyT = 0;
   storyNew = true;
   go('story');
@@ -89,8 +87,6 @@ const SCREENS = {
     draw() {
       drawNight(1);
       titleLogo();
-      const has = hasSave(SLOT),
-        inf = slotInfo(SLOT);
       if (sel > 1) sel = 0;
       /* START with a chequered flag */
       /* once pressed, the whole button drives off over the right edge, leaving a puff of exhaust */
@@ -1017,8 +1013,7 @@ const SCREENS = {
         Y0 = 52;
       panel(6, 16, 150, 170, 'PAINT & BODY');
       cashTag(312, 1);
-      const own = curOwn(),
-        base = paintBase(),
+      const base = paintBase(),
         tab = BODYROWS[sel].tab;
       /* tabs: the selected row decides which one is open */
       BODYTABS.forEach((tn, ti) => {
@@ -1605,7 +1600,7 @@ const SCREENS = {
         try {
           location.href =
             'mailto:' + FEEDBACK_MAIL + '?subject=' + encodeURIComponent('Sisu Rally ' + VERSION + ' feedback');
-        } catch (e) {
+        } catch {
           /* no mail program: the address is on the screen */
         }
       } else if (k == 'esc') back(shelfIx('credits'), 2);
@@ -1974,8 +1969,6 @@ function go(s, sl) {
     profDel = -1;
     profFoc = 0;
     SLOTC = null;
-    tSlot = -1;
-    wipeAsk = false;
     if (sl == null) sl = 0;
   }
   if (s == 'garage') shelfRet = false;

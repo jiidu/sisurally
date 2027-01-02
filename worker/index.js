@@ -101,7 +101,7 @@ async function readBody(req, max = 2048) {
   if (txt.length > max) return null;
   try {
     return JSON.parse(txt);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -169,7 +169,7 @@ function readSplits(txt) {
   try {
     const s = JSON.parse(txt);
     return Array.isArray(s) ? s : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -181,7 +181,7 @@ async function ensure(env) {
   /* the split column came later: adding it fails once it is there */
   try {
     await env.DB.prepare('ALTER TABLE times ADD COLUMN s TEXT').run();
-  } catch (e) {
+  } catch {
     /* the column is already there */
   }
   await env.DB.batch([
@@ -314,7 +314,7 @@ async function gunzip(u8, max) {
       o += c.length;
     }
     return out;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -327,7 +327,7 @@ async function readRun(r) {
     const s = atob(r.d);
     raw = new Uint8Array(s.length);
     for (let i = 0; i < s.length; i++) raw[i] = s.charCodeAt(i);
-  } catch (e) {
+  } catch {
     return { why: 'run' };
   }
   const bytes = r.z === 'gz' ? await gunzip(raw, (META.vinMax + 600) * 4) : raw;
@@ -606,16 +606,16 @@ async function api(req, env, url, ctx) {
           if (!done) await logReject(env, b, 'noreplay');
         }
         if (!done) await verifyTime(env, b, send, false);
-      } catch (e) {
+      } catch {
         try {
           await sendToReview(env, b, send, 'server');
-        } catch (e2) {
+        } catch {
           /* the player has gone or the database is down: nobody is left to tell */
         }
       } finally {
         try {
           await w.close();
-        } catch (e) {
+        } catch {
           /* the player has already gone */
         }
       }
@@ -644,7 +644,7 @@ export class Verifier {
     let b = null;
     try {
       b = await req.json();
-    } catch (e) {
+    } catch {
       /* no body: turned down below */
     }
     if (!b || typeof b !== 'object') return bad('body');
@@ -656,16 +656,16 @@ export class Verifier {
       try {
         await ensure(this.env);
         await verifyTime(this.env, b, send, true);
-      } catch (e) {
+      } catch {
         try {
           await sendToReview(this.env, b, send, 'server');
-        } catch (e2) {
+        } catch {
           /* the player has gone or the database is down: nobody is left to tell */
         }
       } finally {
         try {
           await w.close();
-        } catch (e) {
+        } catch {
           /* the player has already gone */
         }
       }
@@ -680,7 +680,7 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       try {
         return await api(req, env, url, ctx);
-      } catch (e) {
+      } catch {
         return bad('server', 500);
       }
     }
