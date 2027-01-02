@@ -1,4 +1,9 @@
 # Sisu Rally
+
+[![Tests](https://github.com/jiidu/sisurally/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/jiidu/sisurally/actions/workflows/test.yml)
+[![License: GPLv3](https://img.shields.io/badge/license-GPLv3-e0a820.svg)](LICENSE)
+[![Play: sisurally.net](https://img.shields.io/badge/play-sisurally.net-e0a820.svg)](https://sisurally.net/)
+
 A free, open source browser rally game, built on its own engine, SisuEngine.
 
 Play: https://sisurally.net/
