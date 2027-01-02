@@ -4,6 +4,12 @@
   "description": "Sisu Rally - open source rally game for the browser",
   "license": "GPL-3.0-only",
   "scripts": {
+    "lint": "eslint .",
     "test": "node tools/build-sim.js && node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }
